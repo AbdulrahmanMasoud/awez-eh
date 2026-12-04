@@ -137,7 +137,7 @@ Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support,
 - `Http::preventStrayRequests()` is on for all tests. Google, Apple, WhatsApp, FCM and storage are faked.
 - Use factories, never hand-built rows. Moderated content from a factory is pending review, as new content is: use `published()` for public rows. A bug fix starts with a failing test.
 - Run the tests after formatting, not only before.
-- Coverage: `--min=85` for `app/Domains`. Mutation testing for money, commissions, the booking and content state machines, and the other pure rules that carry `mutates()` (the edit policy, the craftsmen's rating and verification flow, the opening week's arithmetic).
+- Coverage: `--min=85` for `app/Domains`. Mutation testing for money, commissions, the booking and content state machines, and the other pure rules that carry `mutates()` (the edit policy, the craftsmen's rating and verification flow).
 
 ### Architecture tests (`tests/Arch`) enforce
 

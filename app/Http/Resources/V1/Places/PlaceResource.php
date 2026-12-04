@@ -8,6 +8,7 @@ use App\Domains\Media\Models\Media;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\Places\Models\PlaceOffer;
+use App\Domains\Places\Support\PlaceRelations;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use App\Support\PhoneNumber;
@@ -39,6 +40,10 @@ final class PlaceResource extends JsonResource
      */
     public static function fields(Place $place, CarbonImmutable $now): array
     {
+        // A place answered alone (after a create, an edit or a move) has nothing loaded yet: read
+        // what a row of a list reads, so "has an offer" means one running now, as in the list.
+        $place->loadMissing(PlaceRelations::listed($now));
+
         $logo = $place->getFirstMedia(Place::LOGO);
         $cover = $place->getFirstMedia(Place::COVER);
         $whatsapp = $place->whatsapp;

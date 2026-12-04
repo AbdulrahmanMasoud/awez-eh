@@ -88,8 +88,12 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 - Public: `GET /providers` (filters by trade, district, verified, and "reaches this point" by each craftsman's own radius; sorts by a Bayesian rating, the nearest, jobs done, the newest), `GET /providers/{id}`, `POST /providers/{id}/contact`, `GET /services/options` (cached until a trade or a district changes).
 - Verification is apart from moderation: `POST /me/provider/verification` with the ID's images, decided by a moderator on the craftsman's page in the panel; the public profile shows only `verified`.
 - The panel: الصنايعية (status tabs, a tab of verification requests, the craftsman's page) and the kind in المراجعة.
+
+### Places in the API
+
 - A place (restaurant, shop, pharmacy) is entered by the team in the panel with no owner, or added by its owner through the API; both wait for review. Its phone, WhatsApp number and exact location are public: they are the business's, not a person's (DECISIONS 128). `GET /api/v1/places` filters by category (a parent includes its subcategories), district, distance, delivery, a running offer and "open now", which is a scope answered in SQL from `opening_hours` (Cairo wall-clock times) and proven equal to `OpeningHoursCalculator` (DECISIONS 127). Hours, items (under optional headings, in the owner's order) and offers (5 not ended at most, a setting) have their own owner endpoints and are never reviewed.
 - A place nobody owns is claimed with a note and private proof images (`place_claims`); a moderator approves, which sets `places.user_id`, or rejects with a reason. Private images kept only for a decision (a craftsman's ID, a claim's proof) are deleted 30 days after it by one daily job, `DeleteDecidedDocuments`, which runs each domain's Action tagged `DeletesDecidedDocuments`.
+- The panel: الأماكن (data entry adds places and edits the unowned ones, with a week editor and items and offers; moderators approve), طلبات الملكية, the kind in المراجعة, and bulk approve there for every kind.
 
 ### Real estate in the API
 

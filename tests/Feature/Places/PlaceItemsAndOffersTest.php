@@ -215,6 +215,18 @@ it('shows the owner every offer of their place, and everyone else the running on
     $this->getJson("/api/v1/places/{$this->place->id}/offers")->assertOk()->assertJsonPath('data.*.id', [$running->id]);
 });
 
+it('counts only a running offer as "has offers", in the owner\'s own answers too', function (): void {
+    PlaceOffer::factory()->for($this->place)->create(['starts_at' => now()->subDays(5), 'ends_at' => now()->subDay()]);
+    PlaceOffer::factory()->for($this->place)->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDays(2)]);
+
+    $this->patchJson("/api/v1/places/{$this->place->id}", ['delivers' => true])->assertOk()->assertJsonPath('data.has_offers', false);
+    $this->getJson('/api/v1/me/places')->assertOk()->assertJsonPath('data.0.has_offers', false);
+    $this->putJson("/api/v1/places/{$this->place->id}/hours", ['hours' => []])->assertOk()->assertJsonPath('data.has_offers', false);
+
+    $this->postJson("/api/v1/places/{$this->place->id}/offers", newOffer())->assertCreated();
+    $this->postJson("/api/v1/places/{$this->place->id}/pause")->assertOk()->assertJsonPath('data.has_offers', true);
+});
+
 it('deletes an offer', function (): void {
     $offer = PlaceOffer::factory()->for($this->place)->create();
 
