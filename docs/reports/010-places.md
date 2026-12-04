@@ -1,7 +1,7 @@
 # Report 010: Restaurants, shops and pharmacies
 
-- PR: #PR_NUMBER (PR_LINK). CI: CI_STATE.
-- Branch: task/010-places. Commit: COMMIT_SHA (the last before this report).
+- PR: #18 (https://github.com/AbdulrahmanMasoud/awez-eh/pull/18). CI: green on 8742c57 (run 47417896847); see the PR for the report commit.
+- Branch: task/010-places. Commit: 8742c57 (the last before this report).
 
 ## What changed
 
@@ -53,7 +53,7 @@
     - Done meanwhile: data entry and super admins edit a place, its hours, items and offers only while it has no owner. It follows the rule you approved for residents' listings (DECISIONS 117).
     - Costs:
         - as done: a typo in an owned place's name needs the owner, or a rejection with a reason;
-        - letting admins edit owned places: about half a day; your team could then change what a business says about itself, and each change would need to be logged and, I think, told to the owner.
+        - letting admins edit owned places: about half a day; your team could then change what a business says about itself, and each change would need to be logged and probably told to the owner.
 4. **Who may do what with places** (DECISIONS 132).
     - Moderators: see places, approve, reject, take down; see and decide claims, open the proof.
     - Data entry: see places, add them, edit the unowned ones. They do not approve and do not see claims.
@@ -85,22 +85,24 @@
 
 ## Verification
 
-**`sail composer check`:** Pint, Rector and Larastan (max, no baseline, no ignores) pass. Pest passes TEST_TOTAL tests with ASSERT_TOTAL assertions. `main` had 1,967; this task adds TEST_ADDED:
+**`sail composer check`:** Pint, Rector and Larastan (max, no baseline, no ignores) pass. Pest passes 2,234 tests with 8,860 assertions. `main` had 1,967; this task adds 267:
 
 | File | Tests | What it proves |
 | --- | --- | --- |
-| `Unit/Domains/Places/OpeningStateTest` | N_STATE | when an open place closes and a closed one opens (today, tomorrow, days ahead, next week); shifts across midnight; shifts that touch; a week open around the clock; no hours; the edges of an interval; wall-clock times across a clock change |
-| `Unit/Domains/Places/OpeningWeekTest` | N_WEEK | weeks whose shifts never meet (10 shapes) and weeks that overlap (7 shapes, Saturday night into Sunday and 24-hour days included); times of day as seconds |
+| `Unit/Domains/Places/OpeningStateTest` | 17 | when an open place closes and a closed one opens (today, tomorrow, days ahead, next week); shifts across midnight; shifts that touch; a week open around the clock; no hours; the edges of an interval; wall-clock times across a clock change |
+| `Unit/Domains/Places/OpeningWeekTest` | 18 | weeks whose shifts never meet (10 shapes) and weeks that overlap (7 shapes, Saturday night into Sunday and 24-hour days included); times of day as seconds |
 | `Places/OpenNowScopeTest` | 3 | **the SQL scope against the calculator** (below); the same instant read as Cairo's weekday and hour; a place with no hours |
-| `Places/PublicPlacesTest` | N_PUBLIC | published only; the public shape with the place's own numbers and exact pin; the opening label in 7 situations and in English; 404s; cursor pages for each sort; each filter; "open now" at 5 moments agreeing with what each row says; running offers only; the radius and its 20 km cap; the partial indexes; the options and their cache; items and offers of a place; `claimable`; **no public answer carries the owner's or a claimant's number (four forms), id, email or name** |
-| `Places/OwnerPlaceTest` | N_OWNER | create as draft or to review; pictures from uploads; status, owner and review never taken from the request; phone required; 13 invalid inputs with Arabic messages; overlapping hours refused; hours replaced without a review; each field that stays public and each that does not; new against removed or reordered photos, removed files deleted; no-op edits; rejected and paused places; a closed place; every owner move; "my places"; guests on all 17 owner routes |
-| `Places/PlaceItemsAndOffersTest` | N_ITEMS | items: add, edit, photo replaced and removed, reorder, delete, the 300 limit; offers: add in UTC, invalid windows, **the limit of 5 not ended** (and from the settings), an ended offer brought back, the end kept after the start, owner sees all and others the running ones; an item or an offer under another place is 404; a closed place; other statuses; "has offers" in the owner's own answers |
-| `Places/PlaceClaimsTest` | N_CLAIMS | the claim with its proof stored privately, cleaned, with no size and no public file; the proof in no answer; an owned place, a second waiting claim, no phone, an unpublished place; claiming again after a refusal; invalid claims in Arabic; all images or none; approve gives the place, with who, when, log and notification in the claimant's language; reject with a reason; decided once; the other claimants refused and told; a place that got an owner meanwhile; own claims only; **deletion at 30 days exactly, rows and files, keeping the decision**; one job for both kinds, twice; one failing deletion does not stop the other; deletion with the account |
-| `Places/PlaceOwnershipTest` | N_OWNERSHIP | with real tokens: B never sees A's unpublished place, items or offers (404, five statuses); **none of the 13 owner routes lets B change A's place, hours, items or offers** (403 published, 404 otherwise, six statuses) nor a place nobody owns; B cannot reach A's item through B's own place; A's uploads and photos refused to B; B never sees A's claims; the policies' answers, admin abilities included |
-| `Places/PlaceLifecycleTest` | N_LIFECYCLE | each Action's move, log and event after commit; the review's columns; reasons required; the owner's notification per review and none for a place without an owner; a place added by the team; the team's edit of an unowned place, logged without a number; no edit of an owned place; whose change of hours is logged; the settings' Action |
-| `Admin/PlacesResourceTest` | N_ADMIN | الأماكن per role and page; the edit page closed for an owned place; status tabs and the four filters; data entry adds a place (pending, unowned, logged, not in the API); the form's checks; the edit of an unowned place; the week editor and its overlap check; a place's page; moves per status, into the log and the owner's notifications; data entry cannot approve; "show number" per role, logged without it; items and offers through the Actions, the limit included, read-only on a place's own page; the kind in المراجعة with its flag; **bulk approve: 5 places, 5 log entries, 1 notification for the one owned**; a row reviewed meanwhile skipped; bulk for properties, not on the dashboard; طلبات الملكية per role, list, page, proof through a signed link (logged, never another claim's), approve, reject, a place owned meanwhile; إعدادات الأماكن; Western digits |
+| `Places/PublicPlacesTest` | 30 | published only; the public shape with the place's own numbers and exact pin; the opening label in 7 situations and in English; 404s; cursor pages for each sort; each filter; "open now" at 5 moments agreeing with what each row says; running offers only; the radius and its 20 km cap; the partial indexes; the options and their cache; items and offers of a place; `claimable`; **no public answer carries the owner's or a claimant's number (four forms), id, email or name** |
+| `Places/OwnerPlaceTest` | 60 | create as draft or to review; pictures from uploads; status, owner and review never taken from the request; phone required; 13 invalid inputs with Arabic messages; overlapping hours refused; hours replaced without a review; each field that stays public and each that does not; new against removed or reordered photos, removed files deleted; no-op edits; rejected and paused places; a closed place; every owner move; "my places"; guests on all 17 owner routes |
+| `Places/PlaceItemsAndOffersTest` | 27 | items: add, edit, photo replaced and removed, reorder, delete, the 300 limit; offers: add in UTC, invalid windows, **the limit of 5 not ended** (and from the settings), an ended offer brought back, the end kept after the start, owner sees all and others the running ones; an item or an offer under another place is 404; a closed place; other statuses; "has offers" in the owner's own answers |
+| `Places/PlaceClaimsTest` | 26 | the claim with its proof stored privately, cleaned, with no size and no public file; the proof in no answer; an owned place, a second waiting claim, no phone, an unpublished place; claiming again after a refusal; invalid claims in Arabic; all images or none; approve gives the place, with who, when, log and notification in the claimant's language; reject with a reason; decided once; the other claimants refused and told; a place that got an owner meanwhile; own claims only; **deletion at 30 days exactly, rows and files, keeping the decision**; one job for both kinds, twice; one failing deletion does not stop the other; deletion with the account |
+| `Places/PlaceOwnershipTest` | 18 | with real tokens: B never sees A's unpublished place, items or offers (404, five statuses); **none of the 13 owner routes lets B change A's place, hours, items or offers** (403 published, 404 otherwise, six statuses) nor a place nobody owns; B cannot reach A's item through B's own place; A's uploads and photos refused to B; B never sees A's claims; the policies' answers, admin abilities included |
+| `Places/PlaceLifecycleTest` | 17 | each Action's move, log and event after commit; the review's columns; reasons required; the owner's notification per review and none for a place without an owner; a place added by the team; the team's edit of an unowned place, logged without a number; no edit of an owned place; whose change of hours is logged; the settings' Action |
+| `Admin/PlacesResourceTest` | 42 | الأماكن per role and page; the edit page closed for an owned place; status tabs and the four filters; data entry adds a place (pending, unowned, logged, not in the API); the form's checks; the edit of an unowned place; the week editor and its overlap check; a place's page; moves per status, into the log and the owner's notifications; data entry cannot approve; "show number" per role, logged without it; items and offers through the Actions, the limit included, read-only on a place's own page; the kind in المراجعة with its flag; **bulk approve: 5 places, 5 log entries, 1 notification for the one owned**; a row reviewed meanwhile skipped; bulk for properties, not on the dashboard; طلبات الملكية per role, list, page, proof through a signed link (logged, never another claim's), approve, reject, a place owned meanwhile; إعدادات الأماكن; Western digits |
 | `Database/DemoPhotosTest` | +1 | a demo place's logo, cover and photos, and a waiting claim's private proof, drawn once |
 | `Database/ConstraintsTest` | +2 | one waiting claim per place and account, enforced by the database; a new claim after a decision |
+
+The new files hold 258 of the 267. The other 9 are the two rows above, a row for `place_claims`' indexes in `SchemaTest`, and the rows the schema and architecture tests add by themselves for a new model (its primary key, its enum's CHECK, its factory, its policy, its relationships).
 
 - **The scope-versus-calculator test:** 120 places, each with a random week (per weekday: closed, one shift, past midnight, a midday break, 24 hours from midnight, 24 hours from any minute, an afternoon and a night shift, or two random times), compared at **1,148 moments**: 400 random seconds over four weeks; the exact opening and closing minutes of 60 real rows with the second before and after, on their day and the day after (720); and 14 moments around each of 2026's two clock changes (28). That is 137,760 comparisons with no disagreement. The test also checks that between 10% and 90% of answers are "open", so it cannot pass by everything being closed. It takes about 16 seconds.
 - **Existing tests of tasks 008 and 009: all pass. The ones touched, and why:**
@@ -113,8 +115,8 @@
     - `Arch/MediaTest`: 13 models with media, was 11 (offers and claims).
     - `Ownership/AccountOwnershipTest`: the ids account routes take now include `place`, `placeItem` and `placeOffer`, each guarded by `PlacePolicy`.
     - No test of real estate's or craftsmen's behaviour changed.
-- **Mutation testing:** not extended. I tried it on the new pure rule (`OpeningWeek`): 80% (66 of 82), the survivors being changes to named constants and to integer casts that PHP's strict types make equivalent. Reaching 100 would mean rewriting it around the tool, so it carries no `mutates()`; its 18 unit tests and the 137,760 comparisons cover it. `sail composer test:mutate` is unchanged by this task (no class under it was touched).
-- **Coverage** of `app/Domains`: COVERAGE.
+- **Mutation testing:** not extended. It was tried on the new pure rule (`OpeningWeek`): 80% (66 of 82), the survivors being changes to named constants and to integer casts that PHP's strict types make equivalent. Reaching 100 would mean rewriting it around the tool, so it carries no `mutates()`; its 18 unit tests and the 137,760 comparisons cover it. `sail composer test:mutate` is unchanged by this task (no class under it was touched).
+- **Coverage** of `app/Domains`: 97.8% (2,488 of 2,544 lines); Places 98.1%, Services 99.2%, Moderation 97.1%. Measured before the last small fix.
 - **Tests first:** the two pure rules (the next change, the week's overlap) and the scope-versus-calculator test were written with their code in the same step, the scope's test before the scope. The API and panel tests were written right after each piece's code, not strictly before it.
 - **Size:** 131 new files under `app` (6,528 lines), of which the status Actions, the events, the listener, the review notification, the policy's API answers, the review kind and the page's moderation buttons are configuration of task 009's shared pieces: no moderation logic was copied. 2,816 lines of tests.
 - **Migrations on `testing`:**
@@ -187,12 +189,13 @@
 
 ## What the review found
 
-I reviewed the diff against the brief and CLAUDE.md's invariants before opening the PR:
+The author reviewed the diff against the brief and CLAUDE.md's invariants (ownership, private numbers, money, UTC, PostGIS, Arabic normalization, idempotent jobs, secrets, moderation, API stability). It is a self-review, not an independent one:
 
 - **Ownership:** every owner route asks `PlacePolicy::update` for the place in the URL, and an item or an offer is looked up inside that place only. Tests use real tokens. Nothing found.
 - **Private data:** no answer carries the owner's account. The claim's proof is in a private collection with no sizes and no URL; the admin log of a team edit names the fields, never a number.
 - **Found and fixed: "has offers" in the owner's own answers.** After an edit or a status move the place was answered with all its offers loaded, so one ended offer made `has_offers` true. The resource now loads what the list loads (offers running now). A test covers it.
 - **Found and fixed: lazy loads in the panel.** The items' and offers' tables asked each row's place for its owner one query at a time; they are loaded with the rows now.
+- **Found and fixed: an owned place's items and offers in the panel.** They were read-only because the edit page is closed for an owned place. The tables now refuse by themselves too, whatever page asks. A test covers it.
 - **Money, time, PostGIS:** prices are decimal strings from `Money`; offers are stored in UTC and typed in Cairo time in the panel; "near" and distances are PostGIS's. Opening hours are the one exception to UTC, as invariant 4 says.
 - **Jobs:** the generalized job takes no payload, is unique, and finds nothing on a second run.
 - **API stability:** additions only. No existing endpoint changed.
