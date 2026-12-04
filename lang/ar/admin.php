@@ -234,23 +234,36 @@ return [
         'archived' => 'مؤرشف',
     ],
 
+    // What every moderated kind's screens share (ModerationFields).
+    'content' => [
+        'all' => 'الكل',
+        'no_history' => 'مفيش تغييرات لسه',
+        'status_change' => ':from ← :to',
+        'sections' => [
+            'status' => 'الحالة',
+            'history' => 'تاريخ الحالة',
+        ],
+        'fields' => [
+            'status' => 'الحالة',
+            'rejection_reason' => 'سبب الرفض',
+            'reviewer' => 'راجعه',
+            'reviewed_at' => 'اتراجع في',
+            'published_at' => 'اتنشر في',
+        ],
+    ],
+
     'properties' => [
         'label' => 'عقار',
         'plural' => 'العقارات',
-        'all' => 'الكل',
         'create_brokered' => 'إضافة عقار',
         'currency' => 'ج.م.',
         'no_photos' => 'مفيش صور',
-        'no_history' => 'مفيش تغييرات لسه',
-        'status_change' => ':from ← :to',
         'owner_account_help' => 'سيبه فاضي لو صاحب العقار ملوش حساب: العقار هيبقى على حساب المنصة.',
         'sections' => [
             'photos' => 'الصور',
             'details' => 'البيانات',
             'location' => 'المكان على الخريطة',
             'owner' => 'صاحب العقار',
-            'status' => 'الحالة',
-            'history' => 'تاريخ الحالة',
             'agreement' => 'اتفاقية الوساطة',
         ],
         'fields' => [
@@ -273,12 +286,7 @@ return [
             'owner_account' => 'حساب صاحب العقار',
             'owner_phone' => 'موبايل صاحب العقار',
             'brokered' => 'بوساطة المنصة',
-            'status' => 'الحالة',
-            'rejection_reason' => 'سبب الرفض',
             'views_count' => 'المشاهدات',
-            'reviewer' => 'راجعه',
-            'reviewed_at' => 'اتراجع في',
-            'published_at' => 'اتنشر في',
             'created_at' => 'اتضاف',
         ],
     ],

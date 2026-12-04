@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Resources\V1\RealEstate;
+namespace App\Http\Resources\V1\Moderation;
 
-use App\Domains\RealEstate\Data\PropertyContact;
+use App\Domains\Moderation\Data\OwnerContact;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * How to reach a property's owner, for a property the platform does not broker.
+ * How to reach the owner of published content the platform does not broker: the number and a
+ * WhatsApp link.
  *
- * @property PropertyContact $resource
+ * @property OwnerContact $resource
  */
-final class PropertyContactResource extends JsonResource
+final class OwnerContactResource extends JsonResource
 {
     /**
      * @return array<string, string>

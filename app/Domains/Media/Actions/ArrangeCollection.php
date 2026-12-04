@@ -9,6 +9,7 @@ use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Exceptions\TooManyFiles;
 use App\Domains\Media\Models\Media;
 use App\Domains\Media\Models\PendingUpload;
+use App\Domains\Media\Support\ArrangedCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -29,9 +30,8 @@ final readonly class ArrangeCollection
 
     /**
      * @param  list<string>  $ids
-     * @return bool Whether new files were added.
      */
-    public function handle(HasMediaCollections&Model $model, string $collection, User $user, array $ids): bool
+    public function handle(HasMediaCollections&Model $model, string $collection, User $user, array $ids): ArrangedCollection
     {
         $ids = array_values(array_unique($ids));
 
@@ -39,13 +39,14 @@ final readonly class ArrangeCollection
             throw new TooManyFiles($model->mediaLimit($collection));
         }
 
-        return DB::transaction(function () use ($model, $collection, $user, $ids): bool {
+        return DB::transaction(function () use ($model, $collection, $user, $ids): ArrangedCollection {
             $model->newQuery()->whereKey($model->getKey())->lockForUpdate()->first();
 
             $held = Media::query()
                 ->where('model_type', $model->getMorphClass())
                 ->where('model_id', $model->getKey())
                 ->where('collection_name', $collection)
+                ->orderBy('order_column')
                 ->get()
                 ->keyBy('id');
 
@@ -79,7 +80,11 @@ final readonly class ArrangeCollection
 
             $model->unsetRelation('media');
 
-            return $new !== [];
+            // Without new files, a different list means some were removed or moved.
+            return new ArrangedCollection(
+                changed: $new !== [] || $held->keys()->all() !== $ids,
+                added: $new !== [],
+            );
         });
     }
 }

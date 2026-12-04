@@ -136,5 +136,14 @@ final class AppServiceProvider extends ServiceProvider
             return Limit::perHour(resolve(MediaSettings::class)->uploads_per_hour)
                 ->by('uploads:'.($user instanceof User ? $user->id : $request->ip()));
         });
+
+        // Asking an owner's number (POST .../contact), of any kind of content: one budget per
+        // account, so the numbers cannot be collected kind by kind.
+        RateLimiter::for('contact', function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perHour(Config::integer('awez.rate_limits.contact.per_user_per_hour'))
+                ->by('contact:'.($user instanceof User ? $user->id : $request->ip()));
+        });
     }
 }

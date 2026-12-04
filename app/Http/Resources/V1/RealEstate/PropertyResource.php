@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\V1\RealEstate;
 
 use App\Domains\Identity\Models\User;
-use App\Domains\Media\Models\Media;
-use App\Domains\Media\Support\MediaConversions;
 use App\Domains\RealEstate\Models\Property;
+use App\Http\Resources\V1\Geography\LocationFields;
+use App\Http\Resources\V1\Identity\PublicProfileFields;
 use App\Http\Resources\V1\Media\MediaResource;
-use App\Support\Geo\Point;
 use Brick\Money\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,9 +22,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class PropertyResource extends JsonResource
 {
-    /** Decimals of a public location: 0.001° is about 111 m of latitude. */
-    private const int PUBLIC_PRECISION = 3;
-
     /**
      * @return array<string, mixed>
      */
@@ -41,9 +37,7 @@ final class PropertyResource extends JsonResource
      */
     public static function fields(Property $property, bool $exactLocation): array
     {
-        $location = $property->location;
         $price = $property->price;
-        $precision = $exactLocation ? null : self::PUBLIC_PRECISION;
 
         return [
             'id' => $property->id,
@@ -62,33 +56,13 @@ final class PropertyResource extends JsonResource
             'finishing' => $property->finishing?->value,
             'district' => ['id' => $property->district_id, 'name' => $property->district?->name],
             'address_note' => $property->address_note,
-            'location' => $location instanceof Point ? [
-                'lat' => $precision === null ? $location->latitude : round($location->latitude, $precision),
-                'lng' => $precision === null ? $location->longitude : round($location->longitude, $precision),
-                'exact' => $precision === null,
-            ] : null,
+            'location' => LocationFields::of($property->location, $exactLocation),
             'brokered' => $property->brokered,
             'views_count' => $property->views_count,
             'published_at' => $property->published_at?->toIso8601ZuluString(),
-            'photos' => self::photos($property),
+            'photos' => MediaResource::listOf($property, Property::PHOTOS),
             'advertiser' => self::advertiser($property),
         ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private static function photos(Property $property): array
-    {
-        $photos = [];
-
-        foreach ($property->getMedia(Property::PHOTOS) as $media) {
-            if ($media instanceof Media) {
-                $photos[] = MediaResource::fields($media);
-            }
-        }
-
-        return $photos;
     }
 
     /**
@@ -108,14 +82,6 @@ final class PropertyResource extends JsonResource
             ];
         }
 
-        $avatar = $owner->getFirstMedia(User::AVATAR);
-
-        return [
-            'is_platform' => false,
-            'name' => $owner->name,
-            'avatar_url' => ($avatar instanceof Media ? $avatar->conversionUrl(MediaConversions::THUMB) : null) ?? $owner->avatar_url,
-            'member_since' => $owner->created_at?->toDateString(),
-            'has_confirmed_phone' => $owner->phone_verified_at !== null,
-        ];
+        return ['is_platform' => false, ...PublicProfileFields::of($owner)];
     }
 }

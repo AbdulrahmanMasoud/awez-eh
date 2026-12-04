@@ -5,26 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Properties\Pages;
 
 use App\Domains\Identity\Models\User;
-use App\Domains\Moderation\Enums\ContentAction;
-use App\Domains\Moderation\Enums\ContentActor;
-use App\Domains\Moderation\Enums\RejectionReason;
-use App\Domains\Moderation\Exceptions\ActionNotAllowed;
-use App\Domains\Moderation\Support\ContentStatusMachine;
 use App\Domains\RealEstate\Actions\ApproveProperty;
 use App\Domains\RealEstate\Actions\RejectProperty;
 use App\Domains\RealEstate\Actions\RevealPropertyOwnerPhone;
 use App\Domains\RealEstate\Actions\TakeDownProperty;
 use App\Domains\RealEstate\Models\Property;
+use App\Filament\Resources\Concerns\ModeratesRecord;
 use App\Filament\Resources\Properties\PropertyResource;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\Config;
 use LogicException;
 
 /**
@@ -33,7 +24,7 @@ use LogicException;
  */
 final class ViewProperty extends ViewRecord
 {
-    private const int MAX_DETAILS = 1000;
+    use ModeratesRecord;
 
     #[\Override]
     protected static string $resource = PropertyResource::class;
@@ -42,52 +33,23 @@ final class ViewProperty extends ViewRecord
     {
         return [
             $this->revealOwnerPhone(),
-            $this->approve(),
-            $this->reject('reject', ContentAction::Reject),
-            $this->reject('takeDown', ContentAction::TakeDown),
+            ...$this->moderationActions(),
         ];
     }
 
-    private function approve(): Action
+    protected function approveContent(User $admin): void
     {
-        return Action::make('approve')
-            ->label(__('admin.review.approve'))
-            ->icon(Heroicon::OutlinedCheck)
-            ->color('success')
-            ->authorize('approve')
-            ->visible(fn (): bool => $this->allows(ContentAction::Approve))
-            ->action(function (ApproveProperty $approveProperty): void {
-                $this->attempt(fn (): Property => $approveProperty->handle($this->property(), $this->admin()), 'admin.review.approved');
-            });
+        resolve(ApproveProperty::class)->handle($this->property(), $admin);
     }
 
-    private function reject(string $name, ContentAction $action): Action
+    protected function rejectContent(User $admin, string $reason): void
     {
-        return Action::make($name)
-            ->label(__($action === ContentAction::Reject ? 'admin.review.reject' : 'admin.review.take_down'))
-            ->icon(Heroicon::OutlinedXMark)
-            ->color('danger')
-            ->authorize('reject')
-            ->visible(fn (): bool => $this->allows($action))
-            ->modalDescription(__('admin.review.reject_help'))
-            ->schema([
-                Select::make('reason')->label(__('admin.review.reason'))->options(RejectionReason::options())->required()->live(),
-                Textarea::make('details')->label(__('admin.review.details'))
-                    ->required(fn (Get $get): bool => $get('reason') === RejectionReason::Other->value)
-                    ->maxLength(self::MAX_DETAILS)
-                    ->rows(3),
-            ])
-            ->action(function (array $data) use ($action): void {
-                $reason = RejectionReason::compose(
-                    is_string($data['reason'] ?? null) ? $data['reason'] : null,
-                    is_string($data['details'] ?? null) ? $data['details'] : null,
-                    $this->property()->user?->preferredLocale() ?? Config::string('app.locale'),
-                );
+        resolve(RejectProperty::class)->handle($this->property(), $admin, $reason);
+    }
 
-                $this->attempt(fn () => $action === ContentAction::Reject
-                    ? resolve(RejectProperty::class)->handle($this->property(), $this->admin(), $reason)
-                    : resolve(TakeDownProperty::class)->handle($this->property(), $this->admin(), $reason), 'admin.review.rejected');
-            });
+    protected function takeDownContent(User $admin, string $reason): void
+    {
+        resolve(TakeDownProperty::class)->handle($this->property(), $admin, $reason);
     }
 
     /**
@@ -112,36 +74,10 @@ final class ViewProperty extends ViewRecord
             });
     }
 
-    private function allows(ContentAction $action): bool
-    {
-        return resolve(ContentStatusMachine::class)->allows($this->property()->contentState(), $action, ContentActor::Moderator);
-    }
-
-    private function attempt(callable $move, string $done): void
-    {
-        try {
-            $move();
-        } catch (ActionNotAllowed) {
-            Notification::make()->warning()->title(__('admin.review.already_reviewed'))->send();
-
-            return;
-        }
-
-        $this->refreshFormData(['status']);
-        Notification::make()->success()->title(__($done))->send();
-    }
-
     private function property(): Property
     {
         $record = $this->getRecord();
 
         return $record instanceof Property ? $record : throw new LogicException('This page shows properties.');
-    }
-
-    private function admin(): User
-    {
-        $admin = Filament::auth()->user();
-
-        return $admin instanceof User ? $admin : throw new LogicException('An admin is signed in.');
     }
 }

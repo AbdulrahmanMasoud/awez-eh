@@ -5,19 +5,16 @@ declare(strict_types=1);
 namespace App\Filament\Review;
 
 use App\Domains\Identity\Models\User;
-use App\Domains\Identity\Support\AdminPermissions;
 use App\Domains\Media\Models\Media;
 use App\Domains\Media\Support\MediaConversions;
-use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\RealEstate\Actions\ApproveProperty;
 use App\Domains\RealEstate\Actions\RejectProperty;
 use App\Domains\RealEstate\Models\Property;
 use App\Filament\Resources\Properties\PropertyResource;
+use App\Filament\Review\Concerns\ReviewsModeratedContent;
 use App\Support\AdminNumbers;
 use Brick\Money\Money;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Config;
 use LogicException;
 
 /**
@@ -25,6 +22,8 @@ use LogicException;
  */
 final readonly class PropertyReviewKind implements ReviewableKind
 {
+    use ReviewsModeratedContent;
+
     public function key(): string
     {
         return 'properties';
@@ -35,39 +34,19 @@ final readonly class PropertyReviewKind implements ReviewableKind
         return (string) __('admin.properties.plural');
     }
 
-    public function canReview(User $admin): bool
+    protected function model(): string
     {
-        return $admin->mayAdminister(AdminPermissions::for('Approve', 'Property'))
-            && $admin->mayAdminister(AdminPermissions::for('Reject', 'Property'));
+        return Property::class;
     }
 
-    /**
-     * @return Builder<Model>
-     */
-    public function pending(): Builder
+    protected function subject(): string
     {
-        /** @var Builder<Model> */
-        return Property::query()
-            ->where('status', ContentStatus::PendingReview)
-            ->with(['media', 'user'])
-            ->withCount(['reports'])
-            ->orderBy('created_at')
-            ->orderBy('id');
+        return 'Property';
     }
 
     public function title(Model $record): string
     {
         return $this->property($record)->title;
-    }
-
-    public function owner(Model $record): ?string
-    {
-        return $this->property($record)->user?->name;
-    }
-
-    public function ownerLocale(Model $record): string
-    {
-        return $this->property($record)->user?->preferredLocale() ?? Config::string('app.locale');
     }
 
     public function price(Model $record): ?string
@@ -86,14 +65,10 @@ final readonly class PropertyReviewKind implements ReviewableKind
 
     public function flags(Model $record): array
     {
-        $property = $this->property($record);
-        $reports = $property->getAttribute('reports_count');
-
-        return array_values(array_filter([
-            $property->brokered ? (string) __('admin.review.flags.brokered') : null,
-            is_int($reports) && $reports > 0 ? (string) __('admin.review.flags.reported') : null,
-            $property->published_at !== null ? (string) __('admin.review.flags.edited') : null,
-        ]));
+        return [
+            ...($this->property($record)->brokered ? [(string) __('admin.review.flags.brokered')] : []),
+            ...$this->reviewFlags($record),
+        ];
     }
 
     public function url(Model $record): string

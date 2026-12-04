@@ -31,6 +31,15 @@ final readonly class Point
         }
     }
 
+    /**
+     * The same place to fewer decimals: what the public sees of a private address (3 decimals is
+     * about 100 m).
+     */
+    public function rounded(int $decimals): self
+    {
+        return new self(round($this->latitude, $decimals), round($this->longitude, $decimals));
+    }
+
     public function equals(self $other): bool
     {
         return $this->latitude === $other->latitude && $this->longitude === $other->longitude;

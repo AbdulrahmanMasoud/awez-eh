@@ -234,23 +234,36 @@ return [
         'archived' => 'Archived',
     ],
 
+    // What every moderated kind's screens share (ModerationFields).
+    'content' => [
+        'all' => 'All',
+        'no_history' => 'No changes yet',
+        'status_change' => ':from → :to',
+        'sections' => [
+            'status' => 'Status',
+            'history' => 'Status history',
+        ],
+        'fields' => [
+            'status' => 'Status',
+            'rejection_reason' => 'Rejection reason',
+            'reviewer' => 'Reviewed by',
+            'reviewed_at' => 'Reviewed at',
+            'published_at' => 'Published at',
+        ],
+    ],
+
     'properties' => [
         'label' => 'property',
         'plural' => 'Properties',
-        'all' => 'All',
         'create_brokered' => 'Add a property',
         'currency' => 'EGP',
         'no_photos' => 'No photos',
-        'no_history' => 'No changes yet',
-        'status_change' => ':from → :to',
         'owner_account_help' => 'Leave empty if the owner has no account: the property goes to the platform account.',
         'sections' => [
             'photos' => 'Photos',
             'details' => 'Details',
             'location' => 'On the map',
             'owner' => 'Owner',
-            'status' => 'Status',
-            'history' => 'Status history',
             'agreement' => 'Brokerage agreement',
         ],
         'fields' => [
@@ -273,12 +286,7 @@ return [
             'owner_account' => 'Owner\'s account',
             'owner_phone' => 'Owner\'s phone',
             'brokered' => 'Brokered',
-            'status' => 'Status',
-            'rejection_reason' => 'Rejection reason',
             'views_count' => 'Views',
-            'reviewer' => 'Reviewed by',
-            'reviewed_at' => 'Reviewed at',
-            'published_at' => 'Published at',
             'created_at' => 'Added',
         ],
     ],

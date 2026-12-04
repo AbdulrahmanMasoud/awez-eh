@@ -7,13 +7,11 @@ namespace App\Domains\RealEstate\Actions;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Actions\ArrangeCollection;
-use App\Domains\Media\Models\Media;
-use App\Domains\Moderation\Exceptions\NotEditable;
-use App\Domains\Moderation\Support\ContentLog;
-use App\Domains\Moderation\Support\ContentStatusMachine;
+use App\Domains\Moderation\Actions\EditContent;
+use App\Domains\Moderation\Support\ContentEdit;
+use App\Domains\Moderation\Support\ContentEditPolicy;
 use App\Domains\RealEstate\Data\PropertyChanges;
 use App\Domains\RealEstate\Models\Property;
-use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Optional;
 
 /**
@@ -24,22 +22,16 @@ use Spatie\LaravelData\Optional;
 final readonly class UpdateProperty
 {
     /** The columns a change of price writes: alone, they need no review. */
-    private const array PRICE_COLUMNS = ['price', 'currency'];
+    private const array KEEPS_PUBLIC = ['price', 'currency'];
 
     public function __construct(
         private ArrangeCollection $arrangeCollection,
-        private ContentStatusMachine $machine,
+        private EditContent $editContent,
     ) {}
 
     public function handle(Property $property, User $owner, PropertyChanges $changes): Property
     {
-        DB::transaction(function () use ($property, $owner, $changes): void {
-            $locked = Property::query()->whereKey($property->id)->lockForUpdate()->sole();
-
-            if (! $this->machine->isEditable($locked->status)) {
-                throw new NotEditable;
-            }
-
+        $this->editContent->handle($property, $owner, new ContentEditPolicy(self::KEEPS_PUBLIC), function (Property $locked) use ($owner, $changes): ContentEdit {
             $locked->fill($changes->attributes());
 
             if ($locked->isDirty('district_id')) {
@@ -47,56 +39,16 @@ final readonly class UpdateProperty
             }
 
             $fields = array_keys($locked->getDirty());
-            [$photosChanged, $photosAdded] = $this->arrangePhotos($locked, $owner, $changes);
 
-            if ($fields === [] && ! $photosChanged) {
-                return;
+            if ($changes->photos instanceof Optional) {
+                return new ContentEdit($fields);
             }
 
-            $needsReview = $photosAdded || array_diff($fields, self::PRICE_COLUMNS) !== [];
-            $from = $locked->status;
-            $to = $this->machine->statusAfterEdit($from, $needsReview) ?? $from;
+            $arranged = $this->arrangeCollection->handle($locked, Property::PHOTOS, $owner, $changes->photos);
 
-            $locked->forceFill([
-                'status' => $to,
-                'changed_since_review' => $locked->changed_since_review || $this->machine->marksChangeAfterEdit($from, $needsReview),
-            ])->save();
-
-            if ($to !== $from) {
-                ContentLog::record(ContentLog::EDIT, $locked, $owner, false, $from, $to);
-            }
+            return new ContentEdit($fields, $arranged->changed, $arranged->added);
         });
 
-        return $property->refresh();
-    }
-
-    /**
-     * @return array{bool, bool} Whether the photos changed at all, and whether new ones were added.
-     */
-    private function arrangePhotos(Property $property, User $owner, PropertyChanges $changes): array
-    {
-        if ($changes->photos instanceof Optional) {
-            return [false, false];
-        }
-
-        $before = $this->photoIds($property);
-        $added = $this->arrangeCollection->handle($property, Property::PHOTOS, $owner, $changes->photos);
-
-        return [$added || $this->photoIds($property) !== $before, $added];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function photoIds(Property $property): array
-    {
-        /** @var list<string> */
-        return Media::query()
-            ->where('model_type', $property->getMorphClass())
-            ->where('model_id', $property->id)
-            ->where('collection_name', Property::PHOTOS)
-            ->orderBy('order_column')
-            ->pluck('id')
-            ->all();
+        return $property;
     }
 }

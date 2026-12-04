@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Content an admin reviews before the public sees it (invariant 9): the moderation columns,
- * the reviewer, and the `published()` scope. Status changes are Actions, never direct updates.
+ * the reviewer, the owner, and the `published()` scope. Status changes are Actions, never direct updates.
  *
  * @phpstan-require-extends Model
  */
@@ -27,6 +27,21 @@ trait Moderated
     {
         $this->attributes['status'] ??= ContentStatus::PendingReview->value;
         $this->attributes['changed_since_review'] ??= false;
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user instanceof User && $this->getAttribute('user_id') === $user->id;
+    }
+
+    /**
+     * The account that owns it (its `user` relation), or null when it has none.
+     */
+    public function contentOwner(): ?User
+    {
+        $owner = $this->getRelationValue('user');
+
+        return $owner instanceof User ? $owner : null;
     }
 
     /**

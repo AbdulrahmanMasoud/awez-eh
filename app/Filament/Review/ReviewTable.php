@@ -8,12 +8,10 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Moderation\Enums\RejectionReason;
 use App\Domains\Moderation\Exceptions\ActionNotAllowed;
 use App\Domains\Moderation\Exceptions\ReasonRequired;
+use App\Filament\Support\ReasonForm;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -28,8 +26,6 @@ use LogicException;
  */
 final class ReviewTable
 {
-    private const int MAX_DETAILS = 1000;
-
     public static function configure(Table $table, ?ReviewableKind $kind, ?int $limit = null): Table
     {
         $query = $kind?->pending();
@@ -98,28 +94,13 @@ final class ReviewTable
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
             ->modalDescription(__('admin.review.reject_help'))
-            ->schema([
-                Select::make('reason')
-                    ->label(__('admin.review.reason'))
-                    ->options(RejectionReason::options())
-                    ->required()
-                    ->live(),
-                Textarea::make('details')
-                    ->label(__('admin.review.details'))
-                    ->required(fn (Get $get): bool => $get('reason') === RejectionReason::Other->value)
-                    ->maxLength(self::MAX_DETAILS)
-                    ->rows(3),
-            ])
+            ->schema(ReasonForm::fields(RejectionReason::options()))
             ->action(function (Model $record, array $data) use ($kind): void {
                 if (! $kind instanceof ReviewableKind) {
                     return;
                 }
 
-                $reason = RejectionReason::compose(
-                    is_string($data['reason'] ?? null) ? $data['reason'] : null,
-                    is_string($data['details'] ?? null) ? $data['details'] : null,
-                    $kind->ownerLocale($record),
-                );
+                $reason = RejectionReason::compose(...ReasonForm::read($data), locale: $kind->ownerLocale($record));
 
                 try {
                     $kind->reject($record, self::admin(), $reason);
