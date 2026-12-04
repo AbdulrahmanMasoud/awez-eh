@@ -31,6 +31,27 @@ return [
     ],
 
     /*
+    | Craftsmen (step 2.3).
+    |
+    | The default order of the public list is a Bayesian average: every craftsman starts as if they
+    | had `prior_count` reviews adding up to `prior_stars` stars (5 reviews of 4 stars), so one
+    | five-star review does not rank a newcomer first. The expression index
+    | `providers_published_rating_index` holds these two numbers: change them with a migration that
+    | rebuilds it (a test compares the index with this file).
+    |
+    | The images of a national ID are deleted this many days after the verification is decided.
+    */
+    'services' => [
+        'rating' => [
+            'prior_count' => 5,
+            'prior_stars' => 20,
+        ],
+        'verification' => [
+            'documents_kept_days' => 30,
+        ],
+    ],
+
+    /*
     | Demo content (local and testing only, DemoContentSeeder). Photos go through the real
     | cleaning and conversion path, which takes a while, so the test suite leaves them out.
     */

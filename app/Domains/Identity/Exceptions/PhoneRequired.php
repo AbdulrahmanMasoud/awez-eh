@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\RealEstate\Exceptions;
+namespace App\Domains\Identity\Exceptions;
 
 use App\Exceptions\DomainException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Listing a property needs a confirmed number: it is how residents reach the owner.
+ * Listing anything (a property, a craftsman's profile) needs a confirmed number: it is how
+ * residents reach the owner.
  */
 final class PhoneRequired extends DomainException
 {

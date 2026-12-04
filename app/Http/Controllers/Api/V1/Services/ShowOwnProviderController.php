@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Services;
+
+use App\Domains\Services\Actions\ShowProvider;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Services\OwnProviderRequest;
+use App\Http\Resources\V1\Services\OwnProviderResource;
+
+/**
+ * @group Craftsmen
+ */
+final class ShowOwnProviderController extends Controller
+{
+    /**
+     * My craftsman profile
+     *
+     * The signed-in account's own profile in any status, with why it was rejected, what they may do
+     * next (`allowed_actions`: `submit`, `pause`, `resume`, `archive`) and where the verification
+     * stands. Not found when the account has none.
+     *
+     * @response {"data": {"id": "019ac3a0-11aa-7b22-8c33-9d44e55f6a7b", "display_name": "الأسطى محمود السباك", "bio": "تركيب وصيانة الأدوات الصحية وكشف التسريبات. خبرة 12 سنة.", "trades": [{"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c01", "slug": "plumber", "name": "سباك", "icon": "wrench", "is_primary": true}], "prices": [{"id": "019ac3a0-11ab-7001-9a10-1b2c3d4e5f60", "label": "المعاينة", "price_from": {"amount": "100.00", "currency": "EGP"}, "price_to": null, "unit": "visit"}, {"id": "019ac3a0-11ab-7002-9a10-1b2c3d4e5f61", "label": "تغيير خلاط", "price_from": {"amount": "150.00", "currency": "EGP"}, "price_to": {"amount": "250.00", "currency": "EGP"}, "unit": "job"}], "district": {"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c02", "name": "الحي الثاني"}, "location": {"lat": 30.37051, "lng": 30.50853, "exact": true}, "service_radius_km": 10, "years_experience": 12, "is_available": false, "verified": false, "rating": {"average": "4.6", "count": 23}, "jobs_done": 41, "avatar": null, "work_photos": [], "member_since": "2026-11-20", "published_at": null, "status": "pending_review", "rejection_reason": null, "changed_since_review": false, "editable": true, "allowed_actions": ["archive"], "created_at": "2026-12-04T09:00:00Z", "verification": {"status": "unverified", "rejection_reason": null, "requested_at": null, "decided_at": null}}}
+     * @response 401 scenario="unauthenticated" {"message": "سجّل الدخول أولًا.", "code": "unauthenticated", "errors": {}}
+     * @response 404 scenario="not_found" {"message": "لم نجد ما تبحث عنه.", "code": "not_found", "errors": {}}
+     */
+    public function __invoke(OwnProviderRequest $request, ShowProvider $showProvider): OwnProviderResource
+    {
+        return new OwnProviderResource($showProvider->handle($request->provider()));
+    }
+}

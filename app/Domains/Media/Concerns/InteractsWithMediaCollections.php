@@ -74,6 +74,17 @@ trait InteractsWithMediaCollections
             ->acceptsMimeTypes(MediaTypes::IMAGES);
     }
 
+    /**
+     * Photos nobody but an admin may open (the images of a national ID): cleaned like any photo,
+     * kept on the private disk only, with no sizes and no URL but a signed one.
+     */
+    protected function addPrivateImageCollection(string $name): MediaCollection
+    {
+        return $this->addMediaCollection($name)
+            ->useDisk(MediaDisks::private())
+            ->acceptsMimeTypes(MediaTypes::IMAGES);
+    }
+
     protected function addPrivateDocumentCollection(string $name): MediaCollection
     {
         return $this->addMediaCollection($name)

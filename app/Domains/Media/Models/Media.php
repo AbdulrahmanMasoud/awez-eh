@@ -28,6 +28,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 #[UseFactory(MediaFactory::class)]
 final class Media extends BaseMedia
 {
+    /** A custom property naming what a private image shows (an ID's `front`, its `back`, ...). */
+    public const string SHOWS = 'shows';
+
     /** @use HasFactory<MediaFactory> */
     use HasFactory;
 

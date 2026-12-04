@@ -95,7 +95,7 @@ it('offers the kinds an admin may review, and none to others', function (): void
     $moderator = actingAsAdmin(AdminRole::Moderator);
     $sales = User::factory()->admin(AdminRole::Sales)->create();
 
-    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties'])
+    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties', 'providers'])
         ->and(resolve(ReviewKinds::class)->for($sales))->toBe([]);
 });
 

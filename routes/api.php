@@ -29,6 +29,18 @@ use App\Http\Controllers\Api\V1\RealEstate\ShowRealEstateOptionsController;
 use App\Http\Controllers\Api\V1\RealEstate\StorePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\SubmitPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\UpdatePropertyController;
+use App\Http\Controllers\Api\V1\Services\ArchiveOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\ContactProviderController;
+use App\Http\Controllers\Api\V1\Services\ListProvidersController;
+use App\Http\Controllers\Api\V1\Services\PauseOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\RequestProviderVerificationController;
+use App\Http\Controllers\Api\V1\Services\ResumeOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\ShowOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\ShowProviderController;
+use App\Http\Controllers\Api\V1\Services\ShowServicesOptionsController;
+use App\Http\Controllers\Api\V1\Services\StoreProviderController;
+use App\Http\Controllers\Api\V1\Services\SubmitOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\UpdateProviderController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Support\Facades\Route;
 
@@ -42,8 +54,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('properties/{property}', ShowPropertyController::class)->name('properties.show');
     Route::get('real-estate/options', ShowRealEstateOptionsController::class)->name('real-estate.options');
 
+    // Public: published craftsmen, and a signed-in craftsman's own profile through the same route.
+    Route::get('providers', ListProvidersController::class)->name('providers.index');
+    Route::get('providers/{provider}', ShowProviderController::class)->name('providers.show');
+    Route::get('services/options', ShowServicesOptionsController::class)->name('services.options');
+
     // Every route here answers for the token's own account. The ids they take are checked by
-    // their policies: the account's own uploads (PendingUploadPolicy) and properties (PropertyPolicy).
+    // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy) and
+    // craftsmen (ProviderPolicy).
     Route::middleware(['auth:sanctum', EnsureAccountIsActive::class])->group(function (): void {
         Route::post('auth/sign-out', SignOutController::class)->name('auth.sign-out');
 
@@ -71,5 +89,16 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('properties/{property}/rented', MarkRentedPropertyController::class)->name('properties.rented');
         Route::post('properties/{property}/archive', ArchivePropertyController::class)->name('properties.archive');
         Route::post('properties/{property}/contact', ContactPropertyOwnerController::class)->middleware('throttle:contact')->name('properties.contact');
+
+        // The craftsman's profile is the token's own account's: these routes take no id.
+        Route::get('me/provider', ShowOwnProviderController::class)->name('me.provider.show');
+        Route::post('me/provider', StoreProviderController::class)->name('me.provider.store');
+        Route::patch('me/provider', UpdateProviderController::class)->name('me.provider.update');
+        Route::post('me/provider/submit', SubmitOwnProviderController::class)->name('me.provider.submit');
+        Route::post('me/provider/pause', PauseOwnProviderController::class)->name('me.provider.pause');
+        Route::post('me/provider/resume', ResumeOwnProviderController::class)->name('me.provider.resume');
+        Route::post('me/provider/archive', ArchiveOwnProviderController::class)->name('me.provider.archive');
+        Route::post('me/provider/verification', RequestProviderVerificationController::class)->middleware('throttle:uploads')->name('me.provider.verification');
+        Route::post('providers/{provider}/contact', ContactProviderController::class)->middleware('throttle:contact')->name('providers.contact');
     });
 });

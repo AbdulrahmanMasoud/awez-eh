@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Domains\Identity\Models\User;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Properties\PropertyResource;
+use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\PendingReview;
@@ -195,6 +196,7 @@ return [
             RoleResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
             UserResource::class => ['viewAny', 'view', 'suspend', 'reactivate', 'updateRoles', 'revealPhone'],
             PropertyResource::class => ['viewAny', 'view', 'create', 'approve', 'reject', 'markBrokered', 'revealOwnerPhone'],
+            ProviderResource::class => ['viewAny', 'view', 'approve', 'reject', 'verify'],
         ],
         'exclude' => [
             //

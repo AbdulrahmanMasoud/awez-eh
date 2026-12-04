@@ -34,10 +34,11 @@ it('takes no user id on any account route', function (): void {
         ->filter(fn (RoutingRoute $route): bool => str_starts_with($route->uri(), 'api/v1/'));
 
     // The ids a route takes are an upload's, which PendingUploadPolicy answers 404 for anyone but
-    // its uploader (tests/Feature/Media/PendingUploadsTest.php), and a property's, which
-    // PropertyPolicy guards (tests/Feature/RealEstate/PropertyOwnershipTest.php).
+    // its uploader (tests/Feature/Media/PendingUploadsTest.php), a property's, which
+    // PropertyPolicy guards (tests/Feature/RealEstate/PropertyOwnershipTest.php), and a craftsman's
+    // profile's, which ProviderPolicy guards (tests/Feature/Services/ProviderOwnershipTest.php).
     expect($routes)->not->toBeEmpty()
-        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['property', 'upload']);
+        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['property', 'provider', 'upload']);
 });
 
 it('answers me for the token\'s user whatever else the request names', function (): void {

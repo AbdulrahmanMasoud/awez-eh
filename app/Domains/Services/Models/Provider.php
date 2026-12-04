@@ -10,18 +10,23 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
+use App\Domains\Moderation\Support\ContentState;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Policies\ProviderPolicy;
 use App\Support\Casts\PointCast;
 use App\Support\Geo\HasLocation;
+use App\Support\Geo\Point;
 use App\Support\Text\HasSearchText;
 use Database\Factories\ProviderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,10 +38,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A craftsman's profile, one per account. The rating is kept as a sum and a count, so the average
  * is computed, never stored as a float.
  */
-#[Fillable(['display_name', 'bio', 'city_id', 'district_id', 'location', 'service_radius_m', 'years_experience', 'is_available'])]
+#[Fillable(['display_name', 'bio', 'district_id', 'location', 'service_radius_m', 'years_experience'])]
 #[UseFactory(ProviderFactory::class)]
 #[UsePolicy(ProviderPolicy::class)]
-final class Provider extends Model implements HasMediaCollections
+final class Provider extends Model implements HasMediaCollections, ModeratedContent
 {
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
@@ -47,6 +52,62 @@ final class Provider extends Model implements HasMediaCollections
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;
+
+    public const string AVATAR = 'avatar';
+
+    /** Photos of jobs done, in the order the craftsman gives them. */
+    public const string WORK = 'work';
+
+    /** The images of the national ID behind a verification request: private, deleted 30 days after the decision. */
+    public const string VERIFICATION_DOCUMENTS = 'verification_documents';
+
+    /** The two sides of the ID and, optionally, a photo of the craftsman holding it. */
+    public const int VERIFICATION_DOCUMENTS_LIMIT = 3;
+
+    public const int MIN_SERVICE_RADIUS_METERS = 1_000;
+
+    public const int MAX_SERVICE_RADIUS_METERS = 30_000;
+
+    public const int MAX_TRADES = 5;
+
+    /**
+     * A craftsman's profile is neither sold nor rented: it has no deal, and ends only archived.
+     */
+    public function contentState(): ContentState
+    {
+        return new ContentState($this->status, null, $this->changed_since_review);
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification === ProviderVerification::Verified;
+    }
+
+    /**
+     * Craftsmen whose own service radius reaches the point (the radius is theirs, not the
+     * resident's). The first test is against the largest radius anyone may have, a constant, so
+     * the GiST index on `location` answers it; the second keeps those who really come that far.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function reaching(Builder $query, Point $point): void
+    {
+        $query->withinMeters($point, self::MAX_SERVICE_RADIUS_METERS)->whereRaw(
+            'ST_DWithin(location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, service_radius_m)',
+            [$point->longitude, $point->latitude],
+        );
+    }
+
+    /**
+     * The admin who decided the verification request.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function verificationReviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verification_decided_by');
+    }
 
     /**
      * @return BelongsTo<User, $this>
@@ -85,19 +146,22 @@ final class Provider extends Model implements HasMediaCollections
      */
     public function prices(): HasMany
     {
-        return $this->hasMany(ProviderPrice::class);
+        return $this->hasMany(ProviderPrice::class)->orderBy('sort_order');
     }
 
     public function registerMediaCollections(): void
     {
-        $this->addImageCollection('avatar')->singleFile();
-        // Photos of jobs done, in the order the provider gives them.
-        $this->addImageCollection('work');
+        $this->addImageCollection(self::AVATAR)->singleFile();
+        $this->addImageCollection(self::WORK);
+        $this->addPrivateImageCollection(self::VERIFICATION_DOCUMENTS);
     }
 
     protected function collectionLimits(MediaSettings $settings): array
     {
-        return ['work' => $settings->provider_work_photos];
+        return [
+            self::WORK => $settings->provider_work_photos,
+            self::VERIFICATION_DOCUMENTS => self::VERIFICATION_DOCUMENTS_LIMIT,
+        ];
     }
 
     /**
@@ -111,11 +175,14 @@ final class Provider extends Model implements HasMediaCollections
             'years_experience' => 'integer',
             'verification' => ProviderVerification::class,
             'verified_at' => 'datetime',
+            'verification_requested_at' => 'datetime',
+            'verification_decided_at' => 'datetime',
             'is_available' => 'boolean',
             'rating_sum' => 'integer',
             'rating_count' => 'integer',
             'jobs_done' => 'integer',
             'status' => ContentStatus::class,
+            'changed_since_review' => 'boolean',
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
         ];

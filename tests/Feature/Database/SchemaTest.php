@@ -209,6 +209,7 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'providers.district_id' => 'restrict',
         'providers.reviewed_by' => 'set null',
         'providers.user_id' => 'cascade',
+        'providers.verification_decided_by' => 'set null',
         'reports.resolved_by' => 'set null',
         'reports.user_id' => 'cascade',
         'request_replies.request_id' => 'cascade',

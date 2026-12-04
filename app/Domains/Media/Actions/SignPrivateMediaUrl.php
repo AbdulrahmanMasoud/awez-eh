@@ -28,6 +28,9 @@ final readonly class SignPrivateMediaUrl
             throw new InvalidArgumentException('Only private media is opened through a signed URL.');
         }
 
+        // One of several files read together has no owner loaded yet.
+        $media->loadMissing('model');
+
         Gate::forUser($admin)->authorize('viewPrivateMedia', $media->model);
 
         AdminLog::record(self::EVENT, $media, $admin, after: ['collection' => $media->collection_name]);
