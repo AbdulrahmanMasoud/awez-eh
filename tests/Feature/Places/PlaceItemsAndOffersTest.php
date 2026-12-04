@@ -245,6 +245,10 @@ it('does not change the items or the offers of a closed place', function (): voi
     $this->putJson("/api/v1/places/{$this->place->id}/items/order", ['items' => [$item->id]])->assertConflict();
     $this->postJson("/api/v1/places/{$this->place->id}/offers", newOffer())->assertConflict()->assertJsonPath('code', 'not_editable');
     $this->patchJson("/api/v1/places/{$this->place->id}/offers/{$offer->id}", ['title' => 'جديد'])->assertConflict();
+    $this->deleteJson("/api/v1/places/{$this->place->id}/items/{$item->id}")->assertConflict()->assertJsonPath('code', 'not_editable');
+    $this->deleteJson("/api/v1/places/{$this->place->id}/offers/{$offer->id}")->assertConflict()->assertJsonPath('code', 'not_editable');
+
+    expect(PlaceItem::query()->count())->toBe(1)->and(PlaceOffer::query()->count())->toBe(1);
 });
 
 it('lets the owner manage items and offers while the place waits for review or is a draft', function (ContentStatus $status): void {

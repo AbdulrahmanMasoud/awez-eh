@@ -202,6 +202,15 @@ The author reviewed the diff against the brief and CLAUDE.md's invariants (owner
 - **Existing data:** the migration only adds (a table, a nullable column, indexes). The main checkout's places are untouched.
 - Not checked: the panel's create and edit forms in a real browser (the tests submit them).
 
+**A second review, by a reviewer who did not write the PR, before merging:**
+
+- **Ownership:** items and offers are bound inside their place (another place's item answers 404), and every owner route asks `PlacePolicy::update`. Nothing found.
+- **Claims:** a decision locks the place and the claim; approving refuses the other waiting claims, and a place that already has an owner cannot be given again. Nothing found.
+- **Fixed:** deleting an item or an offer of an archived place was allowed while adding and changing were refused. It now answers `not_editable` too, with a test written first.
+- **Reverted:** the PR had extended the wording of invariant 4 in `CLAUDE.md` to name `Place::openNow()`. The run's rules reserve changes to invariants for the owner, so the line is back as it was; DECISIONS 127 records the scope. The owner may add the pointer.
+- **For the owner to know:** the "Moderated content" paragraph of `CLAUDE.md` gained one sentence on private decision images (kept 30 days after the decision). It describes this task's pattern and changes no earlier rule.
+- A place's own phone and WhatsApp are public by design (a business's number); the owner's account number, id and email are not in any public answer (tested).
+
 ## Not done and follow-ups
 
 - **`nearest` at scale** (OPEN_QUESTIONS 13): a distance is computed for every published place inside the radius, about 60 microseconds each: 24 ms for 645 places within 5 km, 618 ms for 10,435 within 20 km. Fine for Sadat City. PostGIS's index ordering is the change if needed, as for properties.
