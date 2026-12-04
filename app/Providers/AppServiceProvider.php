@@ -18,7 +18,9 @@ use App\Domains\Media\Models\PendingUpload;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Places\Models\PlaceItem;
+use App\Domains\Places\Models\PlaceOffer;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
 use App\Domains\Requests\Models\RequestReply;
@@ -101,6 +103,8 @@ final class AppServiceProvider extends ServiceProvider
             // Media's owners (media.model_type), and media itself as the activity log's subject.
             'property_agreement' => PropertyAgreement::class,
             'place_item' => PlaceItem::class,
+            'place_offer' => PlaceOffer::class,
+            'place_claim' => PlaceClaim::class,
             'guide_entry' => GuideEntry::class,
             'news_item' => NewsItem::class,
             'pending_upload' => PendingUpload::class,

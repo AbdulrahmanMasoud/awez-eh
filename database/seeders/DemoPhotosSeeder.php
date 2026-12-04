@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domains\Media\Actions\AddImage;
+use App\Domains\Places\Models\Place;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\Services\Models\Provider;
@@ -17,9 +19,10 @@ use LogicException;
 use Spatie\MediaLibrary\HasMedia;
 
 /**
- * Drawn photos for the demo properties and craftsmen, so the app and the panel show pictures: a
- * sky, a building and its windows for a property; a portrait and tiled walls for a craftsman, in
- * colours that differ by record. Each goes through AddImage, the path a resident's photo takes:
+ * Drawn photos for the demo properties, craftsmen and places, so the app and the panel show
+ * pictures: a sky, a building and its windows for a property; a portrait and tiled walls for a
+ * craftsman; a logo and a shop front with its awning for a place; a sheet of paper as the proof
+ * of a waiting claim. Colours differ by record. Each goes through AddImage, the path a resident's photo takes:
  * cleaned, then its two sizes made on the `media` queue.
  *
  * Local and testing only. Records that already have photos are left alone, so running it again
@@ -30,6 +33,13 @@ final class DemoPhotosSeeder extends Seeder
     public const int PHOTOS_PER_PROPERTY = 3;
 
     public const int WORK_PHOTOS_PER_PROVIDER = 2;
+
+    public const int PHOTOS_PER_PLACE = 2;
+
+    private const int AWNING_STRIPES = 12;
+
+    /** Awning and logo colours, one picked per place. */
+    private const array AWNINGS = [[11, 107, 55], [194, 65, 12], [58, 74, 140], [150, 40, 60], [20, 110, 130], [200, 150, 30]];
 
     private const int PORTRAIT_SIZE = 800;
 
@@ -61,6 +71,21 @@ final class DemoPhotosSeeder extends Seeder
             }
         });
 
+        // A place's logo, its cover and photos of its front: a sign, an awning, a door and a window.
+        Place::query()->whereDoesntHave('media')->orderBy('id')->each(function (Place $place) use ($addImage): void {
+            $this->add($addImage, $place, Place::LOGO, $this->drawLogo($place));
+            $this->add($addImage, $place, Place::COVER, $this->drawShopFront($place, 0));
+
+            foreach (range(1, self::PHOTOS_PER_PLACE) as $shot) {
+                $this->add($addImage, $place, Place::PHOTOS, $this->drawShopFront($place, $shot));
+            }
+        });
+
+        // The proof behind a waiting claim: a commercial register, as a sheet of ruled paper.
+        PlaceClaim::query()->whereDoesntHave('media')->orderBy('id')->each(function (PlaceClaim $claim) use ($addImage): void {
+            $this->add($addImage, $claim, PlaceClaim::PROOF, $this->drawRegister($claim));
+        });
+
         // A craftsman's picture and photos of their work: a face on a coloured disc, and tiled walls.
         Provider::query()->whereDoesntHave('media')->orderBy('id')->each(function (Provider $provider) use ($addImage): void {
             $this->add($addImage, $provider, Provider::AVATAR, $this->drawPortrait($provider));
@@ -78,6 +103,77 @@ final class DemoPhotosSeeder extends Seeder
         } finally {
             File::delete($path);
         }
+    }
+
+    private function drawLogo(Place $place): string
+    {
+        $size = self::PORTRAIT_SIZE;
+        $image = imagecreatetruecolor($size, $size) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($place->id);
+        [$red, $green, $blue] = self::AWNINGS[$seed % count(self::AWNINGS)];
+        $half = intdiv($size, 2);
+
+        imagefilledrectangle($image, 0, 0, $size, $size, $this->colour($image, 245, 247, 244));
+        // A disc in the place's colour with a white shop inside: a roof and a door.
+        imagefilledellipse($image, $half, $half, (int) ($size * 0.86), (int) ($size * 0.86), $this->colour($image, $red, $green, $blue));
+        imagefilledpolygon($image, [(int) ($size * 0.26), (int) ($size * 0.46), $half, (int) ($size * 0.24), (int) ($size * 0.74), (int) ($size * 0.46)], $this->colour($image, 255, 255, 255));
+        imagefilledrectangle($image, (int) ($size * 0.32), (int) ($size * 0.46), (int) ($size * 0.68), (int) ($size * 0.74), $this->colour($image, 255, 255, 255));
+        imagefilledrectangle($image, (int) ($size * 0.45), (int) ($size * 0.56), (int) ($size * 0.55), (int) ($size * 0.74), $this->colour($image, $red, $green, $blue));
+
+        return $this->save($image, 'demo-logo');
+    }
+
+    private function drawShopFront(Place $place, int $shot): string
+    {
+        $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($place->id.$shot);
+        [$wallRed, $wallGreen, $wallBlue] = self::FACADES[$seed % count(self::FACADES)];
+        [$red, $green, $blue] = self::AWNINGS[crc32($place->id) % count(self::AWNINGS)];
+        $ground = (int) (self::HEIGHT * 0.86);
+
+        $this->sky($image, $seed);
+        imagefilledrectangle($image, 120, 180, self::WIDTH - 120, $ground, $this->colour($image, $wallRed, $wallGreen, $wallBlue));
+        // The sign board, then the awning in stripes of the place's colour.
+        imagefilledrectangle($image, 220, 230, self::WIDTH - 220, 380, $this->colour($image, $red - 30, $green - 30, $blue - 30));
+        imagefilledrectangle($image, 300, 280, self::WIDTH - 300 - $seed % 300, 330, $this->colour($image, 255, 255, 255));
+
+        foreach (range(0, self::AWNING_STRIPES - 1) as $stripe) {
+            $width = (int) ((self::WIDTH - 360) / self::AWNING_STRIPES);
+            $x = 180 + $stripe * $width;
+            $colour = $stripe % 2 === 0 ? $this->colour($image, $red, $green, $blue) : $this->colour($image, 250, 250, 245);
+            imagefilledrectangle($image, $x, 420, $x + $width, 520, $colour);
+        }
+
+        // A wide window with shelves, and the door beside it.
+        imagefilledrectangle($image, 240, 600, (int) (self::WIDTH * 0.6), $ground - 60, $this->colour($image, 190, 215, 225));
+
+        foreach ([680, 780, 880] as $shelf) {
+            imagefilledrectangle($image, 240, $shelf, (int) (self::WIDTH * 0.6), $shelf + 10, $this->colour($image, 150, 130, 100));
+        }
+
+        imagefilledrectangle($image, (int) (self::WIDTH * 0.68), 580, (int) (self::WIDTH * 0.82), $ground, $this->colour($image, 90, 60, 40));
+
+        return $this->save($image, 'demo-shop');
+    }
+
+    private function drawRegister(PlaceClaim $claim): string
+    {
+        $image = imagecreatetruecolor(self::HEIGHT, self::WIDTH) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($claim->id);
+
+        imagefilledrectangle($image, 0, 0, self::HEIGHT, self::WIDTH, $this->colour($image, 250, 248, 240));
+        imagefilledrectangle($image, 100, 100, self::HEIGHT - 100, 220, $this->colour($image, 11, 107, 55));
+
+        // Ruled lines of different lengths, and a round stamp.
+        foreach (range(0, 14) as $line) {
+            $y = 320 + $line * 70;
+            imagefilledrectangle($image, 140, $y, self::HEIGHT - 140 - ($seed >> $line) % 400, $y + 14, $this->colour($image, 120, 120, 125));
+        }
+
+        imagefilledellipse($image, self::HEIGHT - 300, self::WIDTH - 260, 220, 220, $this->colour($image, 60, 80, 150));
+        imagefilledellipse($image, self::HEIGHT - 300, self::WIDTH - 260, 170, 170, $this->colour($image, 250, 248, 240));
+
+        return $this->save($image, 'demo-register');
     }
 
     private function drawPortrait(Provider $provider): string

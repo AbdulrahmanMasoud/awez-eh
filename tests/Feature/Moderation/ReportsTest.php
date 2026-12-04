@@ -18,7 +18,9 @@ use App\Domains\Moderation\Models\Report;
 use App\Domains\Places\Models\OpeningHour;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Places\Models\PlaceItem;
+use App\Domains\Places\Models\PlaceOffer;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
 use App\Domains\Requests\Models\RequestReply;
@@ -48,6 +50,8 @@ it('enforces a morph map with short names', function (): void {
             'review' => Review::class,
             'property_agreement' => PropertyAgreement::class,
             'place_item' => PlaceItem::class,
+            'place_offer' => PlaceOffer::class,
+            'place_claim' => PlaceClaim::class,
             'guide_entry' => GuideEntry::class,
             'news_item' => NewsItem::class,
             'pending_upload' => PendingUpload::class,

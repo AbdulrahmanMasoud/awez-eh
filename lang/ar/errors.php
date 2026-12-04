@@ -34,4 +34,10 @@ return [
     'provider_exists' => 'عندك ملف صنايعي بالفعل.',
     'verification_not_allowed' => 'طلب التوثيق مش متاح دلوقتي: فيه طلب مستني أو الملف متوثّق بالفعل.',
     'platform_account_missing' => 'حساب المنصة مش موجود. شغّل awez:platform-account الأول.',
+    'place_already_owned' => 'المكان ده له صاحب بالفعل.',
+    'claim_exists' => 'عندك طلب ملكية للمكان ده مستني المراجعة.',
+    'claim_already_decided' => 'طلب الملكية ده اتراجع بالفعل.',
+    'opening_hours_overlap' => 'فيه فترتين في المواعيد داخلين في بعض. راجع المواعيد.',
+    'too_many_active_offers' => 'وصلت لأقصى عدد عروض شغالة للمكان. استنى عرض يخلص أو امسح واحد.',
+    'too_many_items' => 'وصلت لأقصى عدد أصناف للمكان.',
 ];

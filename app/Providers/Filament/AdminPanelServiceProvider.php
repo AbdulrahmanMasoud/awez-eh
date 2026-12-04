@@ -10,6 +10,7 @@ use App\Domains\Identity\Enums\UserLocale;
 use App\Domains\Identity\Models\User;
 use App\Filament\Navigation\AdminNavigationGroup;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Review\PlaceReviewKind;
 use App\Filament\Review\PropertyReviewKind;
 use App\Filament\Review\ProviderReviewKind;
 use App\Filament\Review\ReviewKinds;
@@ -55,10 +56,11 @@ final class AdminPanelServiceProvider extends PanelProvider
     {
         parent::register();
 
-        // What المراجعة reviews, in its tabs' order. Steps 2.4 and 2.5 add their kinds here.
+        // What المراجعة reviews, in its tabs' order. Step 2.5 adds its kind here.
         $this->app->singleton(ReviewKinds::class, fn (): ReviewKinds => new ReviewKinds([
             new PropertyReviewKind,
             new ProviderReviewKind,
+            new PlaceReviewKind,
         ]));
 
         // Admin permissions count only inside this panel (DECISIONS 86).

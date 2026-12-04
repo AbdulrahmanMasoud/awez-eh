@@ -7,10 +7,12 @@ namespace App\Domains\Places\Models;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Places\Policies\PlaceItemPolicy;
 use App\Support\Casts\MoneyCast;
 use Database\Factories\PlaceItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,8 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A dish on a menu or a product on a shelf. A price may be missing ("ask in the shop").
  */
-#[Fillable(['name', 'description', 'price', 'is_available', 'sort_order'])]
+#[Fillable(['name', 'description', 'section', 'price', 'is_available', 'sort_order'])]
 #[UseFactory(PlaceItemFactory::class)]
+#[UsePolicy(PlaceItemPolicy::class)]
 final class PlaceItem extends Model implements HasMediaCollections
 {
     /** @use HasFactory<PlaceItemFactory> */
@@ -28,6 +31,8 @@ final class PlaceItem extends Model implements HasMediaCollections
 
     use HasUuids;
     use InteractsWithMediaCollections;
+
+    public const string PHOTO = 'photo';
 
     /**
      * @return BelongsTo<Place, $this>
@@ -39,7 +44,7 @@ final class PlaceItem extends Model implements HasMediaCollections
 
     public function registerMediaCollections(): void
     {
-        $this->addImageCollection('photo')->singleFile();
+        $this->addImageCollection(self::PHOTO)->singleFile();
     }
 
     protected function collectionLimits(MediaSettings $settings): array

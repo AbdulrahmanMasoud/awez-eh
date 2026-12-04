@@ -3,6 +3,8 @@
 declare(strict_types=1);
 use App\Domains\Identity\Models\User;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\PlaceClaims\PlaceClaimResource;
+use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Properties\PropertyResource;
 use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Resources\Users\UserResource;
@@ -197,6 +199,8 @@ return [
             UserResource::class => ['viewAny', 'view', 'suspend', 'reactivate', 'updateRoles', 'revealPhone'],
             PropertyResource::class => ['viewAny', 'view', 'create', 'approve', 'reject', 'markBrokered', 'revealOwnerPhone'],
             ProviderResource::class => ['viewAny', 'view', 'approve', 'reject', 'verify'],
+            PlaceResource::class => ['viewAny', 'view', 'create', 'update', 'approve', 'reject'],
+            PlaceClaimResource::class => ['viewAny', 'view', 'decide'],
         ],
         'exclude' => [
             //

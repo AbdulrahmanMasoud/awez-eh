@@ -10,6 +10,7 @@ use App\Domains\Moderation\Exceptions\ActionNotAllowed;
 use App\Domains\Moderation\Exceptions\ReasonRequired;
 use App\Filament\Support\ReasonForm;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -18,11 +19,13 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use LogicException;
 
 /**
  * The review table المراجعة and محتاج قرارك share, for one kind: thumbnail, title, owner, price,
- * age and flags; approve in one click, reject with a required reason.
+ * age and flags; approve in one click, reject with a required reason, and, in the full queue,
+ * approve the selected rows at once.
  */
 final class ReviewTable
 {
@@ -65,7 +68,50 @@ final class ReviewTable
             ->recordActions([
                 self::approve($kind),
                 self::reject($kind),
-            ]);
+            ])
+            // Only in the full queue: the dashboard's few rows are decided one by one.
+            ->toolbarActions($limit === null ? [self::approveSelected($kind)] : []);
+    }
+
+    /**
+     * Approves the selected rows, each through its own domain Action: one activity entry and one
+     * notification per record, exactly as one click per row would give. A row someone reviewed
+     * meanwhile is skipped and counted.
+     */
+    private static function approveSelected(?ReviewableKind $kind): BulkAction
+    {
+        return BulkAction::make('approveSelected')
+            ->label(__('admin.review.approve_selected'))
+            ->icon(Heroicon::OutlinedCheck)
+            ->color('success')
+            ->requiresConfirmation()
+            ->modalDescription(__('admin.review.approve_selected_help'))
+            ->deselectRecordsAfterCompletion()
+            ->action(function (Collection $records) use ($kind): void {
+                $approved = 0;
+                $skipped = 0;
+
+                foreach ($records as $record) {
+                    if (! $kind instanceof ReviewableKind || ! $record instanceof Model) {
+                        continue;
+                    }
+
+                    try {
+                        $kind->approve($record, self::admin());
+                        $approved++;
+                    } catch (ActionNotAllowed) {
+                        $skipped++;
+                    }
+                }
+
+                if ($approved > 0) {
+                    Notification::make()->success()->title(__('admin.review.approved_count', ['count' => $approved]))->send();
+                }
+
+                if ($skipped > 0) {
+                    Notification::make()->warning()->title(__('admin.review.skipped_count', ['count' => $skipped]))->send();
+                }
+            });
     }
 
     private static function approve(?ReviewableKind $kind): Action

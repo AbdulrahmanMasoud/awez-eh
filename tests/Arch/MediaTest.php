@@ -41,7 +41,7 @@ it('gives every model with media the shared contract and trait: disks from confi
     $withoutContract = array_filter($withMedia, fn (string $model): bool => ! is_a($model, HasMediaCollections::class, true)
         || ! in_array(InteractsWithMediaCollections::class, class_uses_recursive($model), true));
 
-    expect(array_values($withMedia))->toHaveCount(11)
+    expect(array_values($withMedia))->toHaveCount(13)
         ->and(array_values($withoutContract))->toBe([]);
 });
 
