@@ -30,6 +30,23 @@ trait HasLocation
     }
 
     /**
+     * Adds `distance_m`, the distance from the point in whole metres, beside the table's own
+     * columns. Wrapped in a subquery, it is a column a cursor can order and compare by.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function withDistanceFrom(Builder $query, Point $from): void
+    {
+        $query
+            ->select($query->qualifyColumn('*'))
+            ->selectRaw(
+                'round(ST_Distance(location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography))::bigint as distance_m',
+                [$from->longitude, $from->latitude],
+            );
+    }
+
+    /**
      * @param  Builder<static>  $query
      */
     #[Scope]

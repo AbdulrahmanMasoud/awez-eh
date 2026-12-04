@@ -198,6 +198,28 @@ final class DemoContentSeeder extends Seeder
     }
 
     /**
+     * Reviews and finished jobs for a published craftsman, so the list's orders have something to
+     * order: some with many good reviews, some with one, some with none yet.
+     *
+     * @return array{rating_sum: int, rating_count: int, jobs_done: int}
+     */
+    private function reputation(ContentStatus $status): array
+    {
+        if ($status !== ContentStatus::Published || $this->faker->boolean(20)) {
+            return ['rating_sum' => 0, 'rating_count' => 0, 'jobs_done' => 0];
+        }
+
+        $reviews = Random::element($this->faker, [1, 2, 5, 9, 14, 23, 40]);
+        $stars = 0;
+
+        foreach (range(1, $reviews) as $ignored) {
+            $stars += Random::element($this->faker, [3, 4, 4, 5, 5, 5]);
+        }
+
+        return ['rating_sum' => $stars, 'rating_count' => $reviews, 'jobs_done' => $reviews + $this->faker->numberBetween(0, 30)];
+    }
+
+    /**
      * @return Collection<int, Provider>
      */
     private function seedProviders(): Collection
@@ -220,7 +242,12 @@ final class DemoContentSeeder extends Seeder
                 ->for(User::factory()->state(['name' => $name]))
                 ->inStatus($status)
                 ->when($status === ContentStatus::Published && $this->faker->boolean(60), fn ($factory) => $factory->verified())
-                ->create(['display_name' => sprintf($signature, $name), 'bio' => "{$work} خبرة {$years} سنة.", 'years_experience' => $years]);
+                ->create([
+                    'display_name' => sprintf($signature, $name),
+                    'bio' => "{$work} خبرة {$years} سنة.",
+                    'years_experience' => $years,
+                    ...$this->reputation($status),
+                ]);
 
             $provider->trades()->attach($trade, ['is_primary' => true]);
 

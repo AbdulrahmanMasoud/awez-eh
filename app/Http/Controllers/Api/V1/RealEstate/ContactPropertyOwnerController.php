@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\RealEstate;
 
 use App\Domains\RealEstate\Actions\ContactPropertyOwner;
+use App\Domains\RealEstate\Models\Property;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\V1\RealEstate\ContactPropertyRequest;
-use App\Http\Resources\V1\RealEstate\PropertyContactResource;
+use App\Http\Requests\Api\V1\Moderation\ContactOwnerRequest;
+use App\Http\Resources\V1\Moderation\OwnerContactResource;
 
 /**
  * @group Real estate
@@ -30,8 +31,8 @@ final class ContactPropertyOwnerController extends Controller
      * @response 409 scenario="contact_unavailable" {"message": "صاحب الإعلان مش متاح على الموبايل دلوقتي.", "code": "contact_unavailable", "errors": {}}
      * @response 429 scenario="too_many_requests" {"message": "طلبات كثيرة جدًا، حاول مرة أخرى بعد قليل.", "code": "too_many_requests", "errors": {}}
      */
-    public function __invoke(ContactPropertyRequest $request, ContactPropertyOwner $contactPropertyOwner): PropertyContactResource
+    public function __invoke(ContactOwnerRequest $request, ContactPropertyOwner $contactPropertyOwner): OwnerContactResource
     {
-        return new PropertyContactResource($contactPropertyOwner->handle($request->property()));
+        return new OwnerContactResource($contactPropertyOwner->handle($request->content(Property::class)));
     }
 }

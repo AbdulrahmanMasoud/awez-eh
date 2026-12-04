@@ -6,6 +6,7 @@ namespace App\Domains\RealEstate\Policies;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\AdminPermissions;
+use App\Domains\Moderation\Policies\Concerns\AnswersForModeratedContent;
 use App\Domains\RealEstate\Models\Property;
 use App\Support\AdminArea;
 use Illuminate\Auth\Access\Response;
@@ -16,6 +17,8 @@ use Illuminate\Auth\Access\Response;
  */
 final class PropertyPolicy
 {
+    use AnswersForModeratedContent;
+
     public function viewAny(User $user): bool
     {
         return $user->mayAdminister(AdminPermissions::for('ViewAny', 'Property'));
@@ -31,9 +34,7 @@ final class PropertyPolicy
             return $user?->mayAdminister(AdminPermissions::for('View', 'Property')) === true ? Response::allow() : Response::deny();
         }
 
-        return $property->status->isPublic() || $property->isOwnedBy($user)
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        return $this->publicOrOwn($user, $property);
     }
 
     /**
@@ -42,11 +43,7 @@ final class PropertyPolicy
      */
     public function update(User $user, Property $property): Response
     {
-        if ($property->isOwnedBy($user)) {
-            return Response::allow();
-        }
-
-        return $property->status->isPublic() ? Response::deny() : Response::denyAsNotFound();
+        return $this->ownOnly($user, $property);
     }
 
     public function delete(User $user, Property $property): bool
@@ -59,7 +56,7 @@ final class PropertyPolicy
      */
     public function contact(User $user, Property $property): Response
     {
-        return $property->status->isPublic() ? Response::allow() : Response::denyAsNotFound();
+        return $this->publishedOnly($property);
     }
 
     /** A sales admin lists a brokered property for an owner who signed an agreement. */

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\RealEstate\Actions;
 
 use App\Domains\Geography\Models\District;
+use App\Domains\Identity\Exceptions\PhoneRequired;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Actions\AttachUploads;
 use App\Domains\Moderation\Enums\ContentAction;
 use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Support\ContentStatusMachine;
 use App\Domains\RealEstate\Data\NewProperty;
-use App\Domains\RealEstate\Exceptions\PhoneRequired;
 use App\Domains\RealEstate\Exceptions\TooManyActiveListings;
 use App\Domains\RealEstate\Exceptions\TooManyNewListings;
 use App\Domains\RealEstate\Models\Property;

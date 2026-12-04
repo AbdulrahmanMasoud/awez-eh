@@ -8,6 +8,7 @@ use App\Domains\Media\Models\Media;
 use App\Domains\Media\Support\MediaConversions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
  * A photo as the app shows it: its two sizes (null while they are being made) and its shape, so
@@ -38,5 +39,23 @@ final class MediaResource extends JsonResource
             'height' => $media->height,
             'processing' => ! $media->isProcessed(),
         ];
+    }
+
+    /**
+     * A collection's photos, in their order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function listOf(HasMedia $model, string $collection): array
+    {
+        $photos = [];
+
+        foreach ($model->getMedia($collection) as $media) {
+            if ($media instanceof Media) {
+                $photos[] = self::fields($media);
+            }
+        }
+
+        return $photos;
     }
 }

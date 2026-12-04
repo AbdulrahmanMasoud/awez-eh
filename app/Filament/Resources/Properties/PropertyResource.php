@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Properties;
 
 use App\Domains\Identity\Models\User;
-use App\Domains\Moderation\Enums\ContentStatus;
-use App\Domains\Moderation\Support\ContentLog;
 use App\Domains\RealEstate\Data\NewAgreement;
 use App\Domains\RealEstate\Enums\Finishing;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
@@ -20,6 +18,7 @@ use App\Filament\Resources\Properties\Pages\ListProperties;
 use App\Filament\Resources\Properties\Pages\ViewProperty;
 use App\Filament\Resources\Properties\RelationManagers\AgreementsRelationManager;
 use App\Filament\Support\MediaFields;
+use App\Filament\Support\ModerationFields;
 use App\Support\AdminNumbers;
 use App\Support\Geo\Point;
 use App\Support\PhoneNumber;
@@ -27,7 +26,6 @@ use BackedEnum;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
-use Carbon\CarbonInterface;
 use Closure;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -36,7 +34,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
@@ -50,9 +47,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
-use Spatie\Activitylog\Models\Activity;
 use UnitEnum;
 
 /**
@@ -106,7 +101,7 @@ final class PropertyResource extends Resource
                 TextColumn::make('district.name_ar')->label(__('admin.properties.fields.district')),
                 TextColumn::make('user.name')->label(__('admin.properties.fields.owner')),
                 IconColumn::make('brokered')->label(__('admin.properties.fields.brokered'))->boolean(),
-                self::statusColumn(),
+                ModerationFields::statusColumn(),
                 // Newest first by id: UUID v7 keys are time-ordered (DECISIONS 53).
                 TextColumn::make('created_at')->label(__('admin.properties.fields.created_at'))->since()
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('id', $direction === 'asc' ? 'asc' : 'desc')),
@@ -159,32 +154,12 @@ final class PropertyResource extends Resource
                     ->placeholder('—'),
                 IconEntry::make('brokered')->label(__('admin.properties.fields.brokered'))->boolean(),
             ]),
-            Section::make(__('admin.properties.sections.status'))->columns(3)->schema([
-                TextEntry::make('status')
-                    ->label(__('admin.properties.fields.status'))
-                    ->badge()
-                    ->formatStateUsing(fn (ContentStatus $state): string => self::statusLabel($state))
-                    ->color(fn (ContentStatus $state): string => self::statusColor($state)),
-                TextEntry::make('rejection_reason')->label(__('admin.properties.fields.rejection_reason'))->placeholder('—'),
+            Section::make(__('admin.content.sections.status'))->columns(3)->schema([
+                ModerationFields::statusEntry(),
                 TextEntry::make('views_count')->label(__('admin.properties.fields.views_count'))->numeric(),
-                TextEntry::make('reviewer.name')->label(__('admin.properties.fields.reviewer'))->placeholder('—'),
-                TextEntry::make('reviewed_at')->label(__('admin.properties.fields.reviewed_at'))->dateTime(timezone: Config::string('awez.display_timezone'))->placeholder('—'),
-                TextEntry::make('published_at')->label(__('admin.properties.fields.published_at'))->dateTime(timezone: Config::string('awez.display_timezone'))->placeholder('—'),
+                ...ModerationFields::reviewEntries(),
             ]),
-            Section::make(__('admin.properties.sections.history'))->schema([
-                RepeatableEntry::make('history')
-                    ->hiddenLabel()
-                    ->state(fn (Property $record): array => self::history($record))
-                    ->schema([
-                        TextEntry::make('event')->hiddenLabel()->badge(),
-                        TextEntry::make('change')->hiddenLabel(),
-                        TextEntry::make('by')->hiddenLabel(),
-                        TextEntry::make('at')->hiddenLabel()->extraAttributes(['dir' => 'ltr']),
-                        TextEntry::make('reason')->hiddenLabel()->placeholder('—'),
-                    ])
-                    ->columns(5)
-                    ->placeholder(__('admin.properties.no_history')),
-            ])->columnSpanFull(),
+            ModerationFields::historySection(),
         ]);
     }
 
@@ -340,58 +315,9 @@ final class PropertyResource extends Resource
         ];
     }
 
-    public static function statusColumn(): TextColumn
-    {
-        return TextColumn::make('status')
-            ->label(__('admin.properties.fields.status'))
-            ->badge()
-            ->formatStateUsing(fn (ContentStatus $state): string => self::statusLabel($state))
-            ->color(fn (ContentStatus $state): string => self::statusColor($state));
-    }
-
-    public static function statusLabel(ContentStatus $status): string
-    {
-        return (string) __("admin.content_statuses.{$status->value}");
-    }
-
     public static function money(?Money $money): string
     {
         return $money instanceof Money ? $money->formatToLocale(AdminNumbers::localeFor(app()->getLocale())) : '—';
-    }
-
-    /**
-     * The status changes from both logs (moderators' and owners'), newest first.
-     *
-     * @return list<array<string, string|null>>
-     */
-    public static function history(Property $property): array
-    {
-        return array_values(Activity::query()
-            ->whereIn('log_name', ContentLog::LOGS)
-            ->where('subject_type', $property->getMorphClass())
-            ->where('subject_id', $property->id)
-            ->with('causer')
-            ->latest('id')
-            ->get()
-            ->map(function (Activity $entry): array {
-                $old = $entry->attribute_changes?->get('old');
-                $new = $entry->attribute_changes?->get('attributes');
-                $from = is_array($old) && is_string($old['status'] ?? null) ? ContentStatus::tryFrom($old['status']) : null;
-                $to = is_array($new) && is_string($new['status'] ?? null) ? ContentStatus::tryFrom($new['status']) : null;
-                $causer = $entry->causer;
-                $created = $entry->created_at;
-
-                return [
-                    'event' => (string) __('admin.activity.events.'.$entry->event),
-                    'change' => $from instanceof ContentStatus && $to instanceof ContentStatus
-                        ? (string) __('admin.properties.status_change', ['from' => self::statusLabel($from), 'to' => self::statusLabel($to)])
-                        : null,
-                    'by' => $causer instanceof User ? $causer->name : null,
-                    'at' => $created instanceof CarbonInterface ? $created->setTimezone(Config::string('awez.display_timezone'))->format('Y-m-d H:i') : null,
-                    'reason' => is_string($entry->properties?->get('reason')) ? $entry->properties->get('reason') : null,
-                ];
-            })
-            ->all());
     }
 
     private static function maskedOwnerPhone(Property $property): ?string
@@ -401,16 +327,6 @@ final class PropertyResource extends Resource
         }
 
         return $property->user?->phone?->mask();
-    }
-
-    private static function statusColor(ContentStatus $status): string
-    {
-        return match ($status) {
-            ContentStatus::PendingReview => 'warning',
-            ContentStatus::Published => 'success',
-            ContentStatus::Rejected => 'danger',
-            ContentStatus::Draft, ContentStatus::Paused, ContentStatus::Sold, ContentStatus::Rented, ContentStatus::Archived => 'gray',
-        };
     }
 
     private static function label(string $group, BackedEnum $case): string

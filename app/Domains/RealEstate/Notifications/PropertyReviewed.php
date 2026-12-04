@@ -4,43 +4,29 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Notifications;
 
-use App\Domains\Moderation\Enums\ContentAction;
+use App\Domains\Moderation\Notifications\ContentReviewed;
 use App\Domains\RealEstate\Models\Property;
-use Illuminate\Notifications\Notification;
 
 /**
- * Tells the owner a moderator approved, rejected or took down their property, with the reason.
- * In the owner's own language (User::preferredLocale). Database only; push comes in step 3.4.
+ * Tells the owner a moderator approved, rejected or took down their property, with the reason
+ * (`property_approve`, `property_reject`, `property_take_down`).
  */
-final class PropertyReviewed extends Notification
+final class PropertyReviewed extends ContentReviewed
 {
-    public function __construct(
-        public readonly string $propertyId,
-        public readonly ContentAction $outcome,
-        public readonly ?string $reason,
-    ) {}
-
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    protected function kind(): string
     {
-        return ['database'];
+        return 'property';
     }
 
-    /**
-     * @return array<string, string|null>
-     */
-    public function toArray(object $notifiable): array
+    protected function translations(): string
     {
-        $title = Property::query()->whereKey($this->propertyId)->value('title');
+        return 'real_estate.notifications';
+    }
 
-        return [
-            'type' => "property_{$this->outcome->value}",
-            'property_id' => $this->propertyId,
-            'title' => (string) __("real_estate.notifications.{$this->outcome->value}.title"),
-            'body' => (string) __("real_estate.notifications.{$this->outcome->value}.body", ['title' => is_string($title) ? $title : '']),
-            'reason' => $this->reason,
-        ];
+    protected function contentTitle(): string
+    {
+        $title = Property::query()->whereKey($this->contentId)->value('title');
+
+        return is_string($title) ? $title : '';
     }
 }

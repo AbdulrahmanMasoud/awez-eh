@@ -9,6 +9,7 @@ use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Models\Provider;
+use App\Domains\Services\Models\Trade;
 use Carbon\CarbonImmutable;
 use Database\Factories\Concerns\HasModerationStates;
 use Database\Factories\Support\ArabicNames;
@@ -45,15 +46,47 @@ final class ProviderFactory extends Factory
             'years_experience' => $years,
             'verification' => ProviderVerification::Unverified,
             'verified_at' => null,
-            'is_available' => fake()->boolean(40),
+            // Off until craftsman mode (step 4.2).
+            'is_available' => false,
         ];
+    }
+
+    /**
+     * With a primary trade (a new one unless given), as every profile made through the API has.
+     */
+    public function withTrade(?Trade $trade = null): static
+    {
+        return $this->afterCreating(function (Provider $provider) use ($trade): void {
+            $provider->trades()->attach($trade ?? Trade::factory()->create(), ['is_primary' => true]);
+        });
+    }
+
+    /**
+     * With reviews adding up to these stars.
+     */
+    public function rated(int $stars, int $reviews): static
+    {
+        return $this->state(fn (): array => ['rating_sum' => $stars, 'rating_count' => $reviews]);
+    }
+
+    /**
+     * Asked for the verified badge, not decided yet.
+     */
+    public function verificationPending(): static
+    {
+        return $this->state(fn (): array => [
+            'verification' => ProviderVerification::Pending,
+            'verification_requested_at' => CarbonImmutable::now()->subHours(fake()->numberBetween(1, 72)),
+        ]);
     }
 
     public function verified(): static
     {
         return $this->state(fn (): array => [
             'verification' => ProviderVerification::Verified,
-            'verified_at' => CarbonImmutable::now()->subDays(fake()->numberBetween(1, 120)),
+            'verified_at' => $decided = CarbonImmutable::now()->subDays(fake()->numberBetween(1, 120))->startOfMinute(),
+            'verification_requested_at' => $decided->subDay(),
+            'verification_decided_at' => $decided,
         ]);
     }
 }

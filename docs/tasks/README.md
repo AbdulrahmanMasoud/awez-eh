@@ -16,7 +16,12 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 005 | [Sign-in (BUILD_PLAN 1.4)](005-sign-in.md)                                     | done   | #8  |
 | 006 | [Admin panel foundation (BUILD_PLAN 1.5)](006-admin-panel-foundation.md)       | done   | #11 |
 | 007 | [Media (BUILD_PLAN 2.1)](007-media.md)                                         | done   | #13 |
-| 008 | [Real estate (BUILD_PLAN 2.2)](008-real-estate.md)                             | review | #16 |
+| 008 | [Real estate (BUILD_PLAN 2.2)](008-real-estate.md)                             | done   | #16 |
+| 009 | [Craftsmen and services (BUILD_PLAN 2.3)](009-services.md)                     | review | #17 |
+| 010 | [Restaurants, shops and pharmacies (BUILD_PLAN 2.4)](010-places.md)            | ready  |     |
+| 011 | [Second-hand marketplace (BUILD_PLAN 2.5)](011-marketplace.md)                 | ready  |     |
+| 012 | [Search (BUILD_PLAN 2.6)](012-search.md)                                       | ready  |     |
+| 013 | [Requests (BUILD_PLAN 2.7)](013-requests.md)                                   | ready  |     |
 
 The statuses are `planned` (no brief yet, do not start), `ready`, `in progress`, `review` (the PR is open and the report is written), `done` (merged) and `dropped`.
 

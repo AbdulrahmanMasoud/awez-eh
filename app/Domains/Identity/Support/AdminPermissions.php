@@ -30,6 +30,13 @@ final class AdminPermissions
      */
     private const array PROPERTY_ABILITIES = ['ViewAny', 'View', 'Create', 'Approve', 'Reject', 'MarkBrokered', 'RevealOwnerPhone'];
 
+    /**
+     * Craftsmen in the panel: the list and a profile's page, approving and rejecting profiles
+     * (rejecting covers taking down), and deciding verification requests, which covers opening the
+     * ID images (moderators).
+     */
+    private const array PROVIDER_ABILITIES = ['ViewAny', 'View', 'Approve', 'Reject', 'Verify'];
+
     /** Agreements, through the property's page: listed, opened, recorded; never edited or deleted. */
     private const array AGREEMENT_ABILITIES = ['ViewAny', 'View', 'Create'];
 
@@ -62,6 +69,7 @@ final class AdminPermissions
             ...self::of('Role', self::ROLE_ABILITIES),
             ...self::of('Property', self::PROPERTY_ABILITIES),
             ...self::of('PropertyAgreement', self::AGREEMENT_ABILITIES),
+            ...self::of('Provider', self::PROVIDER_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
@@ -83,9 +91,13 @@ final class AdminPermissions
             AdminRole::Moderator => [
                 ...self::of('User', ['ViewAny', 'View', 'Suspend', 'Reactivate', 'RevealPhone']),
                 ...self::of('Property', ['ViewAny', 'View', 'Approve', 'Reject']),
+                ...self::of('Provider', self::PROVIDER_ABILITIES),
                 self::REVIEW_QUEUE,
             ],
-            AdminRole::DataEntry => self::referenceData(),
+            AdminRole::DataEntry => [
+                ...self::referenceData(),
+                ...self::of('Provider', ['ViewAny', 'View']),
+            ],
             AdminRole::Sales => [
                 ...self::of('User', ['ViewAny', 'View']),
                 ...self::of('Property', ['ViewAny', 'View', 'Create', 'MarkBrokered', 'RevealOwnerPhone']),

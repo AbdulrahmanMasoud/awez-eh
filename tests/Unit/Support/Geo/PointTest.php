@@ -39,3 +39,12 @@ it('compares by coordinates', function (): void {
     expect($point->equals(new Point(30.3811, 30.5266)))->toBeTrue()
         ->and($point->equals(new Point(30.5266, 30.3811)))->toBeFalse();
 });
+
+it('rounds to a number of decimals, for a location shown to the public', function (): void {
+    $rounded = new Point(30.370512, 30.508537)->rounded(3);
+
+    expect($rounded->latitude)->toBe(30.371)
+        ->and($rounded->longitude)->toBe(30.509)
+        ->and(new Point(-30.3704, -30.5084)->rounded(3)->equals(new Point(-30.37, -30.508)))->toBeTrue()
+        ->and(new Point(30.370512, 30.508537)->rounded(0)->equals(new Point(30.0, 31.0)))->toBeTrue();
+});

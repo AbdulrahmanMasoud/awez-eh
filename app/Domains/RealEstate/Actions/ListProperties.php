@@ -69,10 +69,6 @@ final readonly class ListProperties
      */
     private function nearest(Builder $query, Point $from): Builder
     {
-        $measured = $query
-            ->select('properties.*')
-            ->selectRaw('round(ST_Distance(location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography))::bigint as distance_m', [$from->longitude, $from->latitude]);
-
-        return Property::query()->fromSub($measured, 'properties')->orderBy('distance_m')->orderBy('id');
+        return Property::query()->fromSub($query->withDistanceFrom($from), 'properties')->orderBy('distance_m')->orderBy('id');
     }
 }

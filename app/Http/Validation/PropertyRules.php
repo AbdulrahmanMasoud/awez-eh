@@ -12,21 +12,16 @@ use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Exists;
 
 /**
- * The rules a property's fields share between create and edit, and the conversions both need.
- * Prices arrive in pounds, up to two decimals, and become Money without a float (invariant 3).
+ * The rules a property's fields share between create and edit. The conversions and the rules every
+ * content domain shares are SharedRules'.
  */
 final class PropertyRules
 {
-    public const string CURRENCY = 'EGP';
-
     private const int MAX_TITLE = 120;
 
     private const int MAX_DESCRIPTION = 5000;
 
     private const int MAX_NOTE = 255;
-
-    /** A bigint of piasters holds far more; this is a typo guard: a trillion pounds. */
-    private const int MAX_PRICE_POUNDS = 999_999_999_999;
 
     private const int MAX_AREA = 1_000_000;
 
@@ -54,8 +49,8 @@ final class PropertyRules
             'finishing' => ['nullable', Rule::enum(Finishing::class)],
             'district_id' => ['uuid', Rule::exists('districts', 'id')],
             'address_note' => ['nullable', 'string', 'max:'.self::MAX_NOTE],
-            'lat' => ['numeric', 'between:-90,90'],
-            'lng' => ['numeric', 'between:-180,180'],
+            'lat' => SharedRules::latitude(),
+            'lng' => SharedRules::longitude(),
             'photos' => ['array'],
             'photos.*' => ['string', 'distinct'],
         ];
@@ -66,12 +61,12 @@ final class PropertyRules
      */
     public static function pounds(): array
     {
-        return ['decimal:0,2', 'min:1', 'max:'.self::MAX_PRICE_POUNDS];
+        return SharedRules::pounds();
     }
 
     public static function money(mixed $pounds): Money
     {
-        return Money::of(is_numeric($pounds) ? (string) $pounds : '0', self::CURRENCY);
+        return SharedRules::money($pounds);
     }
 
     /**
@@ -79,26 +74,15 @@ final class PropertyRules
      */
     public static function attributeNames(): array
     {
-        $names = __('real_estate.attributes');
-        $attributes = [];
-
-        foreach (is_array($names) ? $names : [] as $key => $name) {
-            if (is_string($key) && is_string($name)) {
-                $attributes[$key] = $name;
-            }
-        }
-
-        return $attributes;
+        return SharedRules::attributeNames('real_estate.attributes');
     }
 
     /**
-     * The strings of a validated list (ids, enum values), in order.
-     *
      * @param  array<array-key, mixed>  $values
      * @return list<string>
      */
     public static function strings(array $values): array
     {
-        return array_values(array_filter($values, is_string(...)));
+        return SharedRules::strings($values);
     }
 }

@@ -68,7 +68,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 - **Cleaned before stored** (ADR 0007): every image is decoded and written again as JPEG, upright, without metadata (location, camera, names), at most 2560 px on its long side. JPEG, PNG and WebP are accepted by content; HEIC is not (no decoder in the container).
 - **Two sizes in WebP**, `thumb` (480 px wide) and `large` (1600 px), made on the `media` queue. They are a photo's only public URLs: its original stays on the private disk.
-- **Private documents** (agreements' scans) have no public form; an allowed admin opens one through a signed URL for 5 minutes, logged each time.
+- **Private documents** (agreements' scans, the images of a national ID behind a craftsman's verification) have no public form; an allowed admin opens one through a signed URL for 5 minutes, logged each time. ID images are sent straight to their own endpoint, never through the uploads that get public sizes, and are deleted 30 days after the decision (DECISIONS 122).
 - **Uploading ahead of the listing:** the app uploads to `POST /api/v1/uploads` (a pending upload, the uploader's for 24 hours), then sends the uploads' ids when it creates the listing; `AttachUploads` hands the files over in order, within the collection's limit. An hourly job deletes what was never attached.
 - **Storage** is configuration: the local disks now, Cloudflare R2 (`r2`, `r2_private`) when `.env` says so.
 - Collections and their limits are declared on each model (`InteractsWithMediaCollections`); the limits are `MediaSettings`, edited on إعدادات الصور.
@@ -78,8 +78,16 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 `draft → pending_review → published → (paused | sold/rented | rejected | archived)`. Transitions are Actions in the owning domain; each writes an activity log entry. Only `published` rows are visible in public endpoints. Properties, providers, places and used items are moderated this way; requests are public as soon as they are written, while open and not expired, and reports handle abuse.
 
 - **One machine, each domain's Actions** (ADR 0008): `ContentStatusMachine` decides every move for every kind. The owner submits, pauses, resumes, marks sold or rented (by the content's deal) and archives. A moderator approves, rejects and takes down, with a reason the owner reads in a database notification. A paused listing edited while paused, and a rejected one, go through review again. The domain's own Actions apply the move, log it (`admin` or `content` log) and dispatch an event after commit.
-- **Edits:** a published listing whose owner changes anything but the price, or adds a photo, goes back to `pending_review` and leaves the public lists until approved (DECISIONS 108).
+- **Edits:** each domain names the fields that keep published content public (`ContentEditPolicy`): a property's price; a craftsman's price list and service radius. Any other change, or a new photo, sends it back to `pending_review` and off the public lists until approved; removing or reordering photos never does (DECISIONS 108 and 120).
+- **Shared pieces** (ADR 0009): the transition (`ChangeContentStatus`), the edit (`EditContent`), the contact reveal, the owner's status fields, the review notification, the policy answers and the panel's review screens are written once in Moderation and used by every kind.
 - **The review queue** (المراجعة) shows each kind registered as a `ReviewableKind`, oldest first; so does the dashboard's محتاج قرارك.
+
+### Craftsmen in the API
+
+- A craftsman's profile is one per account, at `/me/provider`: create, read, edit, submit, pause, resume, archive. The routes take no id. Trades (1 to 5, one primary), the price list (Money, replaced as a whole), the pin, the service radius (1 to 30 km), a picture and work photos from uploads.
+- Public: `GET /providers` (filters by trade, district, verified, and "reaches this point" by each craftsman's own radius; sorts by a Bayesian rating, the nearest, jobs done, the newest), `GET /providers/{id}`, `POST /providers/{id}/contact`, `GET /services/options` (cached until a trade or a district changes).
+- Verification is apart from moderation: `POST /me/provider/verification` with the ID's images, decided by a moderator on the craftsman's page in the panel; the public profile shows only `verified`.
+- The panel: الصنايعية (status tabs, a tab of verification requests, the craftsman's page) and the kind in المراجعة.
 
 ### Real estate in the API
 
@@ -91,7 +99,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 - Text search goes through Scout with the database driver, on a `search_text` column per searchable table, normalized by `ArabicNormalizer` (`HasSearchText`), backed by a `pg_trgm` GIN index for typo tolerance. A term is compared with the text's words (`strict_word_similarity`), not with the whole text (DECISIONS 38 and 39).
 - Maps in the app use MapLibre with OpenStreetMap tiles from OpenFreeMap; residents pick a location by dropping a pin, so no paid geocoding is needed (ADR 0005).
-- Locations are `geography(Point, 4326)` with GiST indexes. "Near me" and urgent dispatch use `ST_DWithin` and order by `ST_Distance`.
+- Locations are `geography(Point, 4326)` with GiST indexes. "Near me" and urgent dispatch use `ST_DWithin` and order by `ST_Distance`. For craftsmen, "near" means the craftsman's own service radius reaches the resident's point.
 
 ## 8. Commission protection
 

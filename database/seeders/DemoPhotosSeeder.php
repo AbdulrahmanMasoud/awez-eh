@@ -7,24 +7,34 @@ namespace Database\Seeders;
 use App\Domains\Media\Actions\AddImage;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Domains\RealEstate\Models\Property;
+use App\Domains\Services\Models\Provider;
 use GdImage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use LogicException;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
- * Drawn photos for the demo properties, so the app and the panel show pictures: a sky, a building
- * and its windows, in colours that differ by property. Each goes through AddImage, the path a
- * resident's photo takes: cleaned, then its two sizes made on the `media` queue.
+ * Drawn photos for the demo properties and craftsmen, so the app and the panel show pictures: a
+ * sky, a building and its windows for a property; a portrait and tiled walls for a craftsman, in
+ * colours that differ by record. Each goes through AddImage, the path a resident's photo takes:
+ * cleaned, then its two sizes made on the `media` queue.
  *
- * Local and testing only. Properties that already have photos are left alone, so running it
- * again adds nothing.
+ * Local and testing only. Records that already have photos are left alone, so running it again
+ * adds nothing.
  */
 final class DemoPhotosSeeder extends Seeder
 {
     public const int PHOTOS_PER_PROPERTY = 3;
+
+    public const int WORK_PHOTOS_PER_PROVIDER = 2;
+
+    private const int PORTRAIT_SIZE = 800;
+
+    /** Sides of a wall tile in pixels, one picked per photo. */
+    private const array TILE_SIZES = [100, 160, 200];
 
     private const int WIDTH = 1600;
 
@@ -47,15 +57,76 @@ final class DemoPhotosSeeder extends Seeder
 
         Property::query()->whereDoesntHave('media')->orderBy('id')->each(function (Property $property) use ($addImage): void {
             foreach (range(1, self::PHOTOS_PER_PROPERTY) as $shot) {
-                $path = $this->draw($property, $shot);
-
-                try {
-                    $addImage->handle($property, Property::PHOTOS, $path);
-                } finally {
-                    File::delete($path);
-                }
+                $this->add($addImage, $property, Property::PHOTOS, $this->draw($property, $shot));
             }
         });
+
+        // A craftsman's picture and photos of their work: a face on a coloured disc, and tiled walls.
+        Provider::query()->whereDoesntHave('media')->orderBy('id')->each(function (Provider $provider) use ($addImage): void {
+            $this->add($addImage, $provider, Provider::AVATAR, $this->drawPortrait($provider));
+
+            foreach (range(1, self::WORK_PHOTOS_PER_PROVIDER) as $shot) {
+                $this->add($addImage, $provider, Provider::WORK, $this->drawWork($provider, $shot));
+            }
+        });
+    }
+
+    private function add(AddImage $addImage, HasMedia $model, string $collection, string $path): void
+    {
+        try {
+            $addImage->handle($model, $collection, $path);
+        } finally {
+            File::delete($path);
+        }
+    }
+
+    private function drawPortrait(Provider $provider): string
+    {
+        $size = self::PORTRAIT_SIZE;
+        $image = imagecreatetruecolor($size, $size) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($provider->id);
+        [$red, $green, $blue] = self::FACADES[$seed % count(self::FACADES)];
+        $half = intdiv($size, 2);
+
+        imagefilledrectangle($image, 0, 0, $size, $size, $this->colour($image, $red - 60, $green - 30, $blue));
+        // Shoulders, a head, and a hard hat in the brand's yellow.
+        imagefilledellipse($image, $half, $size, (int) ($size * 0.9), (int) ($size * 0.7), $this->colour($image, 11, 107, 55));
+        imagefilledellipse($image, $half, (int) ($size * 0.45), (int) ($size * 0.36), (int) ($size * 0.42), $this->colour($image, 224, 172, 105 + $seed % 40));
+        imagefilledarc($image, $half, (int) ($size * 0.34), (int) ($size * 0.42), (int) ($size * 0.36), 180, 360, $this->colour($image, 255, 201, 60), IMG_ARC_PIE);
+
+        return $this->save($image, 'demo-portrait');
+    }
+
+    private function drawWork(Provider $provider, int $shot): string
+    {
+        $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($provider->id.$shot);
+        [$red, $green, $blue] = self::FACADES[$seed % count(self::FACADES)];
+        $tile = self::TILE_SIZES[$seed % count(self::TILE_SIZES)];
+
+        imagefilledrectangle($image, 0, 0, self::WIDTH, self::HEIGHT, $this->colour($image, 235, 235, 230));
+
+        // A tiled wall: every other tile a shade darker, with the grout showing between.
+        for ($y = 0; $y < self::HEIGHT; $y += $tile) {
+            for ($x = 0; $x < self::WIDTH; $x += $tile) {
+                $shade = (intdiv($x, $tile) + intdiv($y, $tile)) % 2 === 0 ? 0 : 25;
+                imagefilledrectangle($image, $x + 4, $y + 4, $x + $tile - 4, $y + $tile - 4, $this->colour($image, $red - $shade, $green - $shade, $blue - $shade));
+            }
+        }
+
+        // A pipe and a tap, so it reads as a job done.
+        imagefilledrectangle($image, 0, (int) (self::HEIGHT * 0.7), self::WIDTH, (int) (self::HEIGHT * 0.7) + 40, $this->colour($image, 150, 155, 160));
+        imagefilledellipse($image, (int) (self::WIDTH * 0.3) + $seed % 400, (int) (self::HEIGHT * 0.7) + 20, 110, 110, $this->colour($image, 190, 195, 200));
+
+        return $this->save($image, 'demo-work');
+    }
+
+    private function save(GdImage $image, string $prefix): string
+    {
+        $path = sys_get_temp_dir().'/'.$prefix.'-'.Str::uuid()->toString().'.jpg';
+        imagejpeg($image, $path, self::JPEG_QUALITY);
+
+        return $path;
     }
 
     private function draw(Property $property, int $shot): string
@@ -66,10 +137,7 @@ final class DemoPhotosSeeder extends Seeder
         $this->sky($image, $seed);
         $this->building($image, $seed, $property->type);
 
-        $path = sys_get_temp_dir().'/demo-photo-'.Str::uuid()->toString().'.jpg';
-        imagejpeg($image, $path, self::JPEG_QUALITY);
-
-        return $path;
+        return $this->save($image, 'demo-photo');
     }
 
     private function sky(GdImage $image, int $seed): void

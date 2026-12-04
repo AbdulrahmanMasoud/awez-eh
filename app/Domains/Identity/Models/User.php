@@ -400,6 +400,16 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     }
 
     /**
+     * The verification requests this admin decided.
+     *
+     * @return HasMany<Provider, $this>
+     */
+    public function decidedProviderVerifications(): HasMany
+    {
+        return $this->hasMany(Provider::class, 'verification_decided_by');
+    }
+
+    /**
      * @return HasMany<Place, $this>
      */
     public function reviewedPlaces(): HasMany

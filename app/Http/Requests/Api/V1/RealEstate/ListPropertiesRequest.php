@@ -10,6 +10,7 @@ use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Http\Validation\PropertyRules;
+use App\Http\Validation\SharedRules;
 use App\Support\Geo\Point;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,9 +23,6 @@ final class ListPropertiesRequest extends FormRequest
     public const int MAX_RADIUS_METERS = 20_000;
 
     private const int MIN_RADIUS_METERS = 100;
-
-    /** Query strings carry text: true and false are accepted as words as well as 1 and 0. */
-    private const array BOOLEANS = ['true', 'false', '1', '0'];
 
     public function authorize(): bool
     {
@@ -48,9 +46,9 @@ final class ListPropertiesRequest extends FormRequest
             'area_min' => ['nullable', 'integer', 'min:1'],
             'area_max' => ['nullable', 'integer', 'min:1', ...($this->filled('area_min') ? ['gte:area_min'] : [])],
             'bedrooms_min' => ['nullable', 'integer', 'min:0'],
-            'furnished' => ['nullable', Rule::in(self::BOOLEANS)],
+            'furnished' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             'finishing' => ['nullable', Rule::enum(Finishing::class)],
-            'brokered' => ['nullable', Rule::in(self::BOOLEANS)],
+            'brokered' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             'lat' => ['nullable', 'required_with:lng', 'required_if:sort,nearest', 'numeric', 'between:-90,90'],
             'lng' => ['nullable', 'required_with:lat', 'required_if:sort,nearest', 'numeric', 'between:-180,180'],
             'radius_m' => ['nullable', 'integer', 'min:'.self::MIN_RADIUS_METERS, 'max:'.self::MAX_RADIUS_METERS],

@@ -15,6 +15,7 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentDeal;
 use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Models\Concerns\Moderated;
@@ -48,7 +49,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 #[Fillable(['purpose', 'type', 'title', 'description', 'price', 'rent_period', 'area_m2', 'bedrooms', 'bathrooms', 'floor', 'furnished', 'finishing', 'city_id', 'district_id', 'address_note', 'location'])]
 #[UseFactory(PropertyFactory::class)]
 #[UsePolicy(PropertyPolicy::class)]
-final class Property extends Model implements HasMediaCollections
+final class Property extends Model implements HasMediaCollections, ModeratedContent
 {
     /** @use HasFactory<PropertyFactory> */
     use HasFactory;
@@ -72,11 +73,6 @@ final class Property extends Model implements HasMediaCollections
             $this->purpose === PropertyPurpose::Sale ? ContentDeal::Sale : ContentDeal::Rent,
             $this->changed_since_review,
         );
-    }
-
-    public function isOwnedBy(?User $user): bool
-    {
-        return $user instanceof User && $this->user_id === $user->id;
     }
 
     /**
