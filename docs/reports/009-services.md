@@ -175,6 +175,18 @@
 | rating, one trade, verified, reaching the centre | `provider_trades_trade_id_index` (1,544 rows), then each profile by index, top-N sort of 217 | 28 ms |
 | rating, a later page (the cursor's condition) | the same index scan, 5,357 rows passed over before the page | 21 ms |
 
+## What the review found
+
+The PR was reviewed against the brief and CLAUDE.md's invariants before merging, by a reviewer who did not write it:
+
+- **Ownership:** the craftsman's routes take no id (`me/provider`); the public page answers 404 for an unpublished profile that is not the requester's. Tests use real tokens. Nothing found.
+- **Phone numbers and private data:** the public profile carries no account id, email or number; the ID images sit in a private collection with no sizes and no URL. The review added one test that searches the list, the page and the options for the owner's number (four forms), id and email.
+- **Money, time, PostGIS:** prices are decimal strings from `Money`; the rating is computed from integers; "reaches the point" and distances are computed by PostGIS. Nothing found.
+- **Jobs:** the ID cleanup takes no payload, is unique, and finds nothing on a second run. Nothing found.
+- **Moderation and API stability:** task 008's endpoints and tests are unchanged apart from one expectation (the review kinds now include craftsmen). The `contact` budget is now shared across kinds (DECISIONS 123).
+- **Existing data:** the new check on the service radius (1 to 30 km) fits the main checkout's demo craftsmen (3 to 15 km).
+- Not checked by the review: the panel in a real browser. Its pages and buttons are covered by tests that request the real pages.
+
 ## Not done and follow-ups
 
 - **`nearest` and "reaches the point" at scale** (OPEN_QUESTIONS 10): a distance is computed for every published craftsman within 30 km, about 70 microseconds each. With every craftsman of one city in reach, that is about 70 ms for 1,000 and 1 second for 15,050. Fine for Sadat City. A stored circle per craftsman with its own index is the change if needed.

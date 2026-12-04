@@ -382,3 +382,21 @@ it('counts the numbers a resident asks for across every kind of content: 30 an h
     $this->postJson("/api/v1/providers/{$provider->id}/contact")->assertTooManyRequests()->assertJsonPath('code', 'too_many_requests');
     $this->postJson("/api/v1/properties/{$property->id}/contact")->assertTooManyRequests();
 });
+
+it('never carries the account\'s number, id or email in the list, the page or the options', function (): void {
+    $owner = User::factory()->withPhone('01098765432')->create(['email' => 'craftsman.owner@example.com']);
+    $provider = craftsman(['user_id' => $owner->id]);
+    $traces = ['+201098765432', '201098765432', '01098765432', '1098765432', $owner->id, 'craftsman.owner@example.com'];
+
+    $responses = [
+        $this->getJson('/api/v1/providers')->assertOk(),
+        $this->getJson("/api/v1/providers/{$provider->id}")->assertOk(),
+        $this->getJson('/api/v1/services/options')->assertOk(),
+    ];
+
+    foreach ($responses as $response) {
+        foreach ($traces as $trace) {
+            expect(str_contains((string) $response->getContent(), $trace))->toBeFalse("a public answer carries {$trace}");
+        }
+    }
+});
