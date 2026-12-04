@@ -12,8 +12,10 @@ use App\Support\AdminArea;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use Database\Seeders\DemoAdminSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 it('names exactly the permissions Shield shows on the roles screen', function (): void {
     Filament::setCurrentPanel('admin');
@@ -45,6 +47,19 @@ it('seeds the four roles with their permissions, again and again', function (): 
             'View:Property', 'View:PropertyAgreement', 'View:User', 'ViewAny:Property', 'ViewAny:PropertyAgreement',
             'ViewAny:User', 'ViewDocuments:PropertyAgreement',
         ]);
+});
+
+it('seeds the roles from the rows that are there, not from a cache of another database', function (): void {
+    app(SyncAdminRoles::class)->handle();
+    // The cache now names permissions by ids that the next lines remove, as a fresh database does.
+    app(PermissionRegistrar::class)->getPermissions();
+    DB::table('role_has_permissions')->delete();
+    DB::table('permissions')->delete();
+
+    app(SyncAdminRoles::class)->handle();
+
+    expect(Permission::query()->count())->toBe(count(AdminPermissions::all()))
+        ->and(Role::findByName('super_admin')->permissions()->count())->toBe(count(AdminPermissions::all()));
 });
 
 it('keeps what a super admin added to a role when the roles are seeded again', function (): void {

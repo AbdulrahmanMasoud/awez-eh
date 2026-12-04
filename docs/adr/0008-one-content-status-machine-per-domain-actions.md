@@ -17,3 +17,7 @@ Properties, craftsmen's profiles, places and used items share a lifecycle (ARCHI
 - Each new kind writes its Actions (a dozen lines each) and one `ReviewableKind`, and touches neither the machine nor the page.
 - The queue shows one kind at a time: one table cannot page across four tables. The sidebar badge adds the kinds up.
 - A kind that cannot be sold or rented passes no deal and can only be archived at the end.
+
+## Amended
+
+ADR 0009 shares the transition (`ChangeContentStatus`) and the other pieces task 008 built: domains call them from their own Actions instead of copying `ChangePropertyStatus`.

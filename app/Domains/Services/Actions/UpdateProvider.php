@@ -12,7 +12,7 @@ use App\Domains\Moderation\Support\ContentEdit;
 use App\Domains\Moderation\Support\ContentEditPolicy;
 use App\Domains\Services\Data\ProviderChanges;
 use App\Domains\Services\Models\Provider;
-use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Spatie\LaravelData\Optional;
 
 /**
@@ -48,7 +48,7 @@ final readonly class UpdateProvider
 
             $fields = array_keys($locked->getDirty());
 
-            if (! $changes->tradeIds instanceof Optional && $this->setProviderTrades->handle($locked, $changes->tradeIds, $this->primary($locked, $changes))) {
+            if (! $changes->tradeIds instanceof Optional && $this->setProviderTrades->handle($locked, $changes->tradeIds, $this->primary($changes))) {
                 $fields[] = self::TRADES;
             }
 
@@ -70,17 +70,13 @@ final readonly class UpdateProvider
     }
 
     /**
-     * The primary trade sent with the list, or the current one when the list still holds it.
+     * The trades travel with their primary (the request requires both together).
      */
-    private function primary(Provider $provider, ProviderChanges $changes): string
+    private function primary(ProviderChanges $changes): string
     {
-        if (! $changes->primaryTradeId instanceof Optional) {
-            return $changes->primaryTradeId;
-        }
-
-        $current = DB::table('provider_trades')->where('provider_id', $provider->id)->where('is_primary', true)->value('trade_id');
-
-        return is_string($current) ? $current : '';
+        return $changes->primaryTradeId instanceof Optional
+            ? throw new InvalidArgumentException('The trades are sent with their primary.')
+            : $changes->primaryTradeId;
     }
 
     /**

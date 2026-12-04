@@ -22,6 +22,10 @@ final readonly class SyncAdminRoles
 
     public function handle(): void
     {
+        // The permissions' cache may describe another database (a developer's, beside `testing`):
+        // read the rows that are really here.
+        $this->registrar->forgetCachedPermissions();
+
         foreach (AdminPermissions::all() as $name) {
             Permission::findOrCreate($name, self::GUARD);
         }

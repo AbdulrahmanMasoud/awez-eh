@@ -110,6 +110,7 @@ it('gives those who decide them a tab طلبات التوثيق: the requests wa
     $older = Provider::factory()->published()->verificationPending()->create(['verification_requested_at' => Date::now()->subDays(3)]);
     $verified = Provider::factory()->published()->verified()->create();
     $never = Provider::factory()->published()->create();
+    $closed = Provider::factory()->inStatus(ContentStatus::Archived)->verificationPending()->create();
 
     $page = Livewire::test(ListProviders::class);
 
@@ -119,7 +120,7 @@ it('gives those who decide them a tab طلبات التوثيق: the requests wa
     $page->assertSee('طلبات التوثيق')
         ->set('activeTab', ListProviders::VERIFICATION_TAB)
         ->assertCanSeeTableRecords([$older, $newer], inOrder: true)
-        ->assertCanNotSeeTableRecords([$verified, $never]);
+        ->assertCanNotSeeTableRecords([$verified, $never, $closed]);
 });
 
 it('keeps طلبات التوثيق from data entry', function (): void {

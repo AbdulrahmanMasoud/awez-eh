@@ -13,6 +13,7 @@ use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Exceptions\ReasonRequired;
 use App\Domains\Moderation\Support\ContentLog;
 use App\Domains\Services\Actions\ApproveVerification;
+use App\Domains\Services\Actions\ArchiveAccountProvider;
 use App\Domains\Services\Actions\DeleteVerificationDocuments;
 use App\Domains\Services\Actions\RejectVerification;
 use App\Domains\Services\Actions\RequestVerification;
@@ -143,6 +144,37 @@ it('refuses a request that is not two readable images, in Arabic', function (arr
     'a PDF' => fn (): array => [['id_back' => Images::upload("%PDF-1.4\n%%EOF\n", 'back.pdf')], 'id_back', 'الصورة لازم تكون JPEG أو PNG أو WebP.'],
     'a third file that is no photo' => fn (): array => [['holding_id' => Images::upload('<svg xmlns="http://www.w3.org/2000/svg"/>', 'me.svg')], 'holding_id', 'الصورة لازم تكون JPEG أو PNG أو WebP.'],
 ]);
+
+it('stores all of a request\'s images or none: an unreadable one leaves no file of an ID behind', function (): void {
+    // A JPEG's first bytes, then nothing an image decoder can read.
+    $broken = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00".str_repeat('x', 200);
+
+    askForBadge(['id_back' => Images::upload($broken, 'back.jpg')])
+        ->assertUnprocessable()
+        ->assertJsonPath('code', 'unreadable_image');
+
+    expect($this->provider->refresh()->verification)->toBe(ProviderVerification::Unverified)
+        ->and($this->provider->getMedia(Provider::VERIFICATION_DOCUMENTS))->toHaveCount(0)
+        ->and(Media::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and(Storage::disk('public')->allFiles())->toBe([])
+        ->and(Activity::query()->count())->toBe(0);
+});
+
+it('keeps a refused request\'s images when the new request fails', function (): void {
+    askForBadge()->assertOk();
+    app(RejectVerification::class)->handle($this->provider, $this->moderator, 'الصورة مش واضحة.');
+    $old = $this->provider->refresh()->getMedia(Provider::VERIFICATION_DOCUMENTS);
+
+    askForBadge(['id_front' => Images::upload("\xFF\xD8\xFF\xE0\x00\x10JFIF\x00".str_repeat('x', 200), 'front.jpg')])->assertUnprocessable();
+
+    expect($this->provider->refresh()->verification)->toBe(ProviderVerification::Rejected)
+        ->and($this->provider->getMedia(Provider::VERIFICATION_DOCUMENTS)->modelKeys())->toBe($old->modelKeys());
+
+    foreach ($old as $media) {
+        Storage::disk('local')->assertExists($media->getPathRelativeToRoot());
+    }
+});
 
 it('refuses a second request while one waits, and once verified', function (ProviderVerification $verification): void {
     $this->provider->forceFill(['verification' => $verification])->save();
@@ -328,6 +360,30 @@ it('runs the cleanup every day, on the media queue, one at a time', function ():
         ->and($job->queue)->toBe('media')
         ->and($job)->toBeInstanceOf(ShouldBeUnique::class)
         ->and($job->backoff())->toBe([60, 300]);
+});
+
+it('deletes the ID images at once when the account is deleted, and drops a request still waiting', function (): void {
+    askForBadge()->assertOk();
+    $paths = $this->provider->refresh()->getMedia(Provider::VERIFICATION_DOCUMENTS)->map(fn ($media): string => $media->getPathRelativeToRoot())->all();
+    $workPhoto = app(AddImage::class)->handle($this->provider, Provider::WORK, Images::file(Images::jpeg()));
+
+    app(ArchiveAccountProvider::class)->handle($this->owner->refresh());
+
+    foreach ($paths as $path) {
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    expect($this->provider->refresh()->status)->toBe(ContentStatus::Archived)
+        ->and($this->provider->verification)->toBe(ProviderVerification::Unverified)
+        ->and($this->provider->getMedia(Provider::VERIFICATION_DOCUMENTS))->toHaveCount(0)
+        ->and(Media::query()->whereKey($workPhoto->id)->exists())->toBeTrue();
+
+    $verified = Provider::factory()->published()->verified()->create();
+    app(ArchiveAccountProvider::class)->handle($verified->user);
+    app(ArchiveAccountProvider::class)->handle(User::factory()->create());
+
+    expect($verified->refresh()->verification)->toBe(ProviderVerification::Verified)
+        ->and($verified->status)->toBe(ContentStatus::Archived);
 });
 
 it('shows the images of a request in no API answer', function (): void {

@@ -19,7 +19,7 @@ sail up -d                  # app (http://localhost:8020), PostgreSQL + PostGIS,
 sail composer dev           # queue worker and logs
 sail composer check         # THE gate: pint --test, rector --dry-run, phpstan, pest (unit + feature + arch)
 sail composer test          # pest unit + feature + arch, parallel
-sail composer test:mutate   # mutation testing of money, commissions and the booking and content state machines (score 100), run when they change
+sail composer test:mutate   # mutation testing of money, commissions, the state machines and the other pure rules (score 100), run when they change
 sail composer fmt           # pint + rector (writes)
 sail composer docs          # API docs (Scribe) at http://localhost:8020/docs, in local only
 sail npm ci && sail npm run build   # the admin panel's theme and its font (public/build); some tests read it
@@ -107,7 +107,7 @@ Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support,
 
 **Media.** Photos go through `AddImage` (cleaned first, ADR 0007) into a collection the model declares with `InteractsWithMediaCollections`, which takes its disks from `config('awez.media.*')`: never name a disk. The API shows a photo through `MediaResource` (its two sizes), never its original. Listings receive the app's uploads through `AttachUploads`.
 
-**Moderated content.** Status changes ask `ContentStatusMachine` (ADR 0008) through the owning domain's own Actions (`SubmitProperty`, `ApproveProperty`, …), which lock the row, log the move (`admin` log for moderators, `content` for owners) and dispatch an event after commit. Public endpoints show `published` rows only; the owner sees their own in every status with `allowed_actions`. A new moderated kind registers a `ReviewableKind` in `ReviewKinds` (AdminPanelServiceProvider) to appear in المراجعة.
+**Moderated content.** Status changes ask `ContentStatusMachine` (ADR 0008) through the owning domain's own Actions (`SubmitProperty`, `ApproveProvider`, …), which call Moderation's `ChangeContentStatus` for their own model (ADR 0009): it locks the row, logs the move (`admin` log for moderators, `content` for owners) and dispatches the domain's event after commit. A new moderated kind uses the shared pieces instead of copying them: `ModeratedContent` on its model, `EditContent` with a `ContentEditPolicy` for the owner's edit, `RevealOwnerContact`, `ContentReviewed`, `AnswersForModeratedContent` in its policy, `OwnerActionRequest`, `OwnerStatusFields` and `LocationFields` in the API, and `ReviewsModeratedContent`, `ModeratesRecord` and `ModerationFields` in the panel. Public endpoints show `published` rows only; the owner sees their own in every status with `allowed_actions`. A new moderated kind registers a `ReviewableKind` in `ReviewKinds` (AdminPanelServiceProvider) to appear in المراجعة.
 
 **Errors.** Domain errors extend `App\Exceptions\DomainException` (error code, translation key, HTTP status) and live in the domain's `Exceptions/`. Rendering is mapped once in `bootstrap/app.php`.
 
@@ -137,7 +137,7 @@ Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support,
 - `Http::preventStrayRequests()` is on for all tests. Google, Apple, WhatsApp, FCM and storage are faked.
 - Use factories, never hand-built rows. Moderated content from a factory is pending review, as new content is: use `published()` for public rows. A bug fix starts with a failing test.
 - Run the tests after formatting, not only before.
-- Coverage: `--min=85` for `app/Domains`. Mutation testing for money, commissions, and the booking and content state machines.
+- Coverage: `--min=85` for `app/Domains`. Mutation testing for money, commissions, the booking and content state machines, and the other pure rules that carry `mutates()` (the edit policy, the craftsmen's rating and verification flow).
 
 ### Architecture tests (`tests/Arch`) enforce
 
