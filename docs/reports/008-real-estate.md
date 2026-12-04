@@ -42,7 +42,7 @@
 
 ## Decisions for the owner
 
-1. **Editing a published property** (DECISIONS 108, OPEN_QUESTIONS 9).
+1. **Editing a published property** (DECISIONS 108; it was OPEN_QUESTIONS 9, closed in the update below).
     - Done meanwhile: only a change of price, or removing or reordering photos, keeps it public. Any other field, or a new photo, hides it until a moderator approves it again.
     - Costs:
         - as done: a typo fix in the description hides the listing for a while;
@@ -167,7 +167,7 @@
 
 ## Not done and follow-ups
 
-- **Nearest at scale:** it computes the distance of everything inside the radius before sorting (OPEN_QUESTIONS 10). Fine for Sadat City; PostGIS's `<->` ordering is the change if needed.
+- **Nearest at scale:** it computes the distance of everything inside the radius before sorting (OPEN_QUESTIONS 10; 9 since the update below). Fine for Sadat City; PostGIS's `<->` ordering is the change if needed.
 - **Sales cannot correct a brokered listing's text** after creating it (admins do not edit residents' text, and the panel has no edit page). A typo means rejecting it, or a follow-up edit page for platform-owned listings.
 - **Agreements' scans** are stored as uploaded, on the private disk: unlike photos, they are not cleaned of metadata. They are private and admin-only. Cleaning image scans (not PDFs) is a small follow-up.
 - **Badges:** the sidebar badge updates when the page loads; the tab's count updates at once.
@@ -185,3 +185,13 @@
 - **New env names, all optional:** `AWEZ_CONTACT_RATE_LIMIT_PER_HOUR`, `AWEZ_PLATFORM_ACCOUNT_EMAIL`, `AWEZ_DEMO_PHOTOS`.
 - **Roles:** re-seed reference data once to add the new permissions to the existing roles (the owner's steps).
 - The queue worker already listens to `default,media`; nothing new to run.
+
+## Update 2026-12-04
+
+The owner answered the decisions:
+
+- 1 (editing a published property), 2 (resuming and resubmitting), 3 (a confirmed number before listing), 4 (sales' brokered listings wait for review) and 6 (the roles' defaults): approved as done.
+- 5 (the platform account): keep `platform@awezeh.com` for now.
+
+Recorded in DECISIONS 108, 110, 112, 116 and 117; OPEN_QUESTIONS 9 (the edit rule) is closed, and the `nearest` limit takes its number. No code changed.
+
