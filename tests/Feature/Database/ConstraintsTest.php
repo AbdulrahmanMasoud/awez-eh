@@ -7,6 +7,7 @@ use App\Domains\Geography\Models\District;
 use App\Domains\Places\Models\OpeningHour;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Places\Models\PlaceOffer;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Enums\RentPeriod;
@@ -80,6 +81,13 @@ it('refuses rows the data model forbids', function (Closure $write, string $cons
         fn () => PlaceOffer::factory()->create(['starts_at' => '2026-12-01 10:00:00', 'ends_at' => '2026-12-01 10:00:00']),
         'place_offers_ends_after_start_check',
     ],
+    'two waiting claims of one place by one account' => [
+        function (): void {
+            $claim = PlaceClaim::factory()->create();
+            PlaceClaim::factory()->for($claim->place)->for($claim->user)->create();
+        },
+        'place_claims_open_unique',
+    ],
     'a trade on a request that is not for a craftsman' => [
         fn () => ServiceRequest::factory()->create(['area' => RequestArea::RealEstate, 'trade_id' => Trade::factory()->create()->id]),
         'requests_trade_area_check',
@@ -103,6 +111,14 @@ it('allows one district slug in two cities', function (): void {
     District::factory()->for(City::factory())->create(['slug' => 'residential-1']);
 
     expect(District::query()->where('slug', 'residential-1')->count())->toBe(2);
+});
+
+it('allows a new claim of a place once the last one was decided', function (): void {
+    $claim = PlaceClaim::factory()->rejected()->create();
+
+    PlaceClaim::factory()->for($claim->place)->for($claim->user)->create();
+
+    expect(PlaceClaim::query()->count())->toBe(2);
 });
 
 it('allows a craftsman several trades, one of them primary', function (): void {

@@ -34,4 +34,10 @@ return [
     'provider_exists' => 'You already have a craftsman profile.',
     'verification_not_allowed' => 'Verification cannot be requested or decided now: a request is waiting, or the profile is already verified.',
     'platform_account_missing' => 'The platform account does not exist yet. Run awez:platform-account first.',
+    'place_already_owned' => 'This place already has an owner.',
+    'claim_exists' => 'You already have a claim of this place waiting for review.',
+    'claim_already_decided' => 'This claim was already decided.',
+    'opening_hours_overlap' => 'Two shifts of the opening hours overlap. Check the hours.',
+    'too_many_active_offers' => 'The place has reached its limit of active offers. Wait for one to end or delete one.',
+    'too_many_items' => 'The place has reached its limit of items.',
 ];

@@ -52,6 +52,17 @@ return [
     ],
 
     /*
+    | Places. The proof behind a claim of a place (photos of the shop's sign or its commercial
+    | register) is deleted this many days after the claim is decided (DECISIONS 130).
+    */
+
+    'places' => [
+        'claims' => [
+            'proof_kept_days' => 30,
+        ],
+    ],
+
+    /*
     | Demo content (local and testing only, DemoContentSeeder). Photos go through the real
     | cleaning and conversion path, which takes a while, so the test suite leaves them out.
     */

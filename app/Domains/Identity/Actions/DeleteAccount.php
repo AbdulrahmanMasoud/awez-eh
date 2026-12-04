@@ -13,6 +13,7 @@ use App\Domains\Marketplace\Actions\RemoveAccountUsedItems;
 use App\Domains\Media\Actions\DeleteAccountMedia;
 use App\Domains\Moderation\Actions\WithdrawAccountReports;
 use App\Domains\Places\Actions\ReleaseAccountPlaces;
+use App\Domains\Places\Actions\WithdrawAccountPlaceClaims;
 use App\Domains\RealEstate\Actions\RemoveAccountProperties;
 use App\Domains\Requests\Actions\RemoveAccountRequests;
 use App\Domains\Services\Actions\ArchiveAccountProvider;
@@ -31,6 +32,7 @@ final readonly class DeleteAccount
         private RemoveAccountProperties $properties,
         private ArchiveAccountProvider $provider,
         private ReleaseAccountPlaces $places,
+        private WithdrawAccountPlaceClaims $placeClaims,
         private RemoveAccountUsedItems $usedItems,
         private RemoveAccountRequests $requests,
         private DeleteAccountFavorites $favorites,
@@ -57,6 +59,7 @@ final readonly class DeleteAccount
             $this->properties->handle($user);
             $this->provider->handle($user);
             $this->places->handle($user);
+            $this->placeClaims->handle($user);
             $this->usedItems->handle($user);
             $this->requests->handle($user);
             $this->favorites->handle($user);

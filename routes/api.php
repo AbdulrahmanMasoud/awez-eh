@@ -16,6 +16,28 @@ use App\Http\Controllers\Api\V1\Identity\UpdateAvatarController;
 use App\Http\Controllers\Api\V1\Media\DeleteUploadController;
 use App\Http\Controllers\Api\V1\Media\ShowUploadController;
 use App\Http\Controllers\Api\V1\Media\StoreUploadController;
+use App\Http\Controllers\Api\V1\Places\ArchivePlaceController;
+use App\Http\Controllers\Api\V1\Places\ClaimPlaceController;
+use App\Http\Controllers\Api\V1\Places\DeletePlaceItemController;
+use App\Http\Controllers\Api\V1\Places\DeletePlaceOfferController;
+use App\Http\Controllers\Api\V1\Places\ListOwnPlaceClaimsController;
+use App\Http\Controllers\Api\V1\Places\ListOwnPlacesController;
+use App\Http\Controllers\Api\V1\Places\ListPlaceItemsController;
+use App\Http\Controllers\Api\V1\Places\ListPlaceOffersController;
+use App\Http\Controllers\Api\V1\Places\ListPlacesController;
+use App\Http\Controllers\Api\V1\Places\PausePlaceController;
+use App\Http\Controllers\Api\V1\Places\ReorderPlaceItemsController;
+use App\Http\Controllers\Api\V1\Places\ResumePlaceController;
+use App\Http\Controllers\Api\V1\Places\SetOpeningHoursController;
+use App\Http\Controllers\Api\V1\Places\ShowPlaceController;
+use App\Http\Controllers\Api\V1\Places\ShowPlacesOptionsController;
+use App\Http\Controllers\Api\V1\Places\StorePlaceController;
+use App\Http\Controllers\Api\V1\Places\StorePlaceItemController;
+use App\Http\Controllers\Api\V1\Places\StorePlaceOfferController;
+use App\Http\Controllers\Api\V1\Places\SubmitPlaceController;
+use App\Http\Controllers\Api\V1\Places\UpdatePlaceController;
+use App\Http\Controllers\Api\V1\Places\UpdatePlaceItemController;
+use App\Http\Controllers\Api\V1\Places\UpdatePlaceOfferController;
 use App\Http\Controllers\Api\V1\RealEstate\ArchivePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\ContactPropertyOwnerController;
 use App\Http\Controllers\Api\V1\RealEstate\ListOwnPropertiesController;
@@ -59,9 +81,16 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('providers/{provider}', ShowProviderController::class)->name('providers.show');
     Route::get('services/options', ShowServicesOptionsController::class)->name('services.options');
 
+    // Public: published places with their items and offers, and a signed-in owner's own through the same routes.
+    Route::get('places', ListPlacesController::class)->name('places.index');
+    Route::get('places/options', ShowPlacesOptionsController::class)->name('places.options');
+    Route::get('places/{place}', ShowPlaceController::class)->name('places.show');
+    Route::get('places/{place}/items', ListPlaceItemsController::class)->name('places.items.index');
+    Route::get('places/{place}/offers', ListPlaceOffersController::class)->name('places.offers.index');
+
     // Every route here answers for the token's own account. The ids they take are checked by
-    // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy) and
-    // craftsmen (ProviderPolicy).
+    // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy),
+    // craftsmen (ProviderPolicy) and places (PlacePolicy; an item or an offer is found inside its place).
     Route::middleware(['auth:sanctum', EnsureAccountIsActive::class])->group(function (): void {
         Route::post('auth/sign-out', SignOutController::class)->name('auth.sign-out');
 
@@ -100,5 +129,23 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/provider/archive', ArchiveOwnProviderController::class)->name('me.provider.archive');
         Route::post('me/provider/verification', RequestProviderVerificationController::class)->middleware('throttle:uploads')->name('me.provider.verification');
         Route::post('providers/{provider}/contact', ContactProviderController::class)->middleware('throttle:contact')->name('providers.contact');
+
+        Route::get('me/places', ListOwnPlacesController::class)->name('me.places');
+        Route::get('me/place-claims', ListOwnPlaceClaimsController::class)->name('me.place-claims');
+        Route::post('places', StorePlaceController::class)->name('places.store');
+        Route::patch('places/{place}', UpdatePlaceController::class)->name('places.update');
+        Route::post('places/{place}/submit', SubmitPlaceController::class)->name('places.submit');
+        Route::post('places/{place}/pause', PausePlaceController::class)->name('places.pause');
+        Route::post('places/{place}/resume', ResumePlaceController::class)->name('places.resume');
+        Route::post('places/{place}/archive', ArchivePlaceController::class)->name('places.archive');
+        Route::post('places/{place}/claim', ClaimPlaceController::class)->middleware('throttle:uploads')->name('places.claim');
+        Route::put('places/{place}/hours', SetOpeningHoursController::class)->name('places.hours');
+        Route::post('places/{place}/items', StorePlaceItemController::class)->name('places.items.store');
+        Route::put('places/{place}/items/order', ReorderPlaceItemsController::class)->name('places.items.order');
+        Route::patch('places/{place}/items/{placeItem}', UpdatePlaceItemController::class)->name('places.items.update');
+        Route::delete('places/{place}/items/{placeItem}', DeletePlaceItemController::class)->name('places.items.destroy');
+        Route::post('places/{place}/offers', StorePlaceOfferController::class)->name('places.offers.store');
+        Route::patch('places/{place}/offers/{placeOffer}', UpdatePlaceOfferController::class)->name('places.offers.update');
+        Route::delete('places/{place}/offers/{placeOffer}', DeletePlaceOfferController::class)->name('places.offers.destroy');
     });
 });

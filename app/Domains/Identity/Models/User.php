@@ -25,6 +25,7 @@ use App\Domains\Media\Models\PendingUpload;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Models\Report;
 use App\Domains\Places\Models\Place;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Promotions\Models\FeaturedPlacement;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
@@ -345,6 +346,26 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     public function places(): HasMany
     {
         return $this->hasMany(Place::class);
+    }
+
+    /**
+     * The places the user says are theirs.
+     *
+     * @return HasMany<PlaceClaim, $this>
+     */
+    public function placeClaims(): HasMany
+    {
+        return $this->hasMany(PlaceClaim::class);
+    }
+
+    /**
+     * Claims of places this admin decided.
+     *
+     * @return HasMany<PlaceClaim, $this>
+     */
+    public function decidedPlaceClaims(): HasMany
+    {
+        return $this->hasMany(PlaceClaim::class, 'decided_by');
     }
 
     /**

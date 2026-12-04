@@ -36,9 +36,11 @@ it('takes no user id on any account route', function (): void {
     // The ids a route takes are an upload's, which PendingUploadPolicy answers 404 for anyone but
     // its uploader (tests/Feature/Media/PendingUploadsTest.php), a property's, which
     // PropertyPolicy guards (tests/Feature/RealEstate/PropertyOwnershipTest.php), and a craftsman's
-    // profile's, which ProviderPolicy guards (tests/Feature/Services/ProviderOwnershipTest.php).
+    // profile's, which ProviderPolicy guards (tests/Feature/Services/ProviderOwnershipTest.php), and a
+    // place's with its items and offers, which PlacePolicy guards and which are found only inside
+    // their place (tests/Feature/Places/PlaceOwnershipTest.php).
     expect($routes)->not->toBeEmpty()
-        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['property', 'provider', 'upload']);
+        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['place', 'placeItem', 'placeOffer', 'property', 'provider', 'upload']);
 });
 
 it('answers me for the token\'s user whatever else the request names', function (): void {

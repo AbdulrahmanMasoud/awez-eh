@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domains\Geography\Models\District;
+use App\Domains\Moderation\Contracts\DeletesDecidedDocuments;
+use App\Domains\Services\Actions\DeleteVerificationDocuments;
 use App\Domains\Services\Actions\ShowServicesOptions;
 use App\Domains\Services\Events\ProviderApproved;
 use App\Domains\Services\Events\ProviderRejected;
@@ -29,6 +31,8 @@ final class ServicesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([DeleteVerificationDocuments::class], DeletesDecidedDocuments::class);
+
         $this->app->bind(ProviderRating::class, fn (): ProviderRating => new ProviderRating(
             Config::integer('awez.services.rating.prior_count'),
             Config::integer('awez.services.rating.prior_stars'),

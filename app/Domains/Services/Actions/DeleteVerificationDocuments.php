@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Services\Actions;
 
 use App\Domains\Identity\Support\AdminLog;
+use App\Domains\Moderation\Contracts\DeletesDecidedDocuments;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Support\VerificationLog;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Date;
  * the profile and in the activity log, where one more entry says the images are gone. A request
  * still waiting keeps its images. Running it again finds nothing left to delete (invariant 7).
  */
-final readonly class DeleteVerificationDocuments
+final readonly class DeleteVerificationDocuments implements DeletesDecidedDocuments
 {
     private const int CHUNK = 100;
 

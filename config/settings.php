@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Places\Settings\PlaceSettings;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
@@ -20,6 +21,7 @@ return [
     'settings' => [
         MediaSettings::class,
         RealEstateSettings::class,
+        PlaceSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

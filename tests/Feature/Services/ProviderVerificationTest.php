@@ -11,6 +11,7 @@ use App\Domains\Media\Models\Media;
 use App\Domains\Media\Support\MediaConversions;
 use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Exceptions\ReasonRequired;
+use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
 use App\Domains\Moderation\Support\ContentLog;
 use App\Domains\Services\Actions\ApproveVerification;
 use App\Domains\Services\Actions\ArchiveAccountProvider;
@@ -20,7 +21,6 @@ use App\Domains\Services\Actions\RequestVerification;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Events\ProviderVerificationDecided;
 use App\Domains\Services\Exceptions\VerificationNotAllowed;
-use App\Domains\Services\Jobs\DeleteDecidedVerificationDocuments;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Notifications\ProviderVerificationReviewed;
 use Illuminate\Console\Scheduling\Schedule;
@@ -331,8 +331,8 @@ it('deletes nothing twice: the job is idempotent', function (): void {
     $this->travelTo(Date::parse('2026-12-04 12:00:00'));
     decidedProvider(ProviderVerification::Verified, '2026-10-04 12:00:00');
 
-    new DeleteDecidedVerificationDocuments()->handle(app(DeleteVerificationDocuments::class));
-    new DeleteDecidedVerificationDocuments()->handle(app(DeleteVerificationDocuments::class));
+    new DeleteDecidedDocuments()->handle(app());
+    new DeleteDecidedDocuments()->handle(app());
 
     expect(app(DeleteVerificationDocuments::class)->handle())->toBe(0)
         ->and(Activity::query()->where('event', 'verification_documents_deleted')->count())->toBe(1)
@@ -352,9 +352,9 @@ it('keeps the images until the thirtieth day ends', function (): void {
 
 it('runs the cleanup every day, on the media queue, one at a time', function (): void {
     Queue::fake();
-    $job = new DeleteDecidedVerificationDocuments;
+    $job = new DeleteDecidedDocuments;
 
-    $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains((string) $event->description, DeleteDecidedVerificationDocuments::class));
+    $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains((string) $event->description, DeleteDecidedDocuments::class));
 
     expect($event?->expression)->toBe('30 3 * * *')
         ->and($job->queue)->toBe('media')
