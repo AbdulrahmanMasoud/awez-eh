@@ -18,7 +18,7 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 007 | [Media (BUILD_PLAN 2.1)](007-media.md)                                         | done   | #13 |
 | 008 | [Real estate (BUILD_PLAN 2.2)](008-real-estate.md)                             | done   | #16 |
 | 009 | [Craftsmen and services (BUILD_PLAN 2.3)](009-services.md)                     | done   | #17 |
-| 010 | [Restaurants, shops and pharmacies (BUILD_PLAN 2.4)](010-places.md)            | in progress |     |
+| 010 | [Restaurants, shops and pharmacies (BUILD_PLAN 2.4)](010-places.md)            | review | #18 |
 | 011 | [Second-hand marketplace (BUILD_PLAN 2.5)](011-marketplace.md)                 | ready  |     |
 | 012 | [Search (BUILD_PLAN 2.6)](012-search.md)                                       | ready  |     |
 | 013 | [Requests (BUILD_PLAN 2.7)](013-requests.md)                                   | ready  |     |

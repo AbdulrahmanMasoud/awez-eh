@@ -374,6 +374,16 @@ it('shows items and offers read-only on a place\'s own page', function (): void 
         ->assertActionHidden(TestAction::make('create')->table())
         ->assertActionHidden(TestAction::make('edit')->table($item))
         ->assertActionHidden(TestAction::make('delete')->table($item));
+
+    // An owned place's menu and offers stay read-only whatever page asks for them.
+    $offer = PlaceOffer::factory()->for($place)->create();
+
+    Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $place, 'pageClass' => EditPlace::class])
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('edit')->table($item));
+    Livewire::test(OffersRelationManager::class, ['ownerRecord' => $place, 'pageClass' => EditPlace::class])
+        ->assertActionHidden(TestAction::make('create')->table())
+        ->assertActionHidden(TestAction::make('delete')->table($offer));
 });
 
 it('registers أماكن in المراجعة, where an unowned place is flagged', function (): void {

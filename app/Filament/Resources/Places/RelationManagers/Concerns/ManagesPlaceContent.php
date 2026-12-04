@@ -24,6 +24,15 @@ use LogicException;
  */
 trait ManagesPlaceContent
 {
+    /**
+     * Read-only wherever Filament says so (a place's own page), and always for a place that has
+     * an owner: its menu and offers are the owner's, whatever page asks.
+     */
+    public function isReadOnly(): bool
+    {
+        return parent::isReadOnly() || $this->place()->hasOwner();
+    }
+
     protected function place(): Place
     {
         $place = $this->getOwnerRecord();
