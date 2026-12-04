@@ -14,3 +14,7 @@ Questions waiting on the owner, and known issues not fixed yet.
 10. Known limit: for craftsmen, `nearest` and "reaches this point" compute a distance for every published craftsman within 30 km, about 70 microseconds each (1 second for 15,050; about 70 ms for 1,000; DECISIONS 121). Fine for one city. A stored circle per craftsman (the pin grown by the radius) with its own GiST index is the change if it is ever needed.
 11. A craftsman who archives their profile cannot open another through the app (DECISIONS 120). Should there be a "reopen" that brings it back as a draft, keeping the rating and the reviews?
 12. The numbers of the craftsmen's default order: every craftsman starts as if they had 5 reviews of 4 stars (DECISIONS 121). Changing them is a config change and a migration.
+13. Known limit: for places, `nearest` computes a distance for every published place within the radius before sorting, and "open now" reads the opening hours of every candidate place (DECISIONS 127 and 128; the timings are in report 010). Fine for one city.
+14. Should an account be limited in how many places it may own? There is no limit now (DECISIONS 129); properties have one (10 open listings).
+15. The sidebar says الأماكن (task 010's brief); the approved design says المطاعم والمحلات. One word in `lang/ar/admin.php`.
+16. Should admins be able to edit a place that has an owner (a typo in a name, a wrong pin)? Now they cannot, as with residents' listings (DECISIONS 132): a moderator rejects or takes down with a reason.

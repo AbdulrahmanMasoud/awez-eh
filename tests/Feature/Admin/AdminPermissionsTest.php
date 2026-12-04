@@ -37,9 +37,12 @@ it('seeds the four roles with their permissions, again and again', function (): 
         ->and(Role::findByName('super_admin')->permissions()->count())->toBe(count(AdminPermissions::all()))
         ->and(Role::findByName('moderator')->permissions()->pluck('name')->sort()->values()->all())
         ->toBe([
-            'Approve:Property', 'Approve:Provider', 'Reactivate:User', 'Reject:Property', 'Reject:Provider', 'RevealPhone:User', 'Suspend:User',
-            'Verify:Provider', 'View:Property', 'View:Provider', 'View:ReviewQueue', 'View:User', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:User',
+            'Approve:Place', 'Approve:Property', 'Approve:Provider', 'Decide:PlaceClaim', 'Reactivate:User', 'Reject:Place', 'Reject:Property',
+            'Reject:Provider', 'RevealPhone:User', 'Suspend:User', 'Verify:Provider', 'View:Place', 'View:PlaceClaim', 'View:Property', 'View:Provider',
+            'View:ReviewQueue', 'View:User', 'ViewAny:Place', 'ViewAny:PlaceClaim', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:User',
         ])
+        ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:Place%')->pluck('name')->sort()->values()->all())
+        ->toBe(['Create:Place', 'Create:PlaceCategory', 'Reorder:PlaceCategory', 'Update:Place', 'Update:PlaceCategory', 'View:Place', 'View:PlaceCategory', 'ViewAny:Place', 'ViewAny:PlaceCategory'])
         ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:Provider')->pluck('name')->sort()->values()->all())->toBe(['View:Provider', 'ViewAny:Provider'])
         ->and(Role::findByName('sales')->permissions()->pluck('name')->sort()->values()->all())
         ->toBe([

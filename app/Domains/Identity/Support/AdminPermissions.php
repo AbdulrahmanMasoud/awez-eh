@@ -37,6 +37,16 @@ final class AdminPermissions
      */
     private const array PROVIDER_ABILITIES = ['ViewAny', 'View', 'Approve', 'Reject', 'Verify'];
 
+    /**
+     * Places in the panel: the list and a place's page, entering and correcting a place nobody
+     * owns yet with its hours, items and offers (data entry), approving and rejecting (moderators;
+     * rejecting covers taking down).
+     */
+    private const array PLACE_ABILITIES = ['ViewAny', 'View', 'Create', 'Update', 'Approve', 'Reject'];
+
+    /** Claims of places (طلبات الملكية): the list, a claim's page, and deciding it, which covers opening its proof. */
+    private const array PLACE_CLAIM_ABILITIES = ['ViewAny', 'View', 'Decide'];
+
     /** Agreements, through the property's page: listed, opened, recorded; never edited or deleted. */
     private const array AGREEMENT_ABILITIES = ['ViewAny', 'View', 'Create'];
 
@@ -45,6 +55,9 @@ final class AdminPermissions
 
     /** إعدادات العقارات: the limits on residents' listings (RealEstateSettings, page PropertySettings). */
     public const string REAL_ESTATE_SETTINGS = 'View:PropertySettings';
+
+    /** إعدادات الأماكن: the limit on a place's active offers (PlaceSettings, page PlaceSettings). */
+    public const string PLACE_SETTINGS = 'View:PlaceSettings';
 
     public const string ACTIVITY_LOG = 'View:ActivityLog';
 
@@ -70,11 +83,14 @@ final class AdminPermissions
             ...self::of('Property', self::PROPERTY_ABILITIES),
             ...self::of('PropertyAgreement', self::AGREEMENT_ABILITIES),
             ...self::of('Provider', self::PROVIDER_ABILITIES),
+            ...self::of('Place', self::PLACE_ABILITIES),
+            ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
             self::REVIEW_QUEUE,
             self::REAL_ESTATE_SETTINGS,
+            self::PLACE_SETTINGS,
         ];
     }
 
@@ -92,11 +108,14 @@ final class AdminPermissions
                 ...self::of('User', ['ViewAny', 'View', 'Suspend', 'Reactivate', 'RevealPhone']),
                 ...self::of('Property', ['ViewAny', 'View', 'Approve', 'Reject']),
                 ...self::of('Provider', self::PROVIDER_ABILITIES),
+                ...self::of('Place', ['ViewAny', 'View', 'Approve', 'Reject']),
+                ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
                 self::REVIEW_QUEUE,
             ],
             AdminRole::DataEntry => [
                 ...self::referenceData(),
                 ...self::of('Provider', ['ViewAny', 'View']),
+                ...self::of('Place', ['ViewAny', 'View', 'Create', 'Update']),
             ],
             AdminRole::Sales => [
                 ...self::of('User', ['ViewAny', 'View']),

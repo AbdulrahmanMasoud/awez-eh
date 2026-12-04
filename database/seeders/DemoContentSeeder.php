@@ -13,6 +13,7 @@ use App\Domains\Moderation\Enums\ReportStatus;
 use App\Domains\Moderation\Models\Report;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
+use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
@@ -114,6 +115,23 @@ final class DemoContentSeeder extends Seeder
         // Closed on Friday.
         'workshop' => [[['08:00', '17:00']], [['08:00', '17:00']], [['08:00', '17:00']], [['08:00', '17:00']], [['08:00', '17:00']], [], [['08:00', '17:00']]],
     ];
+
+    /**
+     * The heading each item of a menu sits under, by its place in the category's list. Shops
+     * leave their shelves ungrouped.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array ITEM_SECTIONS = [
+        'popular-food' => ['كشري', 'كشري', 'ساندوتشات', 'ساندوتشات'],
+        'grills' => ['مشويات', 'مشويات', 'وجبات عائلية'],
+        'pizza' => ['بيتزا', 'فطاير', 'فطاير'],
+        'cafes' => ['مشروبات سخنة', 'مشروبات سخنة', 'عصاير', 'مشروبات سخنة'],
+        'bakeries' => ['مخبوزات', 'مخبوزات', 'حلويات', 'حلويات'],
+    ];
+
+    /** Places nobody owns that a resident has claimed, waiting for a moderator. */
+    private const int WAITING_CLAIMS = 3;
 
     /** @var array<string, list<string>> */
     private const array OFFERS = [
@@ -305,6 +323,7 @@ final class DemoContentSeeder extends Seeder
             foreach ($items as $order => [$item, $price]) {
                 $place->items()->create([
                     'name' => $item,
+                    'section' => self::ITEM_SECTIONS[$slug][$order] ?? null,
                     'price' => $price === null ? null : Money::of($price, 'EGP'),
                     'is_available' => $this->faker->boolean(90),
                     'sort_order' => $order + 1,
@@ -328,7 +347,23 @@ final class DemoContentSeeder extends Seeder
             $places[] = $place;
         }
 
+        $this->seedClaims(new Collection($places));
+
         return new Collection($places);
+    }
+
+    /**
+     * A few residents claim published places nobody owns; their proof is drawn by DemoPhotosSeeder.
+     *
+     * @param  Collection<int, Place>  $places
+     */
+    private function seedClaims(Collection $places): void
+    {
+        $unowned = $places->filter(fn (Place $place): bool => $place->user_id === null && $place->status === ContentStatus::Published)->take(self::WAITING_CLAIMS);
+
+        foreach ($unowned->values() as $index => $place) {
+            PlaceClaim::factory()->for($place)->for($this->residents->get($index) ?? throw new LogicException('The demo has residents.'))->create();
+        }
     }
 
     /**
