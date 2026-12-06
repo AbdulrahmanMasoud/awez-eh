@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Search\Actions;
+
+use App\Domains\Search\Enums\SuggestionType;
+use App\Domains\Search\Models\SearchedTerm;
+use App\Domains\Search\Support\ReferenceMatcher;
+use App\Domains\Search\Support\ReferenceName;
+use App\Domains\Search\Support\ReferenceNames;
+use App\Support\Text\SearchText;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Date;
+
+/**
+ * What to offer while a resident is still typing (GET /api/v1/search/suggest), from two letters
+ * on: the trades, categories of places and districts whose name the text begins or resembles,
+ * then terms people search often. Everything comes from the cache, so it answers at typing speed.
+ *
+ * A term is offered only once it was searched several times in the last days and found
+ * something: one person's odd search is not shown to everyone.
+ */
+final readonly class SuggestSearches
+{
+    public const string TERMS_CACHE_KEY = 'search:top-terms';
+
+    public const int MIN_LETTERS = 2;
+
+    private const int SECONDS_PER_MINUTE = 60;
+
+    public function __construct(private ReferenceNames $referenceNames) {}
+
+    /**
+     * @return list<ReferenceName>
+     */
+    public function handle(string $typed): array
+    {
+        $words = SearchText::allWords($typed);
+
+        if (mb_strlen(implode('', $words)) < self::MIN_LETTERS) {
+            return [];
+        }
+
+        $names = [
+            ...$this->referenceNames->trades(),
+            ...$this->referenceNames->placeCategories(),
+            ...$this->referenceNames->districts(),
+            ...$this->topTerms(),
+        ];
+
+        $matcher = new ReferenceMatcher(Config::float('awez.search.similarity_threshold'));
+
+        return array_slice($matcher->matching($words, $names, everyWord: true), 0, Config::integer('awez.search.suggestions'));
+    }
+
+    /**
+     * @return list<ReferenceName>
+     */
+    private function topTerms(): array
+    {
+        /** @var list<string> $terms */
+        $terms = Cache::remember(
+            self::TERMS_CACHE_KEY,
+            Config::integer('awez.search.terms.suggest_cached_minutes') * self::SECONDS_PER_MINUTE,
+            fn (): array => array_values(SearchedTerm::query()
+                ->where('searched_on', '>=', Date::now()->subDays(Config::integer('awez.search.terms.suggest_days'))->toDateString())
+                ->where('results_count', '>', 0)
+                ->groupBy('term')
+                ->havingRaw('sum(count) >= ?', [Config::integer('awez.search.terms.suggest_min_count')])
+                ->orderByRaw('sum(count) desc')
+                ->orderBy('term')
+                ->limit(Config::integer('awez.search.terms.suggest_limit'))
+                ->pluck('term')
+                ->filter(is_string(...))
+                ->all()),
+        );
+
+        return array_map(
+            static fn (string $term): ReferenceName => new ReferenceName(SuggestionType::Term, null, $term, $term, [], SearchText::allWords($term)),
+            $terms,
+        );
+    }
+}

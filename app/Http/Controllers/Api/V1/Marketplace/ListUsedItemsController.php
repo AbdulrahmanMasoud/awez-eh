@@ -8,6 +8,7 @@ use App\Domains\Marketplace\Actions\ListUsedItems;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Marketplace\ListUsedItemsRequest;
 use App\Http\Resources\V1\Marketplace\UsedItemResource;
+use App\Http\Resources\V1\Search\SearchMeta;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -29,6 +30,8 @@ final class ListUsedItemsController extends Controller
      */
     public function __invoke(ListUsedItemsRequest $request, ListUsedItems $listUsedItems): AnonymousResourceCollection
     {
-        return UsedItemResource::collection($listUsedItems->handle($request->toData()));
+        $filters = $request->toData();
+
+        return UsedItemResource::collection($listUsedItems->handle($filters))->additional(SearchMeta::of($filters->search));
     }
 }

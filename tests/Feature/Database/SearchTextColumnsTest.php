@@ -17,15 +17,17 @@ it('fills search_text with what residents search in each kind of content', funct
 })->with([
     'a property: its title and description' => [
         fn (): Property => Property::factory()->create(['title' => 'شقّة للإيجار', 'description' => 'قريبة من الجامعة']),
-        'شقه للايجار قريبه من الجامعه',
+        // Without the two-letter word (DECISIONS 39); a word with the article is there bare too.
+        'شقه للايجار ايجار قريبه الجامعه جامعه',
     ],
     'a provider: its name and bio' => [
         fn (): Provider => Provider::factory()->create(['display_name' => 'الأسطى محمود', 'bio' => 'سبّاك، خبرة ١٥ سنة']),
-        'الاسطي محمود سباك، خبره 15 سنه',
+        // Without the comma and the two-digit number.
+        'الاسطي اسطي محمود سباك خبره سنه',
     ],
     'a place: its name and description' => [
         fn (): Place => Place::factory()->create(['name' => 'صيدليّة الشفاء', 'description' => null]),
-        'صيدليه الشفاء',
+        'صيدليه الشفاء شفاء',
     ],
     'a used item: its title and description' => [
         fn (): UsedItem => UsedItem::factory()->create(['title' => 'غسّالة توشيبا', 'description' => 'حالة ممتازة']),

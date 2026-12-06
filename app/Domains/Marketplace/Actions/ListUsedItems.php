@@ -8,7 +8,10 @@ use App\Domains\Marketplace\Data\UsedItemFilters;
 use App\Domains\Marketplace\Enums\UsedItemSort;
 use App\Domains\Marketplace\Models\UsedItem;
 use App\Domains\Marketplace\Support\UsedItemRelations;
+use App\Domains\Search\Actions\SearchForList;
+use App\Domains\Search\Enums\SearchArea;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
@@ -16,20 +19,32 @@ use InvalidArgumentException;
 /**
  * The public list: published used items only, filtered and ordered as asked, a cursor page at a
  * time. Every filter and order has an index, partial on published rows; distances are computed
- * by PostGIS (invariant 5). An item without a pin is never "near" anything.
+ * by PostGIS (invariant 5). An item without a pin is never "near" anything. With `q`, only what
+ * the search finds among the rows the filters allow (through Scout, invariant 6), in any of the orders.
  */
 final readonly class ListUsedItems
 {
     public const int PAGE_SIZE = 20;
+
+    public function __construct(private SearchForList $searchForList) {}
 
     /**
      * @return CursorPaginator<int, UsedItem>
      */
     public function handle(UsedItemFilters $filters): CursorPaginator
     {
-        $query = $this->filtered($filters);
+        $query = $this->filtered(UsedItem::query()->published(), $filters);
+        $hits = null;
+
+        if ($filters->search instanceof ListSearch) {
+            $hits = $this->searchForList->handle(UsedItem::class, SearchArea::UsedItems, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters));
+            $query->foundBy($hits);
+        }
 
         $query = match ($filters->sort) {
+            UsedItemSort::Relevance => UsedItem::query()
+                ->fromSub($query->withRelevance($hits ?? throw new InvalidArgumentException('Relevance needs a search.')), 'used_items')
+                ->orderBy('relevance_rank'),
             UsedItemSort::Newest => $query->orderByDesc('id'),
             UsedItemSort::PriceAsc => $this->byPrice($query)->orderBy('price_minor')->orderBy('id'),
             UsedItemSort::PriceDesc => $this->byPrice($query)->orderByDesc('price_minor')->orderByDesc('id'),
@@ -44,12 +59,12 @@ final readonly class ListUsedItems
     }
 
     /**
+     * @param  Builder<UsedItem>  $query
      * @return Builder<UsedItem>
      */
-    private function filtered(UsedItemFilters $filters): Builder
+    private function filtered(Builder $query, UsedItemFilters $filters): Builder
     {
-        return UsedItem::query()
-            ->published()
+        return $query
             ->when($filters->categories !== [], fn (Builder $query) => $query->whereIn('category', $filters->categories))
             ->when($filters->condition, fn (Builder $query) => $query->where('condition', $filters->condition))
             ->when($filters->priceMin, fn (Builder $query) => $query->where('price', '>=', $filters->priceMin?->getMinorAmount()->toInt()))

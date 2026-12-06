@@ -8,6 +8,7 @@ use App\Domains\Places\Actions\ListPlaces;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Places\ListPlacesRequest;
 use App\Http\Resources\V1\Places\PlaceResource;
+use App\Http\Resources\V1\Search\SearchMeta;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -32,6 +33,8 @@ final class ListPlacesController extends Controller
      */
     public function __invoke(ListPlacesRequest $request, ListPlaces $listPlaces): AnonymousResourceCollection
     {
-        return PlaceResource::collection($listPlaces->handle($request->toData(), CarbonImmutable::now()));
+        $filters = $request->toData();
+
+        return PlaceResource::collection($listPlaces->handle($filters, CarbonImmutable::now()))->additional(SearchMeta::of($filters->search));
     }
 }

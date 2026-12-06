@@ -7,6 +7,7 @@ namespace App\Http\Requests\Api\V1\Services;
 use App\Domains\Services\Data\ProviderFilters;
 use App\Domains\Services\Enums\ProviderSort;
 use App\Http\Validation\ProviderRules;
+use App\Http\Validation\SearchRules;
 use App\Http\Validation\SharedRules;
 use App\Support\Geo\Point;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,6 +32,7 @@ final class ListProvidersRequest extends FormRequest
             'verified' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             'lat' => ['nullable', 'required_with:lng', 'required_if:sort,nearest', ...SharedRules::latitude()],
             'lng' => ['nullable', 'required_with:lat', 'required_if:sort,nearest', ...SharedRules::longitude()],
+            ...SearchRules::rules(),
             'sort' => ['nullable', Rule::enum(ProviderSort::class)],
             'cursor' => ['nullable', 'string'],
         ];
@@ -48,7 +50,8 @@ final class ListProvidersRequest extends FormRequest
             districtId: $this->filled('district_id') ? $this->string('district_id')->toString() : null,
             verified: $this->filled('verified') ? $this->boolean('verified') : null,
             near: $this->filled('lat') ? new Point($this->float('lat'), $this->float('lng')) : null,
-            sort: $this->enum('sort', ProviderSort::class) ?? ProviderSort::Rating,
+            sort: $this->enum('sort', ProviderSort::class) ?? ($this->filled('q') ? ProviderSort::Relevance : ProviderSort::Rating),
+            search: SearchRules::search($this),
         );
     }
 
@@ -63,7 +66,8 @@ final class ListProvidersRequest extends FormRequest
             'verified' => ['description' => '`true` for craftsmen with the verified badge, `false` for the others.', 'example' => 'true'],
             'lat' => ['description' => 'With `lng`: only craftsmen whose own service radius reaches this point.', 'example' => 30.3705],
             'lng' => ['description' => 'With `lat`.', 'example' => 30.5085],
-            'sort' => ['description' => '`rating` (default), `nearest` (needs `lat` and `lng`), `jobs_done` or `newest`.', 'example' => 'rating'],
+            ...SearchRules::queryParameters('craftsmen'),
+            'sort' => ['description' => '`rating` (default), `nearest` (needs `lat` and `lng`), `jobs_done` or `newest`. `relevance` (needs `q`; the default when `q` is sent).', 'example' => 'rating'],
             'cursor' => ['description' => 'The `next_cursor` of the previous page.', 'example' => null],
         ];
     }

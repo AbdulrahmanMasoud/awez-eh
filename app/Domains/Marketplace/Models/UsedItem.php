@@ -18,6 +18,7 @@ use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentDeal;
 use App\Domains\Moderation\Enums\ContentStatus;
+use App\Domains\Moderation\Models\Concerns\FoundWhenPublished;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
 use App\Domains\Moderation\Support\ContentState;
@@ -26,7 +27,7 @@ use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
 use App\Support\Casts\SortsByMoney;
 use App\Support\Geo\HasLocation;
-use App\Support\Text\HasSearchText;
+use App\Support\Search\LimitsSearch;
 use Database\Factories\UsedItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -43,13 +44,14 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 #[Fillable(['category', 'title', 'description', 'price', 'negotiable', 'condition', 'city_id', 'district_id', 'location'])]
 #[UseFactory(UsedItemFactory::class)]
 #[UsePolicy(UsedItemPolicy::class)]
-final class UsedItem extends Model implements HasMediaCollections, ModeratedContent
+final class UsedItem extends Model implements HasMediaCollections, LimitsSearch, ModeratedContent
 {
+    use FoundWhenPublished;
+
     /** @use HasFactory<UsedItemFactory> */
     use HasFactory;
 
     use HasLocation;
-    use HasSearchText;
     use HasUuids;
     use InteractsWithMediaCollections;
     use Moderated;
@@ -156,6 +158,9 @@ final class UsedItem extends Model implements HasMediaCollections, ModeratedCont
         ];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function searchableAttributes(): array
     {
         return ['title', 'description'];

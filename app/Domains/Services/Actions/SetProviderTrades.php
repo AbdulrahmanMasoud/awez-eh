@@ -48,6 +48,8 @@ final readonly class SetProviderTrades
         DB::table('provider_trades')->where('provider_id', $provider->id)->update(['is_primary' => false]);
         $provider->trades()->sync($wanted);
         $provider->unsetRelation('trades');
+        // A craftsman is searched by the trades' names.
+        $provider->syncSearchText();
 
         return true;
     }

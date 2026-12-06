@@ -19,12 +19,14 @@ use App\Domains\Services\Models\Trade;
 use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
 use App\Support\Geo\HasLocation;
-use App\Support\Text\HasSearchText;
+use App\Support\Search\LimitsSearch;
+use App\Support\Search\SearchableText;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,16 +41,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Table(name: 'requests')]
 #[UseFactory(ServiceRequestFactory::class)]
 #[UsePolicy(ServiceRequestPolicy::class)]
-final class ServiceRequest extends Model implements HasMediaCollections
+final class ServiceRequest extends Model implements HasMediaCollections, LimitsSearch
 {
     /** @use HasFactory<ServiceRequestFactory> */
     use HasFactory;
 
     use HasLocation;
-    use HasSearchText;
     use HasUuids;
     use InteractsWithMediaCollections;
     use Reportable;
+    use SearchableText;
 
     /**
      * @return BelongsTo<User, $this>
@@ -107,6 +109,20 @@ final class ServiceRequest extends Model implements HasMediaCollections
         return $this->status === RequestStatus::Open && $this->expires_at->isFuture();
     }
 
+    /** Only requests residents can still answer are found. */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->isOpen();
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    public function limitSearch(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('status'), RequestStatus::Open)->where($query->qualifyColumn('expires_at'), '>', now());
+    }
+
     /** What the resident shows of the job: a broken tap, a wall to paint. */
     public function registerMediaCollections(): void
     {
@@ -134,6 +150,9 @@ final class ServiceRequest extends Model implements HasMediaCollections
         ];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function searchableAttributes(): array
     {
         return ['body'];

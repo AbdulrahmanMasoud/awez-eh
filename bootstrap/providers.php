@@ -8,6 +8,7 @@ use App\Providers\IdentityServiceProvider;
 use App\Providers\MarketplaceServiceProvider;
 use App\Providers\PlacesServiceProvider;
 use App\Providers\RealEstateServiceProvider;
+use App\Providers\SearchServiceProvider;
 use App\Providers\ServicesServiceProvider;
 
 return [
@@ -17,5 +18,6 @@ return [
     MarketplaceServiceProvider::class,
     PlacesServiceProvider::class,
     RealEstateServiceProvider::class,
+    SearchServiceProvider::class,
     ServicesServiceProvider::class,
 ];

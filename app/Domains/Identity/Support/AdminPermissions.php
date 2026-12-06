@@ -70,6 +70,9 @@ final class AdminPermissions
 
     public const string ACTIVITY_LOG = 'View:ActivityLog';
 
+    /** اللي الناس دورت عليه: what residents searched for and did not find (page SearchedTerms). */
+    public const string SEARCHED_TERMS = 'View:SearchedTerms';
+
     /** إعدادات الصور: limits on photos and uploads (MediaSettings). */
     public const string IMAGE_SETTINGS = 'View:ImageSettings';
 
@@ -102,6 +105,7 @@ final class AdminPermissions
             self::REAL_ESTATE_SETTINGS,
             self::PLACE_SETTINGS,
             self::MARKETPLACE_SETTINGS,
+            self::SEARCHED_TERMS,
         ];
     }
 
@@ -129,6 +133,8 @@ final class AdminPermissions
                 ...self::of('Provider', ['ViewAny', 'View']),
                 ...self::of('Place', ['ViewAny', 'View', 'Create', 'Update']),
                 ...self::of('UsedItem', ['ViewAny', 'View']),
+                // What people look for and do not find tells data entry what to add next.
+                self::SEARCHED_TERMS,
             ],
             AdminRole::Sales => [
                 ...self::of('User', ['ViewAny', 'View']),

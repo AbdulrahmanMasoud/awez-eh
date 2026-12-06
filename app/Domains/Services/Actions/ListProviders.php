@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Actions;
 
+use App\Domains\Search\Actions\SearchForList;
+use App\Domains\Search\Enums\SearchArea;
 use App\Domains\Services\Data\ProviderFilters;
 use App\Domains\Services\Enums\ProviderSort;
 use App\Domains\Services\Enums\ProviderVerification;
@@ -11,6 +13,7 @@ use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Support\ProviderRating;
 use App\Domains\Services\Support\ProviderRelations;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -19,22 +22,35 @@ use InvalidArgumentException;
 /**
  * The public list of craftsmen: published profiles only, filtered and ordered as asked, a cursor
  * page at a time. Every order has a partial index on published rows (DECISIONS 121); "near" and
- * the distances are PostGIS's (invariant 5).
+ * the distances are PostGIS's (invariant 5). With `q`, only what the search finds among the rows
+ * the filters allow (through Scout, invariant 6), in any of the orders; craftsmen who match a
+ * term equally well come in the list's own default order, the best rated first.
  */
 final readonly class ListProviders
 {
     public const int PAGE_SIZE = 20;
 
-    public function __construct(private ProviderRating $rating) {}
+    public function __construct(private ProviderRating $rating, private SearchForList $searchForList) {}
 
     /**
      * @return CursorPaginator<int, Provider>
      */
     public function handle(ProviderFilters $filters): CursorPaginator
     {
-        $query = $this->filtered($filters);
+        $query = $this->filtered(Provider::query()->published(), $filters);
+        $hits = null;
+
+        if ($filters->search instanceof ListSearch) {
+            $hits = $this->searchForList->handle(Provider::class, SearchArea::Providers, $filters->search, fn (Builder $found): Builder => $this
+                ->filtered($found, $filters)
+                ->orderByRaw(ProviderRating::SCORE_SQL.' desc', $this->rating->scoreBindings()));
+            $query->foundBy($hits);
+        }
 
         $query = match ($filters->sort) {
+            ProviderSort::Relevance => Provider::query()
+                ->fromSub($query->withRelevance($hits ?? throw new InvalidArgumentException('Relevance needs a search.')), 'providers')
+                ->orderBy('relevance_rank'),
             ProviderSort::Rating => $this->bestRated($query),
             ProviderSort::Nearest => Provider::query()
                 ->fromSub($query->withDistanceFrom($filters->near ?? throw new InvalidArgumentException('Nearest needs a location.')), 'providers')
@@ -48,12 +64,12 @@ final readonly class ListProviders
     }
 
     /**
+     * @param  Builder<Provider>  $query
      * @return Builder<Provider>
      */
-    private function filtered(ProviderFilters $filters): Builder
+    private function filtered(Builder $query, ProviderFilters $filters): Builder
     {
-        return Provider::query()
-            ->published()
+        return $query
             ->when($filters->tradeIds !== [], fn (Builder $query) => $query->whereIn(
                 'providers.id',
                 fn (QueryBuilder $trades) => $trades->select('provider_id')->from('provider_trades')->whereIn('trade_id', $filters->tradeIds),

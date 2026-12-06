@@ -9,10 +9,12 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
-use App\Support\Text\HasSearchText;
+use App\Support\Search\LimitsSearch;
+use App\Support\Search\SearchableText;
 use Database\Factories\NewsItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,14 +25,28 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable(['title', 'body', 'is_published', 'published_at'])]
 #[UseFactory(NewsItemFactory::class)]
-final class NewsItem extends Model implements HasMediaCollections
+final class NewsItem extends Model implements HasMediaCollections, LimitsSearch
 {
     /** @use HasFactory<NewsItemFactory> */
     use HasFactory;
 
-    use HasSearchText;
     use HasUuids;
     use InteractsWithMediaCollections;
+    use SearchableText;
+
+    /** Only what an admin published is found. */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->is_published;
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    public function limitSearch(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('is_published'), true);
+    }
 
     /**
      * @return BelongsTo<City, $this>
@@ -71,6 +87,9 @@ final class NewsItem extends Model implements HasMediaCollections
         ];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function searchableAttributes(): array
     {
         return ['title', 'body'];
