@@ -9,14 +9,14 @@ use App\Domains\Media\Actions\StoreUpload;
 use App\Domains\Media\Models\Media;
 use App\Domains\Media\Models\PendingUpload;
 use App\Domains\Moderation\Enums\ContentStatus;
+use App\Domains\Moderation\Exceptions\TooManyActiveListings;
+use App\Domains\Moderation\Exceptions\TooManyNewListings;
 use App\Domains\Moderation\Support\ContentLog;
 use App\Domains\RealEstate\Actions\CreateProperty;
 use App\Domains\RealEstate\Data\NewProperty;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Domains\RealEstate\Enums\RentPeriod;
-use App\Domains\RealEstate\Exceptions\TooManyActiveListings;
-use App\Domains\RealEstate\Exceptions\TooManyNewListings;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
 use App\Support\Geo\Point;
@@ -330,6 +330,22 @@ it('does not edit what is sold, rented or archived', function (ContentStatus $st
     $this->patchJson("/api/v1/properties/{$property->id}", ['price' => '1'])
         ->assertConflict()
         ->assertJsonPath('code', 'not_editable');
+})->with([ContentStatus::Sold, ContentStatus::Rented, ContentStatus::Archived]);
+
+it('does not add, remove or reorder a photo of what is sold, rented or archived', function (ContentStatus $status): void {
+    $property = ownListing(ContentStatus::Draft);
+    $this->patchJson("/api/v1/properties/{$property->id}", ['photos' => uploadsOf($this->owner, 2)])->assertOk();
+    $property->forceFill(['status' => $status])->save();
+    $held = $property->refresh()->getMedia('photos')->pluck('id')->all();
+    [$new] = uploadsOf($this->owner, 1);
+
+    foreach ([[$held[0], $held[1], $new], [$held[0]], [], [$held[1], $held[0]]] as $photos) {
+        $this->patchJson("/api/v1/properties/{$property->id}", ['photos' => $photos])
+            ->assertConflict()
+            ->assertJsonPath('code', 'not_editable');
+    }
+
+    expect($property->refresh()->getMedia('photos')->pluck('id')->all())->toBe($held);
 })->with([ContentStatus::Sold, ContentStatus::Rented, ContentStatus::Archived]);
 
 it('moves the owner\'s property through each endpoint', function (): void {

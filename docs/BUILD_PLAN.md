@@ -150,7 +150,26 @@ Tick a box only after its verification has been run and passed. A step without a
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=1` for `place_claims`, `migrate` again.
         - Real run on the worktree's stack: data entry adds a place, bulk approve, `open_now` at three moments (morning, past midnight, during a break), a resident claims an unowned place and gets it, edits its hours and adds an offer, and the place answers with "يقفل" and "يفتح".
         - `sail composer docs` generates without errors; the new endpoints are under "Places".
-- [ ] **2.5 Marketplace API.** Second-hand items by category, negotiable flag.
+- [x] **2.5 Marketplace API.** Second-hand items by category, negotiable flag. (task 011)
+    - Acceptance:
+        - **Shared first** (where 2.2 to 2.4 left a copy, it becomes one piece and the earlier kinds use it; their tests pass unchanged but for the lines the report names):
+            - the limits on an account's listings (not closed, and new in 24 hours) checked by one Action under a lock on the account;
+            - a view counted once a day per account or per hashed IP address, never the owner's own, by one Action;
+            - a list of reject reasons a kind can extend with its own, for المراجعة and a record's page;
+            - an admin's look at a content owner's full number, logged, by one Action;
+            - saving a group of settings with only the changed values logged, by one Action.
+        - **Owner:** `POST /api/v1/used-items` (needs a confirmed phone; category, title, description, price in pounds, negotiable, condition, district, an optional pin, up to 10 photos from uploads through `AttachUploads`; a draft, or sent to review with `submit`), `PATCH /api/v1/used-items/{id}`, `POST /api/v1/used-items/{id}/{submit,pause,resume,sold,archive}` through the shared machine (`sold` is the only sale ending; there is no `rented`), `GET /api/v1/me/used-items`. The price, `negotiable` and removing or reordering photos keep a published item public; anything else, or a new photo, sends it back to review. A sold or archived item is history: no edit of its fields or photos (adding, removing, reordering) and no move.
+        - **Limits** in `MarketplaceSettings`, on their own admin page: 20 items per account that are not sold or archived, 10 new in 24 hours.
+        - **Public API:** `GET /api/v1/used-items` (published only, cursor pages of 20; filters `category[]`, `condition`, `price_min`/`price_max` in pounds through `Money`, `negotiable`, `district_id`, `lat`/`lng`/`radius_m`; sorts `newest`, `price_asc`, `price_desc`, `nearest`), each sort and filter with an index, and one `EXPLAIN` per sort in the report. `GET /api/v1/used-items/{id}` (photos, a view counted by 2.2's rule, the seller's name, picture, member since and whether their phone is confirmed, the location rounded). `POST /api/v1/used-items/{id}/contact` (the shared reveal, in the shared `contact` budget). `GET /api/v1/marketplace/options` (categories and conditions with labels and Lucide icons, districts, the prohibited items; cached).
+        - **Ownership** proven through the API for every owner endpoint (invariant 1). No public answer carries the seller's number, account id or email.
+        - **Prohibited items:** a short list in `MarketplaceSettings` (weapons, medicines, animals, counterfeit goods), shown to residents in the options and used as a reject reason. No automatic detection.
+        - **Panel:** المستعمل under المحتوى (status tabs; filters by category, condition, district and negotiable; the page with photos, the seller with a masked number and "show number", the status history and the allowed moves); the kind in المراجعة, with the reject reasons extended for used items (prohibited item, not second-hand, a service not an item); إعدادات المستعمل for the limits and the prohibited list. Moderators approve; data entry views.
+        - **Demo:** used items with drawn photos through the real conversion path.
+    - Verify:
+        - `sail composer check` green.
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=2` for this step's migrations, `migrate` again.
+        - Real run on the worktree's stack: create, submit, approve, the filters and sorts, contact, mark sold (gone from the list, visible in `me`).
+        - In the report: how much of the step was configuration of shared pieces and how much new code (files and lines).
 - [ ] **2.6 Search.** Scout on the database driver across all areas, Arabic normalization, typo tolerance, "near me". Words under three letters are left out of `search_text` and of search terms, and a migration prices the trigram operator's function at its real cost (DECISIONS 39).
 - [ ] **2.7 Requests.** Create a request, matching advertisers see it, replies, views count.
 - [ ] **2.8 Chat.** Conversations and messages through the API (polling first), leads recorded for brokered listings.

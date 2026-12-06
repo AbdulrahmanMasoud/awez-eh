@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Places\Enums;
 
+use App\Domains\Moderation\Contracts\ListedReason;
 use App\Domains\Moderation\Enums\Concerns\ListsReasons;
 
 /**
  * The reasons moderators give most for refusing a claim, in the form beside free text. The
  * resident reads the reason in their own language.
  */
-enum ClaimRejectionReason: string
+enum ClaimRejectionReason: string implements ListedReason
 {
     use ListsReasons;
 

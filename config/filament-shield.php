@@ -7,6 +7,7 @@ use App\Filament\Resources\PlaceClaims\PlaceClaimResource;
 use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Properties\PropertyResource;
 use App\Filament\Resources\Providers\ProviderResource;
+use App\Filament\Resources\UsedItems\UsedItemResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\PendingReview;
@@ -201,6 +202,7 @@ return [
             ProviderResource::class => ['viewAny', 'view', 'approve', 'reject', 'verify'],
             PlaceResource::class => ['viewAny', 'view', 'create', 'update', 'approve', 'reject'],
             PlaceClaimResource::class => ['viewAny', 'view', 'decide'],
+            UsedItemResource::class => ['viewAny', 'view', 'approve', 'reject'],
         ],
         'exclude' => [
             //

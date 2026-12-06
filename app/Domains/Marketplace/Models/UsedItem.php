@@ -15,12 +15,16 @@ use App\Domains\Marketplace\Policies\UsedItemPolicy;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Moderation\Contracts\ModeratedContent;
+use App\Domains\Moderation\Enums\ContentDeal;
 use App\Domains\Moderation\Enums\ContentStatus;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
+use App\Domains\Moderation\Support\ContentState;
 use App\Domains\Promotions\Models\FeaturedPlacement;
 use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
+use App\Support\Casts\SortsByMoney;
 use App\Support\Geo\HasLocation;
 use App\Support\Text\HasSearchText;
 use Database\Factories\UsedItemFactory;
@@ -39,7 +43,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 #[Fillable(['category', 'title', 'description', 'price', 'negotiable', 'condition', 'city_id', 'district_id', 'location'])]
 #[UseFactory(UsedItemFactory::class)]
 #[UsePolicy(UsedItemPolicy::class)]
-final class UsedItem extends Model implements HasMediaCollections
+final class UsedItem extends Model implements HasMediaCollections, ModeratedContent
 {
     /** @use HasFactory<UsedItemFactory> */
     use HasFactory;
@@ -50,6 +54,17 @@ final class UsedItem extends Model implements HasMediaCollections
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;
+    use SortsByMoney;
+
+    public const string PHOTOS = 'photos';
+
+    /**
+     * What the content status machine needs: an item is sold, never rented.
+     */
+    public function contentState(): ContentState
+    {
+        return new ContentState($this->status, ContentDeal::Sale, $this->changed_since_review);
+    }
 
     /**
      * @return BelongsTo<User, $this>
@@ -114,12 +129,12 @@ final class UsedItem extends Model implements HasMediaCollections
 
     public function registerMediaCollections(): void
     {
-        $this->addImageCollection('photos');
+        $this->addImageCollection(self::PHOTOS);
     }
 
     protected function collectionLimits(MediaSettings $settings): array
     {
-        return ['photos' => $settings->used_item_photos];
+        return [self::PHOTOS => $settings->used_item_photos];
     }
 
     /**
@@ -135,6 +150,7 @@ final class UsedItem extends Model implements HasMediaCollections
             'location' => PointCast::class,
             'views_count' => 'integer',
             'status' => ContentStatus::class,
+            'changed_since_review' => 'boolean',
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
         ];

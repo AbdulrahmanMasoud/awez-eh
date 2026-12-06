@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Places\Settings\PlaceSettings;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
@@ -22,6 +23,7 @@ return [
         MediaSettings::class,
         RealEstateSettings::class,
         PlaceSettings::class,
+        MarketplaceSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

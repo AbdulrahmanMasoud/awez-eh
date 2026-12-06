@@ -78,7 +78,8 @@ it('lists entries newest first, filtered by admin, action and date', function ()
         ->assertCanNotSeeTableRecords([$suspended]);
 
     Livewire::test(ActivityLog::class)
-        ->filterTable('created_at', ['from' => now()->addDay()->toDateString()])
+        // Two days ahead: the filter reads its date in Cairo, where tomorrow starts two hours before UTC's.
+        ->filterTable('created_at', ['from' => now()->addDays(2)->toDateString()])
         ->assertCanNotSeeTableRecords([$revealed, $suspended]);
 });
 

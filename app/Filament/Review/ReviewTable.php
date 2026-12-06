@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Review;
 
 use App\Domains\Identity\Models\User;
-use App\Domains\Moderation\Enums\RejectionReason;
 use App\Domains\Moderation\Exceptions\ActionNotAllowed;
 use App\Domains\Moderation\Exceptions\ReasonRequired;
 use App\Filament\Support\ReasonForm;
@@ -140,13 +139,13 @@ final class ReviewTable
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
             ->modalDescription(__('admin.review.reject_help'))
-            ->schema(ReasonForm::fields(RejectionReason::options()))
+            ->schema(fn (): array => ReasonForm::fields($kind?->rejectionReasons()->options() ?? []))
             ->action(function (Model $record, array $data) use ($kind): void {
                 if (! $kind instanceof ReviewableKind) {
                     return;
                 }
 
-                $reason = RejectionReason::compose(...ReasonForm::read($data), locale: $kind->ownerLocale($record));
+                $reason = $kind->rejectionReasons()->compose(...ReasonForm::read($data), locale: $kind->ownerLocale($record));
 
                 try {
                     $kind->reject($record, self::admin(), $reason);

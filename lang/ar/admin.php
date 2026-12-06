@@ -183,6 +183,7 @@ return [
             'provider' => 'صنايعي',
             'place' => 'مكان',
             'place_claim' => 'طلب ملكية',
+            'used_item' => 'حاجة مستعملة',
             'media' => 'ملف',
             'user' => 'مستخدم',
             'city' => 'مدينة',
@@ -243,6 +244,7 @@ return [
         'media' => 'إعدادات الصور',
         'real_estate' => 'إعدادات العقارات',
         'places' => 'إعدادات الأماكن',
+        'marketplace' => 'إعدادات المستعمل',
     ],
 
     'content_statuses' => [
@@ -548,6 +550,48 @@ return [
         ],
         'fields' => [
             'active_offers_per_place' => 'أقصى عدد عروض شغالة للمكان',
+        ],
+        'save' => 'حفظ',
+        'saved' => 'اتحفظت الإعدادات',
+    ],
+
+    'used_items' => [
+        'label' => 'حاجة مستعملة',
+        'plural' => 'المستعمل',
+        'no_photos' => 'مفيش صور',
+        'no_pin' => 'من غير مكان على الخريطة',
+        'sections' => [
+            'photos' => 'الصور',
+            'details' => 'البيانات',
+            'location' => 'المكان على الخريطة',
+            'seller' => 'البايع',
+        ],
+        'fields' => [
+            'photos' => 'الصور',
+            'title' => 'العنوان',
+            'description' => 'الوصف',
+            'category' => 'القسم',
+            'condition' => 'الحالة',
+            'price' => 'السعر',
+            'negotiable' => 'قابل للتفاوض',
+            'district' => 'المنطقة',
+            'seller' => 'البايع',
+            'seller_phone' => 'موبايل البايع',
+            'views_count' => 'المشاهدات',
+        ],
+    ],
+
+    'marketplace_settings' => [
+        'label' => 'إعدادات المستعمل',
+        'sections' => [
+            'items' => 'إعلانات السكان',
+            'prohibited' => 'ممنوع بيعه',
+        ],
+        'prohibited_help' => 'السكان بيشوفوا القايمة دي قبل ما يضيفوا إعلان، وبتظهر في سبب الرفض «حاجة ممنوع بيعها».',
+        'add_prohibited' => 'إضافة حاجة ممنوعة',
+        'fields' => [
+            'active_items_per_account' => 'أقصى عدد إعلانات شغالة للحساب',
+            'new_items_per_day' => 'أقصى عدد إعلانات جديدة في اليوم',
         ],
         'save' => 'حفظ',
         'saved' => 'اتحفظت الإعدادات',

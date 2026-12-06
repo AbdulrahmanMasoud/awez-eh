@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\RealEstate\Exceptions;
+namespace App\Domains\Moderation\Exceptions;
 
 use App\Exceptions\DomainException;
 

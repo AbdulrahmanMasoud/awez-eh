@@ -29,6 +29,7 @@ use App\Domains\RealEstate\Enums\RentPeriod;
 use App\Domains\RealEstate\Policies\PropertyPolicy;
 use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
+use App\Support\Casts\SortsByMoney;
 use App\Support\Geo\HasLocation;
 use App\Support\Text\HasSearchText;
 use Database\Factories\PropertyFactory;
@@ -60,6 +61,7 @@ final class Property extends Model implements HasMediaCollections, ModeratedCont
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;
+    use SortsByMoney;
 
     public const string PHOTOS = 'photos';
 

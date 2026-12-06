@@ -131,6 +131,21 @@ it('pages the nearest sort by cursor too', function (): void {
     expect([...$first->json('data.*.id'), ...$second->json('data.*.id')])->toBe($properties->pluck('id')->all());
 });
 
+it('pages the price sorts by cursor too', function (string $sort): void {
+    foreach (range(1, 23) as $index) {
+        listed(['price' => Money::of(100_000 * ($index % 4 + 1), 'EGP')]);
+    }
+
+    $first = $this->getJson("/api/v1/properties?sort={$sort}")->assertOk()->assertJsonCount(20, 'data');
+    $second = $this->getJson("/api/v1/properties?sort={$sort}&cursor=".$first->json('meta.next_cursor'))->assertOk()->assertJsonCount(3, 'data');
+    $prices = array_map(floatval(...), [...$first->json('data.*.price.amount'), ...$second->json('data.*.price.amount')]);
+    $ordered = $prices;
+    $sort === 'price_asc' ? sort($ordered) : rsort($ordered);
+
+    expect(array_unique([...$first->json('data.*.id'), ...$second->json('data.*.id')]))->toHaveCount(23)
+        ->and($prices)->toBe($ordered);
+})->with(['price_asc', 'price_desc']);
+
 it('keeps only what is within the radius, 5 km by default', function (): void {
     $inside = listed(['location' => new Point(30.3811 + 4_000 / 110_858.6, 30.5266)]);
     $outside = listed(['location' => new Point(30.3811 + 6_000 / 110_858.6, 30.5266)]);

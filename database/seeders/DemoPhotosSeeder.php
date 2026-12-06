@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domains\Marketplace\Enums\UsedItemCategory;
+use App\Domains\Marketplace\Models\UsedItem;
 use App\Domains\Media\Actions\AddImage;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceClaim;
@@ -19,10 +21,11 @@ use LogicException;
 use Spatie\MediaLibrary\HasMedia;
 
 /**
- * Drawn photos for the demo properties, craftsmen and places, so the app and the panel show
+ * Drawn photos for the demo properties, craftsmen, places and used items, so the app and the panel show
  * pictures: a sky, a building and its windows for a property; a portrait and tiled walls for a
  * craftsman; a logo and a shop front with its awning for a place; a sheet of paper as the proof
- * of a waiting claim. Colours differ by record. Each goes through AddImage, the path a resident's photo takes:
+ * of a waiting claim; a thing on a table against a wall for a used item, coloured by its
+ * category. Colours differ by record. Each goes through AddImage, the path a resident's photo takes:
  * cleaned, then its two sizes made on the `media` queue.
  *
  * Local and testing only. Records that already have photos are left alone, so running it again
@@ -35,6 +38,8 @@ final class DemoPhotosSeeder extends Seeder
     public const int WORK_PHOTOS_PER_PROVIDER = 2;
 
     public const int PHOTOS_PER_PLACE = 2;
+
+    public const int PHOTOS_PER_USED_ITEM = 2;
 
     private const int AWNING_STRIPES = 12;
 
@@ -86,6 +91,13 @@ final class DemoPhotosSeeder extends Seeder
             $this->add($addImage, $claim, PlaceClaim::PROOF, $this->drawRegister($claim));
         });
 
+        // A used item: the thing itself on a table, from two sides.
+        UsedItem::query()->whereDoesntHave('media')->orderBy('id')->each(function (UsedItem $item) use ($addImage): void {
+            foreach (range(1, self::PHOTOS_PER_USED_ITEM) as $shot) {
+                $this->add($addImage, $item, UsedItem::PHOTOS, $this->drawItem($item, $shot));
+            }
+        });
+
         // A craftsman's picture and photos of their work: a face on a coloured disc, and tiled walls.
         Provider::query()->whereDoesntHave('media')->orderBy('id')->each(function (Provider $provider) use ($addImage): void {
             $this->add($addImage, $provider, Provider::AVATAR, $this->drawPortrait($provider));
@@ -103,6 +115,31 @@ final class DemoPhotosSeeder extends Seeder
         } finally {
             File::delete($path);
         }
+    }
+
+    private function drawItem(UsedItem $item, int $shot): string
+    {
+        $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT) ?: throw new LogicException('GD could not make an image.');
+        $seed = crc32($item->id.$shot);
+        [$wallRed, $wallGreen, $wallBlue] = self::FACADES[$seed % count(self::FACADES)];
+        // One colour per category, so a list of items reads at a glance.
+        [$red, $green, $blue] = self::AWNINGS[(int) array_search($item->category, UsedItemCategory::cases(), true) % count(self::AWNINGS)];
+        $table = (int) (self::HEIGHT * 0.72);
+        $left = 420 + $seed % 160;
+        $right = self::WIDTH - 420 - ($seed >> 4) % 160;
+        $top = 330 + ($seed >> 8) % 120;
+
+        // A wall, a wooden table, and the thing on it: a box with a lighter front panel and two feet.
+        imagefilledrectangle($image, 0, 0, self::WIDTH, $table, $this->colour($image, $wallRed + 20, $wallGreen + 20, $wallBlue + 20));
+        imagefilledrectangle($image, 0, $table, self::WIDTH, self::HEIGHT, $this->colour($image, 150, 110, 70));
+        imagefilledrectangle($image, 0, $table, self::WIDTH, $table + 18, $this->colour($image, 120, 85, 50));
+        imagefilledrectangle($image, $left, $top, $right, $table - 30, $this->colour($image, $red, $green, $blue));
+        imagefilledrectangle($image, $left + 50, $top + 50, $right - 50, $table - 140, $this->colour($image, $red + 60, $green + 60, $blue + 60));
+        imagefilledellipse($image, $right - 110, $table - 85, 60, 60, $this->colour($image, 240, 240, 235));
+        imagefilledrectangle($image, $left + 30, $table - 30, $left + 90, $table, $this->colour($image, 60, 60, 60));
+        imagefilledrectangle($image, $right - 90, $table - 30, $right - 30, $table, $this->colour($image, 60, 60, 60));
+
+        return $this->save($image, 'demo-item');
     }
 
     private function drawLogo(Place $place): string

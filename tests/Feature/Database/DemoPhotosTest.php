@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\Marketplace\Enums\UsedItemCategory;
+use App\Domains\Marketplace\Models\UsedItem;
 use App\Domains\Media\Actions\AddImage;
 use App\Domains\Media\Models\Media;
 use App\Domains\Places\Models\Place;
@@ -54,4 +56,18 @@ it('gives each demo place a logo, a cover and photos, and each waiting claim its
         ->and($proof)->toHaveCount(1)
         ->and($proof->first()?->isPrivate())->toBeTrue()
         ->and($proof->first()?->generated_conversions)->toBe([]);
+});
+
+it('gives each demo used item two drawn photos through the real path, once, whatever its category', function (): void {
+    $items = collect(UsedItemCategory::cases())->map(fn (UsedItemCategory $category): UsedItem => UsedItem::factory()->published()->create(['category' => $category]));
+
+    $this->seed(DemoPhotosSeeder::class);
+    $this->seed(DemoPhotosSeeder::class);
+
+    foreach ($items as $item) {
+        $photos = $item->refresh()->getMedia(UsedItem::PHOTOS);
+
+        expect($photos)->toHaveCount(DemoPhotosSeeder::PHOTOS_PER_USED_ITEM)
+            ->and($photos->every(fn (Media $media): bool => $media->isProcessed() && $media->width === 1600))->toBeTrue();
+    }
 });
