@@ -31,8 +31,8 @@ final readonly class ListProperties
 
         $query = match ($filters->sort) {
             PropertySort::Newest => $query->orderByDesc('id'),
-            PropertySort::PriceAsc => $query->orderBy('price')->orderBy('id'),
-            PropertySort::PriceDesc => $query->orderByDesc('price')->orderByDesc('id'),
+            PropertySort::PriceAsc => $this->byPrice($query)->orderBy('price_minor')->orderBy('id'),
+            PropertySort::PriceDesc => $this->byPrice($query)->orderByDesc('price_minor')->orderByDesc('id'),
             PropertySort::Nearest => $this->nearest($query, $filters->near ?? throw new InvalidArgumentException('Nearest needs a location.')),
         };
 
@@ -70,5 +70,17 @@ final readonly class ListProperties
     private function nearest(Builder $query, Point $from): Builder
     {
         return Property::query()->fromSub($query->withDistanceFrom($from), 'properties')->orderBy('distance_m')->orderBy('id');
+    }
+
+    /**
+     * The same rows with the price as a plain number of piasters (`price_minor`), which the cursor
+     * can compare: the `price` attribute itself reads as Money (SortsByMoney).
+     *
+     * @param  Builder<Property>  $query
+     * @return Builder<Property>
+     */
+    private function byPrice(Builder $query): Builder
+    {
+        return Property::query()->fromSub($query->withMinorUnits('price'), 'properties');
     }
 }
