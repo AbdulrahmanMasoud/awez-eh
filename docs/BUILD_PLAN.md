@@ -171,6 +171,21 @@ Tick a box only after its verification has been run and passed. A step without a
         - Real run on the worktree's stack: create, submit, approve, the filters and sorts, contact, mark sold (gone from the list, visible in `me`).
         - In the report: how much of the step was configuration of shared pieces and how much new code (files and lines).
 - [ ] **2.6 Search.** Scout on the database driver across all areas, Arabic normalization, typo tolerance, "near me". Words under three letters are left out of `search_text` and of search terms, and a migration prices the trigram operator's function at its real cost (DECISIONS 39).
+    - Acceptance:
+        - **The engine:** Laravel Scout with an engine of our own, `pgtrgm` (`App\Support\Search\TrigramEngine`), over the `search_text` columns: each word of the term is compared with the text's words (`strict_word_similarity`, the `%>>` operator, served by the GIN trigram index) at `config('awez.search.similarity_threshold')`; results are ranked by similarity, then by the model's own default order. Scout's `where`, `whereIn` and query callback carry the lists' filters. `SCOUT_DRIVER` chooses the engine, and a test runs each list's search through Scout's `collection` engine to prove no code depends on ours.
+        - **Short words** (DECISIONS 39): words under three letters are left out of `search_text` when it is built and out of the term; a term with nothing left answers an empty result with a hint (`meta.search.hint`), never everything. `awez:refill-search-text` recomputes `search_text` for existing rows (idempotent, `chunkById`), and a migration runs it.
+        - **The operator's cost** (DECISIONS 39): a migration sets `COST 100` on pg_trgm's strict word similarity operator functions so the planner uses the GIN index; `down()` restores the cost of 1.
+        - **Searchable models:** `Property`, `Provider` (with its trades' names), `Place` (with its category's name and its items' names), `UsedItem`, `ServiceRequest` (open ones), `GuideEntry`, `NewsItem`. The search text follows the trades and the items when they change.
+        - **Lists:** `q` on `GET /api/v1/properties`, `providers`, `places`, `used-items`, combined with every filter and sort; `relevance` is a sort, the default when `q` is sent; cursor pagination as before.
+        - **`GET /api/v1/search?q=`:** the top 5 of each of the four kinds with each group's total, and the matching trades, place categories and districts first.
+        - **`GET /api/v1/search/suggest?q=`** (two letters and up): names of trades, place categories and districts and the most searched terms, from the cache, under 50 ms.
+        - **Only published content is ever found**, and no search answer carries an owner's number, account id or email (tests for every search endpoint; brokered properties included).
+        - **What people could not find:** table `search_terms` (normalized term, area, `results_count`, `searched_on`, `count`), upserted per day, with no user id and no IP address; a daily job keeps 180 days. An admin page اللي الناس دورت عليه for super admins and data entry: terms with no results first, then the top terms, by week.
+    - Verify:
+        - `sail composer check` green.
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback` for this step's migrations, `migrate` again.
+        - Real run on the worktree's stack: each list with `q` and a filter, `/search`, `/search/suggest`, the admin page per role.
+        - In the report: `EXPLAIN (ANALYZE)` per searched table on a scaled copy of the data (20,000 properties, 5,000 places), with a filter and with `near`, before and after the cost migration; the median time of `/search` and `/search/suggest` over 20 calls; a table of 20 real Arabic queries with what came first.
 - [ ] **2.7 Requests.** Create a request, matching advertisers see it, replies, views count.
 - [ ] **2.8 Chat.** Conversations and messages through the API (polling first), leads recorded for brokered listings.
 - [ ] **2.9 Favorites, reports and blocking.**
