@@ -150,7 +150,7 @@ Tick a box only after its verification has been run and passed. A step without a
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=1` for `place_claims`, `migrate` again.
         - Real run on the worktree's stack: data entry adds a place, bulk approve, `open_now` at three moments (morning, past midnight, during a break), a resident claims an unowned place and gets it, edits its hours and adds an offer, and the place answers with "يقفل" and "يفتح".
         - `sail composer docs` generates without errors; the new endpoints are under "Places".
-- [ ] **2.5 Marketplace API.** Second-hand items by category, negotiable flag. (task 011)
+- [x] **2.5 Marketplace API.** Second-hand items by category, negotiable flag. (task 011)
     - Acceptance:
         - **Shared first** (where 2.2 to 2.4 left a copy, it becomes one piece and the earlier kinds use it; their tests pass unchanged but for the lines the report names):
             - the limits on an account's listings (not closed, and new in 24 hours) checked by one Action under a lock on the account;
