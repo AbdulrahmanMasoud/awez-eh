@@ -216,6 +216,15 @@ The author reviewed the diff against the brief and CLAUDE.md's invariants (owner
     - "Configuration": "saved through an Action that logs the changed values" now reads "saved through the domain's own Action, which calls `SaveSettings` to write and log only the changed values".
 - Not checked: the panel in a real browser.
 
+**A second review, by a reviewer who did not write the PR, before merging:**
+
+- Read: the routes, `UsedItemPolicy`, the public resource, and the shared pieces that replaced merged code (`RevealContentOwnerPhone` and its button, `CountContentView`, `SortsByMoney`, `EnforceListingLimits`).
+- **Ownership and private data:** every seller's route asks `UsedItemPolicy::update`; the public item carries the seller's public profile only, and its pin rounded. Nothing found.
+- **The shared "show number" button** still asks each record's own policy (`revealOwnerPhone`) and logs without the number; a property keeps its own Action for brokered owners. Nothing found.
+- **View counting** keeps the same cache key for properties as before (`property-view:…`), so no view is counted twice across the deploy.
+- **Invariants in `CLAUDE.md`:** untouched.
+- No defect found. Not checked: the panel in a real browser.
+
 ## Not done and follow-ups
 
 - **`nearest` at scale** (OPEN_QUESTIONS 18): a distance is computed for every published item inside the radius: 18 ms for 454 within 5 km, 398 ms for 6,746 within 20 km. Fine for one city, as for the other kinds.
