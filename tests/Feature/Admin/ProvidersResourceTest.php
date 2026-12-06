@@ -345,7 +345,7 @@ it('registers صنايعية in المراجعة, beside العقارات, for t
     $moderator = actingAsAdmin(AdminRole::Moderator);
     $dataEntry = User::factory()->admin(AdminRole::DataEntry)->create();
 
-    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties', 'providers', 'places'])
+    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties', 'providers', 'places', 'used_items'])
         ->and(resolve(ReviewKinds::class)->for($moderator)['providers']->label())->toBe('الصنايعية')
         ->and(resolve(ReviewKinds::class)->for($dataEntry))->toBe([]);
 });

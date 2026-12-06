@@ -18,3 +18,5 @@ Questions waiting on the owner, and known issues not fixed yet.
 14. Should an account be limited in how many places it may own? There is no limit now (DECISIONS 129); properties have one (10 open listings).
 15. The sidebar says الأماكن (task 010's brief); the approved design says المطاعم والمحلات. One word in `lang/ar/admin.php`.
 16. Should admins be able to edit a place that has an owner (a typo in a name, a wrong pin)? Now they cannot, as with residents' listings (DECISIONS 132): a moderator rejects or takes down with a reason.
+17. Should a used item need a pin on the map? Now it is optional (DECISIONS 136): an item without one is listed by district and never as "near".
+18. Known limit: for used items, `nearest` computes a distance for every published item within the radius before sorting, as for the other kinds (the timings are in report 011). Fine for one city.

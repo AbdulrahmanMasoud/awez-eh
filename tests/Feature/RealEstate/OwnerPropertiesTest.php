@@ -332,6 +332,22 @@ it('does not edit what is sold, rented or archived', function (ContentStatus $st
         ->assertJsonPath('code', 'not_editable');
 })->with([ContentStatus::Sold, ContentStatus::Rented, ContentStatus::Archived]);
 
+it('does not add, remove or reorder a photo of what is sold, rented or archived', function (ContentStatus $status): void {
+    $property = ownListing(ContentStatus::Draft);
+    $this->patchJson("/api/v1/properties/{$property->id}", ['photos' => uploadsOf($this->owner, 2)])->assertOk();
+    $property->forceFill(['status' => $status])->save();
+    $held = $property->refresh()->getMedia('photos')->pluck('id')->all();
+    [$new] = uploadsOf($this->owner, 1);
+
+    foreach ([[$held[0], $held[1], $new], [$held[0]], [], [$held[1], $held[0]]] as $photos) {
+        $this->patchJson("/api/v1/properties/{$property->id}", ['photos' => $photos])
+            ->assertConflict()
+            ->assertJsonPath('code', 'not_editable');
+    }
+
+    expect($property->refresh()->getMedia('photos')->pluck('id')->all())->toBe($held);
+})->with([ContentStatus::Sold, ContentStatus::Rented, ContentStatus::Archived]);
+
 it('moves the owner\'s property through each endpoint', function (): void {
     $draft = ownListing(ContentStatus::Draft);
     $this->postJson("/api/v1/properties/{$draft->id}/submit")->assertOk()->assertJsonPath('data.status', 'pending_review');

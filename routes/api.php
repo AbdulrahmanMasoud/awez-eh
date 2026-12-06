@@ -13,6 +13,18 @@ use App\Http\Controllers\Api\V1\Identity\SignOutController;
 use App\Http\Controllers\Api\V1\Identity\StartPhoneVerificationController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAccountController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAvatarController;
+use App\Http\Controllers\Api\V1\Marketplace\ArchiveUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\ContactUsedItemSellerController;
+use App\Http\Controllers\Api\V1\Marketplace\ListOwnUsedItemsController;
+use App\Http\Controllers\Api\V1\Marketplace\ListUsedItemsController;
+use App\Http\Controllers\Api\V1\Marketplace\MarkSoldUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\PauseUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\ResumeUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\ShowMarketplaceOptionsController;
+use App\Http\Controllers\Api\V1\Marketplace\ShowUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\StoreUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\SubmitUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\UpdateUsedItemController;
 use App\Http\Controllers\Api\V1\Media\DeleteUploadController;
 use App\Http\Controllers\Api\V1\Media\ShowUploadController;
 use App\Http\Controllers\Api\V1\Media\StoreUploadController;
@@ -88,9 +100,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('places/{place}/items', ListPlaceItemsController::class)->name('places.items.index');
     Route::get('places/{place}/offers', ListPlaceOffersController::class)->name('places.offers.index');
 
+    // Public: published used items, and a signed-in seller's own through the same route.
+    Route::get('used-items', ListUsedItemsController::class)->name('used-items.index');
+    Route::get('used-items/{usedItem}', ShowUsedItemController::class)->name('used-items.show');
+    Route::get('marketplace/options', ShowMarketplaceOptionsController::class)->name('marketplace.options');
+
     // Every route here answers for the token's own account. The ids they take are checked by
     // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy),
-    // craftsmen (ProviderPolicy) and places (PlacePolicy; an item or an offer is found inside its place).
+    // craftsmen (ProviderPolicy), places (PlacePolicy; an item or an offer is found inside its place)
+    // and used items (UsedItemPolicy).
     Route::middleware(['auth:sanctum', EnsureAccountIsActive::class])->group(function (): void {
         Route::post('auth/sign-out', SignOutController::class)->name('auth.sign-out');
 
@@ -147,5 +165,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('places/{place}/offers', StorePlaceOfferController::class)->name('places.offers.store');
         Route::patch('places/{place}/offers/{placeOffer}', UpdatePlaceOfferController::class)->name('places.offers.update');
         Route::delete('places/{place}/offers/{placeOffer}', DeletePlaceOfferController::class)->name('places.offers.destroy');
+
+        Route::get('me/used-items', ListOwnUsedItemsController::class)->name('me.used-items');
+        Route::post('used-items', StoreUsedItemController::class)->name('used-items.store');
+        Route::patch('used-items/{usedItem}', UpdateUsedItemController::class)->name('used-items.update');
+        Route::post('used-items/{usedItem}/submit', SubmitUsedItemController::class)->name('used-items.submit');
+        Route::post('used-items/{usedItem}/pause', PauseUsedItemController::class)->name('used-items.pause');
+        Route::post('used-items/{usedItem}/resume', ResumeUsedItemController::class)->name('used-items.resume');
+        Route::post('used-items/{usedItem}/sold', MarkSoldUsedItemController::class)->name('used-items.sold');
+        Route::post('used-items/{usedItem}/archive', ArchiveUsedItemController::class)->name('used-items.archive');
+        Route::post('used-items/{usedItem}/contact', ContactUsedItemSellerController::class)->middleware('throttle:contact')->name('used-items.contact');
     });
 });

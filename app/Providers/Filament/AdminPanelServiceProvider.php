@@ -14,6 +14,7 @@ use App\Filament\Review\PlaceReviewKind;
 use App\Filament\Review\PropertyReviewKind;
 use App\Filament\Review\ProviderReviewKind;
 use App\Filament\Review\ReviewKinds;
+use App\Filament\Review\UsedItemReviewKind;
 use App\Http\Middleware\Admin\AuthenticateAdmin;
 use App\Http\Middleware\Admin\SetAdminLocale;
 use App\Support\AdminArea;
@@ -56,11 +57,12 @@ final class AdminPanelServiceProvider extends PanelProvider
     {
         parent::register();
 
-        // What المراجعة reviews, in its tabs' order. Step 2.5 adds its kind here.
+        // What المراجعة reviews, in its tabs' order.
         $this->app->singleton(ReviewKinds::class, fn (): ReviewKinds => new ReviewKinds([
             new PropertyReviewKind,
             new ProviderReviewKind,
             new PlaceReviewKind,
+            new UsedItemReviewKind,
         ]));
 
         // Admin permissions count only inside this panel (DECISIONS 86).

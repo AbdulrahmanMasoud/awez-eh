@@ -391,7 +391,7 @@ it('registers أماكن in المراجعة, where an unowned place is flagged'
     $unowned = Place::factory()->unclaimed()->create(['name' => 'مخبز بلا مالك']);
     $owned = Place::factory()->create(['name' => 'محل له صاحب']);
 
-    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties', 'providers', 'places']);
+    expect(array_keys(resolve(ReviewKinds::class)->for($moderator)))->toBe(['properties', 'providers', 'places', 'used_items']);
 
     Livewire::withQueryParams(['kind' => 'places'])
         ->test(ReviewQueue::class)

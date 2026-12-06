@@ -47,6 +47,12 @@ final class AdminPermissions
     /** Claims of places (طلبات الملكية): the list, a claim's page, and deciding it, which covers opening its proof. */
     private const array PLACE_CLAIM_ABILITIES = ['ViewAny', 'View', 'Decide'];
 
+    /**
+     * Used items in the panel: the list and an item's page, approving and rejecting (moderators;
+     * rejecting covers taking down). Admins never write a resident's item.
+     */
+    private const array USED_ITEM_ABILITIES = ['ViewAny', 'View', 'Approve', 'Reject'];
+
     /** Agreements, through the property's page: listed, opened, recorded; never edited or deleted. */
     private const array AGREEMENT_ABILITIES = ['ViewAny', 'View', 'Create'];
 
@@ -58,6 +64,9 @@ final class AdminPermissions
 
     /** إعدادات الأماكن: the limit on a place's active offers (PlaceSettings, page PlaceSettings). */
     public const string PLACE_SETTINGS = 'View:PlaceSettings';
+
+    /** إعدادات المستعمل: the limits on residents' items and what may not be sold (MarketplaceSettings, page MarketplaceSettings). */
+    public const string MARKETPLACE_SETTINGS = 'View:MarketplaceSettings';
 
     public const string ACTIVITY_LOG = 'View:ActivityLog';
 
@@ -85,12 +94,14 @@ final class AdminPermissions
             ...self::of('Provider', self::PROVIDER_ABILITIES),
             ...self::of('Place', self::PLACE_ABILITIES),
             ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
+            ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
             self::REVIEW_QUEUE,
             self::REAL_ESTATE_SETTINGS,
             self::PLACE_SETTINGS,
+            self::MARKETPLACE_SETTINGS,
         ];
     }
 
@@ -110,12 +121,14 @@ final class AdminPermissions
                 ...self::of('Provider', self::PROVIDER_ABILITIES),
                 ...self::of('Place', ['ViewAny', 'View', 'Approve', 'Reject']),
                 ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
+                ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
                 self::REVIEW_QUEUE,
             ],
             AdminRole::DataEntry => [
                 ...self::referenceData(),
                 ...self::of('Provider', ['ViewAny', 'View']),
                 ...self::of('Place', ['ViewAny', 'View', 'Create', 'Update']),
+                ...self::of('UsedItem', ['ViewAny', 'View']),
             ],
             AdminRole::Sales => [
                 ...self::of('User', ['ViewAny', 'View']),

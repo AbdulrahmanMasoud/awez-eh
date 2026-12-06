@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelServiceProvider;
 use App\Providers\IdentityServiceProvider;
+use App\Providers\MarketplaceServiceProvider;
 use App\Providers\PlacesServiceProvider;
 use App\Providers\RealEstateServiceProvider;
 use App\Providers\ServicesServiceProvider;
@@ -13,6 +14,7 @@ return [
     AppServiceProvider::class,
     AdminPanelServiceProvider::class,
     IdentityServiceProvider::class,
+    MarketplaceServiceProvider::class,
     PlacesServiceProvider::class,
     RealEstateServiceProvider::class,
     ServicesServiceProvider::class,

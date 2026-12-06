@@ -9,21 +9,14 @@ use App\Domains\RealEstate\Enums\Finishing;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Enums\PropertyType;
+use App\Http\Validation\NearRules;
 use App\Http\Validation\PropertyRules;
 use App\Http\Validation\SharedRules;
-use App\Support\Geo\Point;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 final class ListPropertiesRequest extends FormRequest
 {
-    /** Without one, "near" means within 5 km. */
-    public const int DEFAULT_RADIUS_METERS = 5_000;
-
-    public const int MAX_RADIUS_METERS = 20_000;
-
-    private const int MIN_RADIUS_METERS = 100;
-
     public function authorize(): bool
     {
         return true;
@@ -49,9 +42,7 @@ final class ListPropertiesRequest extends FormRequest
             'furnished' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             'finishing' => ['nullable', Rule::enum(Finishing::class)],
             'brokered' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
-            'lat' => ['nullable', 'required_with:lng', 'required_if:sort,nearest', 'numeric', 'between:-90,90'],
-            'lng' => ['nullable', 'required_with:lat', 'required_if:sort,nearest', 'numeric', 'between:-180,180'],
-            'radius_m' => ['nullable', 'integer', 'min:'.self::MIN_RADIUS_METERS, 'max:'.self::MAX_RADIUS_METERS],
+            ...NearRules::rules(),
             'sort' => ['nullable', Rule::enum(PropertySort::class)],
             'cursor' => ['nullable', 'string'],
         ];
@@ -64,8 +55,6 @@ final class ListPropertiesRequest extends FormRequest
 
     public function toData(): PropertyFilters
     {
-        $near = $this->filled('lat') ? new Point($this->float('lat'), $this->float('lng')) : null;
-
         return new PropertyFilters(
             purpose: $this->enum('purpose', PropertyPurpose::class),
             types: array_map(PropertyType::from(...), PropertyRules::strings($this->array('type'))),
@@ -78,8 +67,8 @@ final class ListPropertiesRequest extends FormRequest
             furnished: $this->filled('furnished') ? $this->boolean('furnished') : null,
             finishing: $this->enum('finishing', Finishing::class),
             brokered: $this->filled('brokered') ? $this->boolean('brokered') : null,
-            near: $near,
-            radiusMeters: $near instanceof Point ? ($this->filled('radius_m') ? $this->integer('radius_m') : self::DEFAULT_RADIUS_METERS) : null,
+            near: NearRules::point($this),
+            radiusMeters: NearRules::radius($this),
             sort: $this->enum('sort', PropertySort::class) ?? PropertySort::Newest,
         );
     }
@@ -101,9 +90,7 @@ final class ListPropertiesRequest extends FormRequest
             'furnished' => ['description' => '`true` or `false`.', 'example' => 'false'],
             'finishing' => ['description' => 'GET /real-estate/options.', 'example' => 'finished'],
             'brokered' => ['description' => '`true` for the platform\'s own listings.', 'example' => null],
-            'lat' => ['description' => 'With `lng`: only properties within `radius_m` of this point.', 'example' => 30.3705],
-            'lng' => ['description' => 'With `lat`.', 'example' => 30.5085],
-            'radius_m' => ['description' => 'Metres, 100 to 20,000; 5,000 by default.', 'example' => 3000],
+            ...NearRules::queryParameters('properties'),
             'sort' => ['description' => '`newest` (default), `price_asc`, `price_desc`, or `nearest` (needs `lat` and `lng`).', 'example' => 'newest'],
             'cursor' => ['description' => 'The `next_cursor` of the previous page.', 'example' => null],
         ];

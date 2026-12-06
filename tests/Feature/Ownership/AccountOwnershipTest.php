@@ -38,9 +38,10 @@ it('takes no user id on any account route', function (): void {
     // PropertyPolicy guards (tests/Feature/RealEstate/PropertyOwnershipTest.php), and a craftsman's
     // profile's, which ProviderPolicy guards (tests/Feature/Services/ProviderOwnershipTest.php), and a
     // place's with its items and offers, which PlacePolicy guards and which are found only inside
-    // their place (tests/Feature/Places/PlaceOwnershipTest.php).
+    // their place (tests/Feature/Places/PlaceOwnershipTest.php), and a used item's, which
+    // UsedItemPolicy guards (tests/Feature/Marketplace/UsedItemOwnershipTest.php).
     expect($routes)->not->toBeEmpty()
-        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['place', 'placeItem', 'placeOffer', 'property', 'provider', 'upload']);
+        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['place', 'placeItem', 'placeOffer', 'property', 'provider', 'upload', 'usedItem']);
 });
 
 it('answers me for the token\'s user whatever else the request names', function (): void {

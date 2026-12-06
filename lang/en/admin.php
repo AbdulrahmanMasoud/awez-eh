@@ -183,6 +183,7 @@ return [
             'provider' => 'craftsman',
             'place' => 'Place',
             'place_claim' => 'Ownership claim',
+            'used_item' => 'used item',
             'media' => 'File',
             'user' => 'User',
             'city' => 'City',
@@ -243,6 +244,7 @@ return [
         'media' => 'Image settings',
         'real_estate' => 'Real estate settings',
         'places' => 'Place settings',
+        'marketplace' => 'Used items settings',
     ],
 
     'content_statuses' => [
@@ -548,6 +550,48 @@ return [
         ],
         'fields' => [
             'active_offers_per_place' => 'Most active offers per place',
+        ],
+        'save' => 'Save',
+        'saved' => 'Settings saved',
+    ],
+
+    'used_items' => [
+        'label' => 'used item',
+        'plural' => 'Used items',
+        'no_photos' => 'No photos',
+        'no_pin' => 'No pin on the map',
+        'sections' => [
+            'photos' => 'Photos',
+            'details' => 'Details',
+            'location' => 'Location on the map',
+            'seller' => 'Seller',
+        ],
+        'fields' => [
+            'photos' => 'Photos',
+            'title' => 'Title',
+            'description' => 'Description',
+            'category' => 'Category',
+            'condition' => 'Condition',
+            'price' => 'Price',
+            'negotiable' => 'Negotiable',
+            'district' => 'District',
+            'seller' => 'Seller',
+            'seller_phone' => 'Seller\'s mobile',
+            'views_count' => 'Views',
+        ],
+    ],
+
+    'marketplace_settings' => [
+        'label' => 'Used items settings',
+        'sections' => [
+            'items' => 'Residents\' listings',
+            'prohibited' => 'May not be sold',
+        ],
+        'prohibited_help' => 'Residents read this list before they add a listing, and it is written in the reject reason "prohibited item".',
+        'add_prohibited' => 'Add a prohibited item',
+        'fields' => [
+            'active_items_per_account' => 'Most active listings per account',
+            'new_items_per_day' => 'Most new listings a day',
         ],
         'save' => 'Save',
         'saved' => 'Settings saved',
