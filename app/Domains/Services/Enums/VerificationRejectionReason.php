@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Enums;
 
+use App\Domains\Moderation\Contracts\ListedReason;
 use App\Domains\Moderation\Enums\Concerns\ListsReasons;
 
 /**
  * Why a moderator most often refuses a craftsman's verification, in the form beside free text.
  * The craftsman reads the reason in their own language.
  */
-enum VerificationRejectionReason: string
+enum VerificationRejectionReason: string implements ListedReason
 {
     use ListsReasons;
 

@@ -8,6 +8,7 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\AdminPermissions;
 use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentStatus;
+use App\Domains\Moderation\Support\ReasonList;
 use App\Filament\Review\ReviewableKind;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -75,6 +76,11 @@ trait ReviewsModeratedContent
     public function price(Model $record): ?string
     {
         return null;
+    }
+
+    public function rejectionReasons(): ReasonList
+    {
+        return ReasonList::common();
     }
 
     /**

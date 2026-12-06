@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Review;
 
 use App\Domains\Identity\Models\User;
+use App\Domains\Moderation\Support\ReasonList;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One kind of moderated content in المراجعة: properties now; craftsmen, places and used items
- * register theirs in steps 2.3 to 2.5 (AdminPanelServiceProvider), without touching the page.
+ * One kind of moderated content in المراجعة: properties, craftsmen, places and used items each
+ * register theirs (AdminPanelServiceProvider), without touching the page.
  * Approving and rejecting go through the kind's own domain Actions.
  */
 interface ReviewableKind
@@ -51,6 +52,9 @@ interface ReviewableKind
 
     /** The record's own page in the panel. */
     public function url(Model $record): string;
+
+    /** The reasons its reject form offers: the common ones, and the kind's own if it has any. */
+    public function rejectionReasons(): ReasonList;
 
     public function approve(Model $record, User $admin): void;
 

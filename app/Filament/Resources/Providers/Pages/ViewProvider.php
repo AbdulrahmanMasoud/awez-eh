@@ -12,7 +12,6 @@ use App\Domains\Services\Actions\ApproveProvider;
 use App\Domains\Services\Actions\ApproveVerification;
 use App\Domains\Services\Actions\RejectProvider;
 use App\Domains\Services\Actions\RejectVerification;
-use App\Domains\Services\Actions\RevealProviderOwnerPhone;
 use App\Domains\Services\Actions\TakeDownProvider;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Enums\VerificationRejectionReason;
@@ -46,7 +45,7 @@ final class ViewProvider extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            $this->revealOwnerPhone(),
+            $this->revealOwnerPhoneAction(),
             ...$this->moderationActions(),
             $this->openVerificationDocument(),
             $this->approveVerification(),
@@ -67,24 +66,6 @@ final class ViewProvider extends ViewRecord
     protected function takeDownContent(User $admin, string $reason): void
     {
         resolve(TakeDownProvider::class)->handle($this->provider(), $admin, $reason);
-    }
-
-    private function revealOwnerPhone(): Action
-    {
-        return Action::make('revealOwnerPhone')
-            ->label(__('admin.users.actions.reveal_phone'))
-            ->icon(Heroicon::OutlinedEye)
-            ->color('gray')
-            ->authorize('revealOwnerPhone')
-            ->action(function (RevealProviderOwnerPhone $revealProviderOwnerPhone): void {
-                $phone = $revealProviderOwnerPhone->handle($this->provider(), $this->admin());
-
-                Notification::make()
-                    ->info()
-                    ->title(__('admin.users.actions.revealed_phone', ['phone' => $phone?->national() ?? '—']))
-                    ->persistent()
-                    ->send();
-            });
     }
 
     /**

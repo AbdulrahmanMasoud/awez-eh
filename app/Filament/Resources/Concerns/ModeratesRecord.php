@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Concerns;
 
 use App\Domains\Identity\Models\User;
+use App\Domains\Moderation\Actions\RevealContentOwnerPhone;
 use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentAction;
 use App\Domains\Moderation\Enums\ContentActor;
-use App\Domains\Moderation\Enums\RejectionReason;
 use App\Domains\Moderation\Exceptions\ActionNotAllowed;
 use App\Domains\Moderation\Support\ContentStatusMachine;
+use App\Domains\Moderation\Support\ReasonList;
 use App\Filament\Support\ReasonForm;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -24,7 +25,7 @@ use LogicException;
 /**
  * A moderated record's page: the moves the status machine allows a moderator now (approve,
  * reject, take down), each authorized by the record's policy (`approve`, `reject`) and done by
- * the owning domain's Actions, which the page names.
+ * the owning domain's Actions, which the page names; and "show number" for its owner's account.
  *
  * @phpstan-require-extends ViewRecord
  */
@@ -49,6 +50,35 @@ trait ModeratesRecord
             $this->refuseAction('reject', ContentAction::Reject),
             $this->refuseAction('takeDown', ContentAction::TakeDown),
         ];
+    }
+
+    /** The reasons the reject and take-down forms offer; a kind with its own reasons adds them. */
+    protected function rejectionReasons(): ReasonList
+    {
+        return ReasonList::common();
+    }
+
+    /**
+     * "Show number": the full number of the account that owns the record, for whoever the record's
+     * policy lets (`revealOwnerPhone`), logged without the number. Hidden while nobody owns it.
+     */
+    protected function revealOwnerPhoneAction(): Action
+    {
+        return Action::make('revealOwnerPhone')
+            ->label(__('admin.users.actions.reveal_phone'))
+            ->icon(Heroicon::OutlinedEye)
+            ->color('gray')
+            ->authorize('revealOwnerPhone')
+            ->visible(fn (): bool => $this->moderated()->contentOwner() instanceof User)
+            ->action(function (RevealContentOwnerPhone $revealContentOwnerPhone): void {
+                $phone = $revealContentOwnerPhone->handle($this->moderated(), $this->admin());
+
+                Notification::make()
+                    ->info()
+                    ->title(__('admin.users.actions.revealed_phone', ['phone' => $phone?->national() ?? '—']))
+                    ->persistent()
+                    ->send();
+            });
     }
 
     protected function admin(): User
@@ -80,9 +110,9 @@ trait ModeratesRecord
             ->authorize('reject')
             ->visible(fn (): bool => $this->moderatorMay($action))
             ->modalDescription(__('admin.review.reject_help'))
-            ->schema(ReasonForm::fields(RejectionReason::options()))
+            ->schema(fn (): array => ReasonForm::fields($this->rejectionReasons()->options()))
             ->action(function (array $data) use ($action): void {
-                $reason = RejectionReason::compose(
+                $reason = $this->rejectionReasons()->compose(
                     ...ReasonForm::read($data),
                     locale: $this->moderated()->contentOwner()?->preferredLocale() ?? Config::string('app.locale'),
                 );

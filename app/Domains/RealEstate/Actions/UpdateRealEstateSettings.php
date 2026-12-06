@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Actions;
 
+use App\Domains\Identity\Actions\SaveSettings;
 use App\Domains\Identity\Models\User;
-use App\Domains\Identity\Support\AdminLog;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A super admin changes the limits on residents' listings (إعدادات العقارات). The values that
@@ -15,29 +14,17 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class UpdateRealEstateSettings
 {
-    public function __construct(private RealEstateSettings $settings) {}
+    public function __construct(
+        private RealEstateSettings $settings,
+        private SaveSettings $saveSettings,
+    ) {}
 
     /**
      * @param  array<string, int>  $values  Property names of RealEstateSettings and their new values.
      */
     public function handle(User $admin, array $values): RealEstateSettings
     {
-        $before = $this->settings->values();
-        $changed = array_filter(
-            array_intersect_key($values, $before),
-            fn (int $value, string $name): bool => $before[$name] !== $value,
-            ARRAY_FILTER_USE_BOTH,
-        );
-
-        if ($changed === []) {
-            return $this->settings;
-        }
-
-        DB::transaction(function () use ($admin, $before, $changed): void {
-            $this->settings->fill($changed)->save();
-
-            AdminLog::recordSettings(RealEstateSettings::group(), $admin, array_intersect_key($before, $changed), $changed);
-        });
+        $this->saveSettings->handle($this->settings, $admin, $this->settings->values(), $values);
 
         return $this->settings;
     }
