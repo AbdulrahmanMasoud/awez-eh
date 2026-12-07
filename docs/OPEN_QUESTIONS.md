@@ -32,3 +32,16 @@ Questions waiting on the owner, and known issues not fixed yet.
 28. Known limit: طلبات من غير رد reads every open request to find the unanswered ones (41 ms for 50,000 open requests here). Open requests are few, since each expires in 7 days.
 
 29. **Suggested search terms can still be written by a resident** (found by the reviews of tasks 012 and 013). A searched term is offered to everyone once it was counted three times, found something, and all its words are words some content holds. But the words of unpublished drafts and of requests (which nobody reviews) are known words too, and one searcher counts again each day. So someone can write a word into a request, search a term with it on three days, and have that term offered to everyone for up to 30 days. Ways to close it: keep a vocabulary of published, moderated content only; or let an admin approve suggested terms on اللي الناس دورت عليه; or offer names only (trades, categories, districts) and no searched terms. Until the owner chooses, `awez.search.terms.suggest_min_count` can be raised to switch searched terms off.
+30. **Found by trying the whole API by hand after tasks 008 to 013, left for the owner** (`docs/reports/VERIFY-008-013.md`). None is a crash.
+    - An account with no confirmed number can still press "show number" and reply to public requests; the number is required only to add a listing, a request or a claim.
+    - A pin is not bounded to the city: a request or a listing at any coordinates is accepted (a request there is told to nobody).
+    - `open_now=false` on places means "no filter", while `verified=false` and `delivers=false` filter. Only places carry `distance_m` when sorted by nearest.
+    - `GET /places/{id}/items` and `/offers` are the only lists without pages.
+    - The owner's `GET /properties/{id}` (and the other kinds) has no `status` or `allowed_actions`; those are in `/me/*` only.
+    - Some Arabic validation messages show raw values (`rent`, `nearest`, `q`, `now`, `H:i`), and a reply's body is called "نص الطلب".
+    - A reply may be two letters long; a request needs ten.
+    - Search noise: `كتب` finds offices (it sits inside مكتب); a district's full name brings rows that only share "المنطقة".
+    - Refused reveals of a number still spend the hourly contact budget.
+    - `/docs` answers 500, not 404, on a stack where the API docs were never generated.
+    - Demo data: every demo place has an active offer, a demo request's text does not always fit its category, and its matches are all dated "now".
+

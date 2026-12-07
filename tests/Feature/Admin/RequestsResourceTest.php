@@ -225,6 +225,26 @@ it('offers the platform\'s answer for open real-estate requests only, and never 
         ->assertActionHidden('close');
 });
 
+it('opens a request that several accounts were told about and several answered, and still shows it after an action', function (): void {
+    actingAsAdmin();
+    $request = panelRequest(RequestArea::Services);
+    $matches = RequestMatch::factory()->count(3)->create(['request_id' => $request->id]);
+    $replies = RequestReply::factory()->count(3)->create(['request_id' => $request->id]);
+
+    $this->get(ServiceRequestResource::getUrl('view', ['record' => $request]))
+        ->assertOk()
+        ->assertSee($matches->first()->user->name)
+        ->assertSee($replies->last()->user->name);
+
+    Livewire::test(ViewServiceRequest::class, ['record' => $request->id])
+        // A second round trip draws the page again from a record Livewire restored.
+        ->call('$refresh')
+        ->assertSee($matches->last()->user->name)
+        ->callAction('rematch')
+        ->assertHasNoActionErrors()
+        ->assertSee($replies->first()->user->name);
+});
+
 it('keeps the platform\'s answer from a moderator', function (): void {
     actingAsAdmin(AdminRole::Moderator);
 

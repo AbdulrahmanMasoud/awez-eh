@@ -242,6 +242,18 @@ it('sends a published property back to review after any other change, hidden unt
     'the district' => [fn (): array => ['district_id' => District::factory()->create()->id]],
 ]);
 
+it('refuses half a pin on an edit, and leaves the property where it was', function (array $half, string $missing): void {
+    $property = ownListing();
+    $before = $property->location;
+
+    $this->patchJson("/api/v1/properties/{$property->id}", $half)->assertUnprocessable()->assertJsonValidationErrors($missing, 'errors');
+
+    expect($property->refresh()->location)->toEqual($before)->and($property->status)->toBe(ContentStatus::Published);
+})->with([
+    'the latitude alone' => [['lat' => 30.1], 'lng'],
+    'the longitude alone' => [['lng' => 30.5], 'lat'],
+]);
+
 it('sends it back to review for a new photo, not for removing or reordering', function (): void {
     $property = ownListing();
     $first = uploadsOf($this->owner, 3);

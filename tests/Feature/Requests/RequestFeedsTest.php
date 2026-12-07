@@ -105,6 +105,34 @@ it('feeds the public areas to every signed-in resident, and never a request of a
     $this->getJson("/api/v1/requests/open?district_id={$district->id}")->assertJsonPath('data.*.id', [$other->id]);
 });
 
+it('lists the requests I replied to, in every status, newest first, each with my reply only', function (): void {
+    $older = openRequest(RequestArea::Marketplace);
+    $closed = openRequest(RequestArea::Services, ['status' => 'closed']);
+    $notAnswered = openRequest(RequestArea::Marketplace);
+    $mine = openRequest(RequestArea::Other, ['user_id' => $this->me->id]);
+    RequestReply::factory()->for($older, 'request')->for($this->me)->create(['body' => 'عندي غسالة حالتها ممتازة']);
+    RequestReply::factory()->for($closed, 'request')->for($this->me)->create();
+    RequestReply::factory()->for($older, 'request')->create(['body' => 'رد حد تاني']);
+    RequestReply::factory()->for($notAnswered, 'request')->create();
+    RequestReply::factory()->for($mine, 'request')->create();
+
+    $list = $this->getJson('/api/v1/me/replies')
+        ->assertOk()
+        ->assertJsonPath('data.*.id', [$closed->id, $older->id])
+        ->assertJsonPath('data.0.status', 'closed')
+        ->assertJsonPath('data.1.my_reply.body', 'عندي غسالة حالتها ممتازة')
+        ->assertJsonPath('data.1.my_reply.mine', true)
+        ->assertJsonPath('data.1.mine', false)
+        ->assertJsonMissingPath('data.1.replies')
+        ->assertJsonMissingPath('data.1.replies_count')
+        ->assertJsonPath('data.1.location.exact', fn (mixed $exact): bool => $exact !== true)
+        ->assertJsonPath('meta.per_page', 20);
+
+    expect($list->getContent())->not->toContain('رد حد تاني');
+
+    $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/me/replies')->assertOk()->assertJsonCount(0, 'data');
+});
+
 it('counts a reader of a public request once', function (): void {
     $request = openRequest(RequestArea::Marketplace);
 

@@ -48,8 +48,9 @@ final class UpdatePropertyRequest extends FormRequest
             'type' => ['sometimes', 'required', Rule::enum(PropertyType::class)],
             'district_id' => ['sometimes', 'required', ...PropertyRules::fields()['district_id']],
             'rent_period' => $rent ? ['sometimes', 'required', Rule::enum(RentPeriod::class)] : ['prohibited'],
-            'lat' => ['required_with:lng', ...$fields['lat']],
-            'lng' => ['required_with:lat', ...$fields['lng']],
+            // Without `sometimes`: it would skip the pair's rule when one of the two is missing.
+            'lat' => ['required_with:lng', ...PropertyRules::fields()['lat']],
+            'lng' => ['required_with:lat', ...PropertyRules::fields()['lng']],
         ];
     }
 

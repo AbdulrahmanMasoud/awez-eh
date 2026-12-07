@@ -34,6 +34,9 @@ beforeEach(function (): void {
         Route::get('missing-model', fn () => User::query()->findOrFail('0196b1d2-5c4e-7a3b-9f1d-2e3c4b5a6d7e'));
         Route::get('server-error', fn (): never => throw new RuntimeException('The database password is hunter2.'));
         Route::get('only-get', fn (): string => 'ok');
+        Route::post('echo', fn (Request $request): array => ['name' => $request->input('name'), 'tags' => $request->input('tags')]);
+        Route::get('by-name', fn () => User::query()->orderBy('name')->orderBy('id')->cursorPaginate(1));
+        Route::get('by-id', fn () => User::query()->orderBy('id')->cursorPaginate(1));
     });
 });
 
@@ -151,4 +154,20 @@ it('leaves errors outside the API alone', function (): void {
 
     $response->assertNotFound();
     expect($response->headers->get('Content-Type'))->toStartWith('text/html');
+});
+
+it('refuses a cursor that belongs to another order of the list, instead of crashing', function (): void {
+    User::factory()->count(3)->create();
+    $cursor = $this->getJson('/api/errors/by-id')->assertOk()->json('next_cursor');
+
+    $response = expectApiError($this->getJson('/api/errors/by-name?cursor='.$cursor), 422, 'validation_failed');
+
+    expect($response->json('errors.cursor.0'))->toBe('الصفحة المطلوبة مش من القائمة دي. ابدأ من أول القائمة.');
+    $this->getJson('/api/errors/by-id?cursor='.$cursor)->assertOk();
+});
+
+it('drops NUL bytes from what a client sends, before anything checks or stores it', function (): void {
+    $this->postJson('/api/errors/echo', ['name' => "كتاب\u{0000}تجريبي", 'tags' => ["a\u{0000}b"]])
+        ->assertOk()
+        ->assertExactJson(['name' => 'كتابتجريبي', 'tags' => ['ab']]);
 });

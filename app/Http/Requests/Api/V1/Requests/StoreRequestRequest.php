@@ -28,7 +28,9 @@ final class StoreRequestRequest extends FormRequest
      */
     public function rules(): array
     {
-        $area = $this->enum('area', RequestArea::class);
+        // Read before it is validated: anything but one word is no area, and the rule below says so.
+        $sent = $this->input('area');
+        $area = is_string($sent) ? RequestArea::tryFrom($sent) : null;
 
         return [
             'area' => ['required', Rule::enum(RequestArea::class)],

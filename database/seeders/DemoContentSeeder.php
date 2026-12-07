@@ -168,7 +168,10 @@ final class DemoContentSeeder extends Seeder
         $this->districts = $this->city->districts()->get();
         // Factories bind state closures to themselves, so the generator is captured, not $this.
         $faker = $this->faker;
+        // With a confirmed number: nobody adds a listing or a request without one, and "show
+        // number" on a demo listing has a number to show.
         $this->residents = User::factory()->count(self::RESIDENTS)
+            ->withPhone()
             ->state(fn (): array => ['name' => ArabicNames::person($faker)])
             ->create();
 
@@ -259,7 +262,7 @@ final class DemoContentSeeder extends Seeder
             $years = $this->faker->numberBetween(2, 30);
 
             $provider = Provider::factory()->recycle($this->city)->recycle($this->districts)
-                ->for(User::factory()->state(['name' => $name]))
+                ->for(User::factory()->withPhone()->state(['name' => $name]))
                 ->inStatus($status)
                 ->when($status === ContentStatus::Published && $this->faker->boolean(60), fn ($factory) => $factory->verified())
                 ->create([

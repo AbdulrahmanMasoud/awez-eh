@@ -21,6 +21,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
 use LogicException;
 
@@ -33,6 +34,17 @@ final class ViewServiceRequest extends ViewRecord
 {
     #[\Override]
     protected static string $resource = ServiceRequestResource::class;
+
+    /**
+     * The page names every matched account and every replier. They are loaded here, one query
+     * each, on every round trip: Livewire restores the record without them, and a row among
+     * several does not load its account by itself (strict models).
+     */
+    #[\Override]
+    public function getRecord(): Model
+    {
+        return parent::getRecord()->loadMissing(['matches.user', 'replies.user']);
+    }
 
     protected function getHeaderActions(): array
     {

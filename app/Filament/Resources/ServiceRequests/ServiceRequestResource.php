@@ -160,7 +160,7 @@ final class ServiceRequestResource extends Resource
                     ->placeholder('—'),
             ]),
             Section::make(__('admin.requests.sections.matches'))->description(__('admin.requests.matches_help'))->schema([
-                RepeatableEntry::make('matches')->hiddenLabel()->columns(4)->placeholder(__('admin.requests.no_matches'))->schema([
+                RepeatableEntry::make('matches')->label(__('admin.requests.sections.matches'))->hiddenLabel()->columns(4)->placeholder(__('admin.requests.no_matches'))->schema([
                     TextEntry::make('user.name')->label(__('admin.requests.fields.matched_account')),
                     TextEntry::make('reason')->label(__('admin.requests.fields.match_reason'))
                         ->state(fn (RequestMatch $record): string => $record->reason->label()),
@@ -169,7 +169,7 @@ final class ServiceRequestResource extends Resource
                 ]),
             ]),
             Section::make(__('admin.requests.sections.replies'))->schema([
-                RepeatableEntry::make('replies')->hiddenLabel()->columns(4)->placeholder(__('admin.requests.no_replies'))->schema([
+                RepeatableEntry::make('replies')->label(__('admin.requests.sections.replies'))->hiddenLabel()->columns(4)->placeholder(__('admin.requests.no_replies'))->schema([
                     TextEntry::make('user.name')->label(__('admin.requests.fields.replier')),
                     TextEntry::make('body')->label(__('admin.requests.fields.reply'))->columnSpan(2),
                     TextEntry::make('offered_price')->label(__('admin.requests.fields.offered_price'))
