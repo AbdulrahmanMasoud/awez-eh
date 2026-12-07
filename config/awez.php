@@ -80,6 +80,14 @@ return [
     | (`awez:platform-account` creates it once). Nobody signs in with it: it has no password, no
     | Google or Apple account and no phone.
     */
+    /*
+    | How many items one account may save. The app marks saved items on every list from the
+    | account's whole set, read once per request, so the set is kept small.
+    */
+    'favorites' => [
+        'per_account' => 500,
+    ],
+
     'platform_account' => [
         'email' => env('AWEZ_PLATFORM_ACCOUNT_EMAIL', 'platform@awezeh.com'),
     ],
@@ -98,14 +106,15 @@ return [
         // GET /api/v1/search: how many of each kind.
         'top_per_area' => 5,
         'suggestions' => 8,
-        // What people searched for (table search_terms): kept this long, and offered as a
-        // suggestion once it was searched this often in the last days and found something.
+        // The names of published places and craftsmen offered while typing: how many of each
+        // kind, and how long the list is kept before it is read again.
+        'names' => [
+            'limit' => 2000,
+            'cached_minutes' => 10,
+        ],
+        // What people searched for (table search_terms, shown to admins only): kept this long.
         'terms' => [
             'keep_days' => 180,
-            'suggest_days' => 30,
-            'suggest_min_count' => 3,
-            'suggest_limit' => 200,
-            'suggest_cached_minutes' => 15,
         ],
     ],
 

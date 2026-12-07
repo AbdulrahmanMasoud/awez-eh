@@ -8,6 +8,7 @@ use App\Domains\Conversations\Models\Conversation;
 use App\Domains\Favorites\Models\Favorite;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Enums\ItemCondition;
 use App\Domains\Marketplace\Enums\UsedItemCategory;
@@ -53,6 +54,7 @@ final class UsedItem extends Model implements HasMediaCollections, LimitsSearch,
 
     use HasLocation;
     use HasUuids;
+    use HidesBlockedAccounts;
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;

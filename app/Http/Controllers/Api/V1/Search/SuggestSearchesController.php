@@ -19,14 +19,15 @@ final class SuggestSearchesController extends Controller
      * Suggestions while typing
      *
      * Up to 8 lines for what the resident has typed so far, two letters or more: trades,
-     * categories of places and districts whose name it begins or resembles, then terms people
-     * search often. `type` says what a line names; `id` is the trade's, category's or district's
-     * (null for a term), to open its list directly; `text` is in the request's language. Answered
-     * from the cache, with a rate limit of its own. No sign-in needed.
+     * categories of places and districts whose name it begins or resembles, then published places
+     * and craftsmen by their names. `type` says what a line names (`trade`, `place_category`,
+     * `district`, `place`, `provider`); `id` opens its list, or the place's or craftsman's page;
+     * `text` is in the request's language. What residents searched for is never offered.
+     * Answered from the cache, with a rate limit of its own. No sign-in needed.
      *
      * @unauthenticated
      *
-     * @response {"data": [{"type": "trade", "id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c10", "text": "سباك"}, {"type": "term", "id": null, "text": "سباك شاطر"}]}
+     * @response {"data": [{"type": "trade", "id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c10", "text": "سباك"}, {"type": "provider", "id": "019ac3b0-55ee-7f66-8a77-1b88c99d0e03", "text": "الأسطى محمود للسباكة"}]}
      * @response 422 scenario="validation_failed" {"message": "بعض البيانات المرسلة غير صحيحة.", "code": "validation_failed", "errors": {"q": ["يجب أن يكون طول نص q على الأقل 2 حروفٍ/حرفًا."]}}
      */
     public function __invoke(SuggestSearchesRequest $request, SuggestSearches $suggestSearches): AnonymousResourceCollection

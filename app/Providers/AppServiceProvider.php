@@ -9,6 +9,7 @@ use App\Domains\CityGuide\Models\GuideEntry;
 use App\Domains\CityGuide\Models\NewsItem;
 use App\Domains\Conversations\Models\Conversation;
 use App\Domains\Conversations\Models\Message;
+use App\Domains\Favorites\Support\FavoritesOf;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;
@@ -50,7 +51,8 @@ final class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        // One per request: it remembers what the caller saved while a page is being built.
+        $this->app->scoped(FavoritesOf::class);
     }
 
     public function boot(): void

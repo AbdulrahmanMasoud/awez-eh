@@ -6,6 +6,7 @@ use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelServiceProvider;
 use App\Providers\IdentityServiceProvider;
 use App\Providers\MarketplaceServiceProvider;
+use App\Providers\ModerationServiceProvider;
 use App\Providers\PlacesServiceProvider;
 use App\Providers\RealEstateServiceProvider;
 use App\Providers\RequestsServiceProvider;
@@ -17,6 +18,7 @@ return [
     AdminPanelServiceProvider::class,
     IdentityServiceProvider::class,
     MarketplaceServiceProvider::class,
+    ModerationServiceProvider::class,
     PlacesServiceProvider::class,
     RealEstateServiceProvider::class,
     RequestsServiceProvider::class,

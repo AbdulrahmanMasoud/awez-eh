@@ -6,6 +6,7 @@ namespace App\Http\Resources\V1\Marketplace;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Models\UsedItem;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Identity\PublicProfileFields;
 use App\Http\Resources\V1\Media\MediaResource;
@@ -45,6 +46,7 @@ final class UsedItemResource extends JsonResource
 
         return [
             'id' => $item->id,
+            'is_favorite' => FavoriteMark::of($item),
             'category' => $item->category->value,
             'title' => $item->title,
             'description' => $item->description,

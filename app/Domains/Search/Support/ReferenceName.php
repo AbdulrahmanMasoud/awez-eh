@@ -8,7 +8,7 @@ use App\Domains\Search\Enums\SuggestionType;
 
 /**
  * A name search can offer before any content: a trade, a category of places, a district, or a
- * term people search often. `words` are the words it is matched by, normalized.
+ * published place or craftsman. `words` are the words it is matched by, normalized.
  */
 final readonly class ReferenceName
 {

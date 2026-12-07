@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Places\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Support\PlaceRelations;
 use App\Support\Search\FoundRows;
@@ -23,10 +24,10 @@ final readonly class SearchPlaces
     /**
      * @return FoundRows<Place>
      */
-    public function handle(SearchTerm $term, int $limit, CarbonImmutable $now): FoundRows
+    public function handle(SearchTerm $term, int $limit, CarbonImmutable $now, ?User $viewer = null): FoundRows
     {
         $hits = $this->textSearch->hits(Place::class, $term, $limit);
 
-        return FoundRows::inOrder($hits, Place::query()->published()->foundBy($hits)->with(PlaceRelations::listed($now))->get());
+        return FoundRows::inOrder($hits, Place::query()->published()->notBlockedBy($viewer)->foundBy($hits)->with(PlaceRelations::listed($now))->get());
     }
 }

@@ -21,7 +21,8 @@ final class RequestReplyPolicy
     public function view(?User $user, RequestReply $reply): bool
     {
         return $reply->user()->is($user)
-            || ($reply->request !== null && $reply->request->user()->is($user));
+            // A hidden reply is its author's alone until a moderator restores it.
+            || (! $reply->isHidden() && $reply->request !== null && $reply->request->user()->is($user));
     }
 
     /**

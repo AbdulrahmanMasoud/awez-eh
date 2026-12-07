@@ -404,6 +404,24 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     }
 
     /**
+     * The accounts this resident blocked, and the blocks others put on them.
+     *
+     * @return HasMany<UserBlock, $this>
+     */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(UserBlock::class, 'blocker_id');
+    }
+
+    /**
+     * @return HasMany<UserBlock, $this>
+     */
+    public function blocksReceived(): HasMany
+    {
+        return $this->hasMany(UserBlock::class, 'blocked_id');
+    }
+
+    /**
      * Reports the user filed.
      *
      * @return HasMany<Report, $this>

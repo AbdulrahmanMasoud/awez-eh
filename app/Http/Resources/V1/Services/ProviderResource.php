@@ -10,6 +10,7 @@ use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\ProviderPrice;
 use App\Domains\Services\Models\Trade;
 use App\Domains\Services\Support\ProviderRating;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use Brick\Money\Money;
@@ -46,6 +47,9 @@ final class ProviderResource extends JsonResource
 
         return [
             'id' => $provider->id,
+            'is_favorite' => FavoriteMark::of($provider),
+            // The craftsman's account, for blocking and reporting it.
+            'user_id' => $provider->user_id,
             'display_name' => $provider->display_name,
             'bio' => $provider->bio,
             'trades' => self::trades($provider),

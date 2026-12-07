@@ -6,6 +6,7 @@ namespace App\Domains\Requests\Policies;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\AdminPermissions;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Requests\Enums\RequestArea;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Support\AdminArea;
@@ -17,7 +18,8 @@ use Illuminate\Auth\Access\Response;
  *
  * Through the API a request is read by its owner always and, while it is open, by the accounts
  * it was matched to; a request of a public area (marketplace, other) by every signed-in resident.
- * To anyone else it answers as missing: a craftsman who was not matched cannot read a services
+ * A request its reports hid, or one with a block between its owner and the reader, is read by
+ * its owner alone. To anyone else it answers as missing: a craftsman who was not matched cannot read a services
  * request, even with its id.
  */
 final class ServiceRequestPolicy
@@ -121,6 +123,9 @@ final class ServiceRequestPolicy
         }
 
         return $request->isOpen()
-            && ($request->isPublic() || $request->matches()->where('user_id', $user->id)->exists());
+            && ! $request->isHidden()
+            && ($request->isPublic() || $request->matches()->where('user_id', $user->id)->exists())
+            // With a block between them, whoever blocked, the request is not there: neither is told.
+            && ! Blocks::between($request->user_id, $user->id);
     }
 }

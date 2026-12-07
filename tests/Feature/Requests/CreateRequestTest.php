@@ -133,7 +133,7 @@ it('needs a sign-in', function (): void {
 
     $this->postJson('/api/v1/requests', plumberRequest())->assertUnauthorized();
     $this->getJson('/api/v1/me/requests')->assertUnauthorized();
-    $this->getJson('/api/v1/me/replies')->assertUnauthorized();
+    $this->getJson('/api/v1/me/request-replies')->assertUnauthorized();
     $this->getJson('/api/v1/requests/for-me')->assertUnauthorized();
     $this->getJson('/api/v1/requests/open')->assertUnauthorized();
 });

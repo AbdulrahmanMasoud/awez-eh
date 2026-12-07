@@ -16,7 +16,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A reply to a request, as its author and the request's owner see it (nobody else is ever sent
  * one). Of the replier there is a name, a picture, and their published craftsman's profile or
- * place to open: never their account id, email or number. Contact happens through that profile
+ * place to open, and their account's id, which blocking and reporting need: never their email or
+ * number. Contact happens through that profile
  * or through chat.
  *
  * @property RequestReply $resource
@@ -51,7 +52,9 @@ final class RequestReplyResource extends JsonResource
             'request_id' => $reply->request_id,
             'body' => $reply->body,
             'offered_price' => $price instanceof Money ? ['amount' => (string) $price->getAmount(), 'currency' => $price->getCurrency()->getCurrencyCode()] : null,
-            'mine' => $viewer instanceof User && $reply->user_id === $viewer->id,
+            'mine' => $mine = $viewer instanceof User && $reply->user_id === $viewer->id,
+            // Its author alone is told that reports or a moderator hid it from the request's owner.
+            ...($mine ? ['hidden' => $reply->isHidden()] : []),
             'replier' => $replier instanceof User ? self::replier($replier, $placeCategoryId) : null,
             'created_at' => $reply->created_at?->toIso8601ZuluString(),
             'updated_at' => $reply->updated_at?->toIso8601ZuluString(),

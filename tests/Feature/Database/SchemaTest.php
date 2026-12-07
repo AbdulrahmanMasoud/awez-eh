@@ -246,6 +246,8 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'used_items.district_id' => 'restrict',
         'used_items.reviewed_by' => 'set null',
         'used_items.user_id' => 'cascade',
+        'user_blocks.blocked_id' => 'cascade',
+        'user_blocks.blocker_id' => 'cascade',
         'users.district_id' => 'restrict',
     ]);
 });

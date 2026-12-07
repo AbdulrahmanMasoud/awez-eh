@@ -9,6 +9,7 @@ use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\Places\Models\PlaceOffer;
 use App\Domains\Places\Support\PlaceRelations;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use App\Support\PhoneNumber;
@@ -52,6 +53,9 @@ final class PlaceResource extends JsonResource
 
         return [
             'id' => $place->id,
+            'is_favorite' => FavoriteMark::of($place),
+            // The owner's account, for blocking and reporting it; null while nobody owns the place.
+            'owner_id' => $place->user_id,
             'name' => $place->name,
             'description' => $place->description,
             'category' => self::category($place->category),

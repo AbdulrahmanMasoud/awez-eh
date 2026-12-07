@@ -33,6 +33,6 @@ final class ContactPropertyOwnerController extends Controller
      */
     public function __invoke(ContactOwnerRequest $request, ContactPropertyOwner $contactPropertyOwner): OwnerContactResource
     {
-        return new OwnerContactResource($contactPropertyOwner->handle($request->content(Property::class)));
+        return new OwnerContactResource($contactPropertyOwner->handle($request->content(Property::class), $request->account()));
     }
 }

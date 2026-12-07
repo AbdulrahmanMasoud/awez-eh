@@ -10,8 +10,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\App;
 
 /**
- * One line under the search box: what it names (`trade`, `place_category`, `district` or a
- * `term` people search often), its id when it has one, and the text to show, in the request's
+ * One line under the search box: what it names (`trade`, `place_category`, `district`, or a
+ * published `place` or `provider` by its name), its id, and the text to show, in the request's
  * language.
  *
  * @property ReferenceName $resource

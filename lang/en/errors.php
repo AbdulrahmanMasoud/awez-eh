@@ -45,4 +45,8 @@ return [
     'too_many_new_requests' => 'You wrote as many requests as allowed today. Try again tomorrow.',
     'request_not_open' => 'This request was closed or has expired.',
     'already_replied' => 'You already replied to this request. Edit your reply.',
+    'already_reported' => 'You already reported this, and your report is still being looked at.',
+    'too_many_reports' => 'You sent as many reports as allowed today. Try again tomorrow.',
+    'cannot_block' => 'This account cannot be blocked.',
+    'too_many_favorites' => 'Your saved list is full. Remove something first.',
 ];

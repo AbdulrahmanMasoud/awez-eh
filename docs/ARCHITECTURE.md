@@ -34,7 +34,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 | Domain | Tables |
 | --- | --- |
-| Identity | `users`, `social_accounts`, `phone_verifications`, `device_tokens`, `personal_access_tokens`, `roles`, `permissions` (and their pivots), `activity_log` |
+| Identity | `users`, `user_blocks`, `social_accounts`, `phone_verifications`, `device_tokens`, `personal_access_tokens`, `roles`, `permissions` (and their pivots), `activity_log` |
 | Geography | `cities`, `districts` |
 | RealEstate | `properties`, `property_agreements` |
 | Services | `trades`, `providers`, `provider_trades`, `provider_prices` |
@@ -47,7 +47,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 | Favorites | `favorites` |
 | Alerts | `search_alerts` |
 | Notifications | `notifications` (Laravel's) |
-| Moderation | `reports`, moderation status columns on owned content |
+| Moderation | `reports`, moderation status columns on owned content, `hidden_at` on what reports hide (`requests`, `request_replies`) |
 | Commissions | `leads`, `commission_entries` |
 | Promotions | `featured_packages`, `featured_placements` |
 | CityGuide | `guide_entries`, `duty_pharmacies`, `news_items` |

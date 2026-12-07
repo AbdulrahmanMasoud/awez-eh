@@ -198,6 +198,7 @@ it('shows a property with what a resident needs and the advertiser, never their 
         ->assertJsonPath('data.district.name', $this->district->name)
         ->assertJsonPath('data.advertiser', [
             'is_platform' => false,
+            'id' => $owner->id,
             'name' => 'أحمد السيد',
             'avatar_url' => null,
             'member_since' => '2026-11-20',

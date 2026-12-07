@@ -32,7 +32,8 @@ use Illuminate\Support\Facades\DB;
  *   these requests in the panel;
  * - marketplace and other: nobody. They are a public feed.
  *
- * The owner of the request and accounts that are not active are never matched. Who matches is
+ * The owner of the request, accounts that are not active and accounts with a block between
+ * them and the owner (whoever blocked) are never matched. Who matches is
  * one INSERT ... SELECT, with PostGIS measuring (invariant 5). Running it again adds only who is
  * new (a unique key per request and account) and tells only them: a match is claimed
  * (`notified_at`) before its notification is written, so no one is told twice (invariant 7).
@@ -51,8 +52,8 @@ final readonly class MatchRequest
     {
         $request = ServiceRequest::query()->with('district')->find($requestId);
 
-        // Closed, expired or deleted since it was queued: nobody is told of a request they cannot answer.
-        if (! $request instanceof ServiceRequest || ! $request->isOpen()) {
+        // Closed, expired, hidden or deleted since it was queued: nobody is told of a request they cannot answer.
+        if (! $request instanceof ServiceRequest || ! $request->isOpen() || $request->isHidden()) {
             return 0;
         }
 
@@ -131,6 +132,12 @@ final readonly class MatchRequest
             ->where('users.status', UserStatus::Active)
             ->where("{$table}.status", ContentStatus::Published)
             ->where("{$table}.user_id", '!=', $request->user_id)
+            // A pair with a block between them, whoever blocked, is never matched.
+            ->whereNotExists(fn (Builder $blocks) => $blocks
+                ->from('user_blocks')
+                ->where(fn (Builder $pair) => $pair
+                    ->where(fn (Builder $mine) => $mine->where('user_blocks.blocker_id', $request->user_id)->whereColumn('user_blocks.blocked_id', "{$table}.user_id"))
+                    ->orWhere(fn (Builder $theirs) => $theirs->where('user_blocks.blocked_id', $request->user_id)->whereColumn('user_blocks.blocker_id', "{$table}.user_id"))))
             // An account with two places that match comes twice: the unique key keeps one row.
             ->select([new Expression('uuidv7() as id')])
             ->selectRaw('?::uuid as request_id', [$request->id])

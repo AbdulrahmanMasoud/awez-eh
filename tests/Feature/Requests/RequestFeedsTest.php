@@ -116,7 +116,7 @@ it('lists the requests I replied to, in every status, newest first, each with my
     RequestReply::factory()->for($notAnswered, 'request')->create();
     RequestReply::factory()->for($mine, 'request')->create();
 
-    $list = $this->getJson('/api/v1/me/replies')
+    $list = $this->getJson('/api/v1/me/request-replies')
         ->assertOk()
         ->assertJsonPath('data.*.id', [$closed->id, $older->id])
         ->assertJsonPath('data.0.status', 'closed')
@@ -130,7 +130,7 @@ it('lists the requests I replied to, in every status, newest first, each with my
 
     expect($list->getContent())->not->toContain('رد حد تاني');
 
-    $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/me/replies')->assertOk()->assertJsonCount(0, 'data');
+    $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/me/request-replies')->assertOk()->assertJsonCount(0, 'data');
 });
 
 it('counts a reader of a public request once', function (): void {

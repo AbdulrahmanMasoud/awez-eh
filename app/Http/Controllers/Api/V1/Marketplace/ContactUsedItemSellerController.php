@@ -31,6 +31,6 @@ final class ContactUsedItemSellerController extends Controller
      */
     public function __invoke(ContactOwnerRequest $request, RevealOwnerContact $revealOwnerContact): OwnerContactResource
     {
-        return new OwnerContactResource($revealOwnerContact->handle($request->content(UsedItem::class)->user));
+        return new OwnerContactResource($revealOwnerContact->handle($request->content(UsedItem::class)->user, $request->account()));
     }
 }

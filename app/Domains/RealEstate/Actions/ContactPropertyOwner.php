@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Moderation\Actions\RevealOwnerContact;
 use App\Domains\Moderation\Data\OwnerContact;
 use App\Domains\RealEstate\Exceptions\ContactThroughPlatform;
@@ -18,12 +19,12 @@ final readonly class ContactPropertyOwner
 {
     public function __construct(private RevealOwnerContact $revealOwnerContact) {}
 
-    public function handle(Property $property): OwnerContact
+    public function handle(Property $property, User $asker): OwnerContact
     {
         if ($property->brokered) {
             throw new ContactThroughPlatform;
         }
 
-        return $this->revealOwnerContact->handle($property->user);
+        return $this->revealOwnerContact->handle($property->user, $asker);
     }
 }

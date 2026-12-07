@@ -2,15 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Favorites\AddFavoriteController;
+use App\Http\Controllers\Api\V1\Favorites\ListFavoritesController;
+use App\Http\Controllers\Api\V1\Favorites\RemoveFavoriteController;
+use App\Http\Controllers\Api\V1\Identity\BlockUserController;
 use App\Http\Controllers\Api\V1\Identity\ConfirmPhoneController;
 use App\Http\Controllers\Api\V1\Identity\DeleteAccountController;
 use App\Http\Controllers\Api\V1\Identity\DeleteAvatarController;
+use App\Http\Controllers\Api\V1\Identity\ListBlockedUsersController;
 use App\Http\Controllers\Api\V1\Identity\SaveDeviceTokenController;
 use App\Http\Controllers\Api\V1\Identity\ShowAccountController;
 use App\Http\Controllers\Api\V1\Identity\SignInWithAppleController;
 use App\Http\Controllers\Api\V1\Identity\SignInWithGoogleController;
 use App\Http\Controllers\Api\V1\Identity\SignOutController;
 use App\Http\Controllers\Api\V1\Identity\StartPhoneVerificationController;
+use App\Http\Controllers\Api\V1\Identity\UnblockUserController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAccountController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAvatarController;
 use App\Http\Controllers\Api\V1\Marketplace\ArchiveUsedItemController;
@@ -28,6 +34,8 @@ use App\Http\Controllers\Api\V1\Marketplace\UpdateUsedItemController;
 use App\Http\Controllers\Api\V1\Media\DeleteUploadController;
 use App\Http\Controllers\Api\V1\Media\ShowUploadController;
 use App\Http\Controllers\Api\V1\Media\StoreUploadController;
+use App\Http\Controllers\Api\V1\Moderation\ListOwnReportsController;
+use App\Http\Controllers\Api\V1\Moderation\StoreReportController;
 use App\Http\Controllers\Api\V1\Places\ArchivePlaceController;
 use App\Http\Controllers\Api\V1\Places\ClaimPlaceController;
 use App\Http\Controllers\Api\V1\Places\DeletePlaceItemController;
@@ -197,7 +205,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         // matched to and, for the public areas, by every signed-in resident (ServiceRequestPolicy);
         // a reply by its author and the request's owner only (RequestReplyPolicy).
         Route::get('me/requests', ListOwnRequestsController::class)->name('me.requests');
-        Route::get('me/replies', ListRepliedRequestsController::class)->name('me.replies');
+        Route::get('me/request-replies', ListRepliedRequestsController::class)->name('me.request-replies');
         Route::post('requests', StoreRequestController::class)->name('requests.store');
         Route::get('requests/for-me', ListRequestsForMeController::class)->name('requests.for-me');
         Route::get('requests/open', ListOpenRequestsController::class)->name('requests.open');
@@ -205,5 +213,19 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('requests/{serviceRequest}/close', CloseRequestController::class)->name('requests.close');
         Route::post('requests/{serviceRequest}/replies', StoreReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.store');
         Route::patch('requests/{serviceRequest}/replies/{reply}', UpdateReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.update');
+
+        // Reports: what the caller can see and is not their own (ReportContent answers 404 otherwise).
+        Route::post('reports', StoreReportController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('reports.store');
+        Route::get('me/reports', ListOwnReportsController::class)->name('me.reports');
+
+        // Blocks are the caller's own; the blocked account is never told.
+        Route::get('me/blocks', ListBlockedUsersController::class)->name('me.blocks');
+        Route::post('blocks/{user}', BlockUserController::class)->whereUuid('user')->name('blocks.store');
+        Route::delete('blocks/{user}', UnblockUserController::class)->whereUuid('user')->name('blocks.destroy');
+
+        // Favorites are the caller's own.
+        Route::get('me/favorites', ListFavoritesController::class)->name('me.favorites');
+        Route::put('favorites/{type}/{id}', AddFavoriteController::class)->name('favorites.store');
+        Route::delete('favorites/{type}/{id}', RemoveFavoriteController::class)->name('favorites.destroy');
     });
 });

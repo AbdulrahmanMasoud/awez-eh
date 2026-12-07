@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Places\ListPlacesRequest;
 use App\Http\Resources\V1\Places\PlaceResource;
 use App\Http\Resources\V1\Search\SearchMeta;
+use App\Http\Viewer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -35,6 +36,6 @@ final class ListPlacesController extends Controller
     {
         $filters = $request->toData();
 
-        return PlaceResource::collection($listPlaces->handle($filters, CarbonImmutable::now()))->additional(SearchMeta::of($filters->search));
+        return PlaceResource::collection($listPlaces->handle($filters, CarbonImmutable::now(), Viewer::of($request)))->additional(SearchMeta::of($filters->search));
     }
 }

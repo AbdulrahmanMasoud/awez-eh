@@ -7,6 +7,7 @@ namespace App\Domains\Requests\Models;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
@@ -129,6 +130,25 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
      * Whether everyone signed in may read and answer it (the public feed), or only the accounts
      * it was matched to.
      */
+    /**
+     * What a reader other than the owner may be shown: open requests that reports did not hide,
+     * whose owner the reader did not block and who did not block the reader.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function shownTo(Builder $query, User $reader): void
+    {
+        $query->open()->whereNull($query->qualifyColumn('hidden_at'));
+        Blocks::hideEitherWay($query, $reader);
+    }
+
+    /** Hidden by its reports or by a moderator: only its owner still reads it. */
+    public function isHidden(): bool
+    {
+        return $this->hidden_at !== null;
+    }
+
     public function isPublic(): bool
     {
         return $this->area->isPublic();
@@ -157,7 +177,7 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
     /** Only requests residents can still answer are found. */
     public function shouldBeSearchable(): bool
     {
-        return $this->isOpen();
+        return $this->isOpen() && ! $this->isHidden();
     }
 
     /**
@@ -165,7 +185,9 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
      */
     public function limitSearch(Builder $query): void
     {
-        $query->where($query->qualifyColumn('status'), RequestStatus::Open)->where($query->qualifyColumn('expires_at'), '>', now());
+        $query->where($query->qualifyColumn('status'), RequestStatus::Open)
+            ->where($query->qualifyColumn('expires_at'), '>', now())
+            ->whereNull($query->qualifyColumn('hidden_at'));
     }
 
     public const string PHOTOS = 'photos';
@@ -193,6 +215,7 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
             'status' => RequestStatus::class,
             'expires_at' => 'datetime',
             'closed_at' => 'datetime',
+            'hidden_at' => 'datetime',
             'replies_count' => 'integer',
             'views_count' => 'integer',
         ];

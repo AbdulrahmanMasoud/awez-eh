@@ -53,6 +53,9 @@ final readonly class DeleteAccount
             $user->tokens()->delete();
             $user->socialAccounts()->delete();
             $user->phoneVerifications()->delete();
+            // Nobody is left to hide from, or to be hidden.
+            $user->blocks()->delete();
+            $user->blocksReceived()->delete();
             // An admin account stops being one: no role, no authenticator.
             $user->syncRoles([]);
 

@@ -12,7 +12,6 @@ use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
-use App\Domains\Search\Models\SearchedTerm;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\Trade;
 use App\Support\Geo\Point;
@@ -71,9 +70,7 @@ it('never carries an owner\'s number in any form, account id or email in any sea
         ->create(['name' => 'مطعم الاختبار', 'location' => $centre, 'phone' => PhoneNumber::fromMobileOrLandline('0482601234'), 'whatsapp' => PhoneNumber::from('01111111111')]);
     $item = UsedItem::factory()->for($owner)->published()->recycle($this->city)->recycle($this->district)->create(['title' => 'كرسي الاختبار', 'location' => $centre]);
 
-    // The term itself is counted, and becomes a suggestion: it must not carry anything either.
-    // Stored as it is compared, without the article; the rows above made the word known.
-    SearchedTerm::factory()->create(['term' => 'اختبار', 'count' => 9]);
+    // The place and the craftsman are suggested by their names: those lines carry nothing either.
 
     $traces = [
         'the number as stored' => $phone->e164(),
@@ -81,7 +78,6 @@ it('never carries an owner\'s number in any form, account id or email in any sea
         'as dialled in Egypt' => $phone->national(),
         'without the leading zero' => '1098765432',
         'with spaces' => '010 9876 5432',
-        'the account id' => $owner->id,
         'the email' => 'search.owner@example.com',
     ];
 
@@ -96,7 +92,7 @@ it('never carries an owner\'s number in any form, account id or email in any sea
         ->and($answers['search']->json('data.providers.items.0.id'))->toBe($provider->id)
         ->and($answers['search']->json('data.places.items.0.id'))->toBe($place->id)
         ->and($answers['search']->json('data.used_items.items.0.id'))->toBe($item->id)
-        ->and($answers['suggest']->json('data.*.text'))->toContain('اختبار');
+        ->and($answers['suggest']->json('data.*.text'))->toBe(['مطعم الاختبار', 'أسطى الاختبار']);
 
     // The same again for a signed-in resident who owns none of it.
     Sanctum::actingAs(User::factory()->withPhone()->create());

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Places\Actions;
 
+use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Places\Data\PlaceFilters;
 use App\Domains\Places\Enums\PlaceSort;
 use App\Domains\Places\Models\Place;
@@ -23,6 +25,7 @@ use InvalidArgumentException;
  * (DECISIONS 127), so a page is a page of open places; "near" and the distances are PostGIS's
  * (invariant 5). With `q`, only what the search finds among the rows the filters allow (through
  * Scout, invariant 6), in any of the orders.
+ * A signed-in caller is not shown what the accounts they blocked wrote.
  */
 final readonly class ListPlaces
 {
@@ -33,13 +36,13 @@ final readonly class ListPlaces
     /**
      * @return CursorPaginator<int, Place>
      */
-    public function handle(PlaceFilters $filters, CarbonImmutable $now): CursorPaginator
+    public function handle(PlaceFilters $filters, CarbonImmutable $now, ?User $viewer = null): CursorPaginator
     {
-        $query = $this->filtered(Place::query()->published(), $filters, $now);
+        $query = $this->filtered(Place::query()->published(), $filters, $now, $viewer);
         $hits = null;
 
         if ($filters->search instanceof ListSearch) {
-            $hits = $this->searchForList->handle(Place::class, SearchArea::Places, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters, $now));
+            $hits = $this->searchForList->handle(Place::class, SearchArea::Places, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters, $now, $viewer));
             $query->foundBy($hits);
         }
 
@@ -62,9 +65,9 @@ final readonly class ListPlaces
      * @param  Builder<Place>  $query
      * @return Builder<Place>
      */
-    private function filtered(Builder $query, PlaceFilters $filters, CarbonImmutable $now): Builder
+    private function filtered(Builder $query, PlaceFilters $filters, CarbonImmutable $now, ?User $viewer): Builder
     {
-        return $query
+        return Blocks::hideBlockedBy($query, $viewer)
             ->when($filters->categoryId, fn (Builder $query, string $category) => $query->inCategory($category))
             ->when($filters->districtId, fn (Builder $query) => $query->where('district_id', $filters->districtId))
             ->when($filters->delivers !== null, fn (Builder $query) => $query->where('delivers', $filters->delivers))
