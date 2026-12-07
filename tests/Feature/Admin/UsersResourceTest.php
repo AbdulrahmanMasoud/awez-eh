@@ -198,6 +198,47 @@ it('offers each action to the roles allowed it', function (AdminRole $role, arra
     'sales' => [AdminRole::Sales, [], ['suspend', 'updateRoles', 'revealPhone']],
 ]);
 
+it('lets an admin confirm a number by hand, logged without the number, and refuses one another account holds', function (): void {
+    $admin = actingAsAdmin(AdminRole::Moderator);
+    $resident = User::factory()->create();
+    User::factory()->withPhone('01055555555')->create();
+
+    $page = fn () => Livewire::test(ViewUser::class, ['record' => $resident->getRouteKey()]);
+
+    $page()->callAction('confirmPhone', ['phone' => '123', 'reason' => 'كلمناه'])->assertHasActionErrors(['phone']);
+    $page()->callAction('confirmPhone', ['phone' => '01055555555', 'reason' => 'كلمناه'])->assertNotified((string) __('errors.phone_taken'));
+    expect($resident->refresh()->needsPhone())->toBeTrue();
+
+    $page()
+        ->callAction('confirmPhone', ['phone' => '0101 234 5678', 'reason' => 'كلمناه على الرقم واتأكدنا'])
+        ->assertHasNoActionErrors()
+        ->assertNotified((string) __('admin.users.actions.phone_confirmed'))
+        ->assertActionHidden('confirmPhone');
+
+    $resident->refresh();
+    $entry = Activity::query()->where('event', 'phone_confirmed')->sole();
+
+    expect($resident->phone?->e164())->toBe('+201012345678')
+        ->and($resident->phone_verified_at)->not->toBeNull()
+        ->and($resident->needsPhone())->toBeFalse()
+        ->and($entry->causer?->is($admin))->toBeTrue()
+        ->and($entry->properties?->get('reason'))->toBe('كلمناه على الرقم واتأكدنا')
+        ->and(json_encode($entry->toArray()))->not->toContain('1012345678');
+});
+
+it('offers confirming a number only for an active account without one, to the roles allowed', function (): void {
+    actingAsAdmin(AdminRole::Sales);
+    Livewire::test(ViewUser::class, ['record' => User::factory()->create()->getRouteKey()])->assertActionHidden('confirmPhone');
+});
+
+it('hides confirming a number once the account has one, or is suspended', function (): void {
+    actingAsAdmin();
+
+    Livewire::test(ViewUser::class, ['record' => User::factory()->withPhone()->create()->getRouteKey()])->assertActionHidden('confirmPhone');
+    Livewire::test(ViewUser::class, ['record' => User::factory()->suspended()->create()->getRouteKey()])->assertActionHidden('confirmPhone');
+    Livewire::test(ViewUser::class, ['record' => User::factory()->create()->getRouteKey()])->assertActionVisible('confirmPhone');
+});
+
 it('never lets an admin suspend their own account', function (): void {
     $admin = actingAsAdmin();
 

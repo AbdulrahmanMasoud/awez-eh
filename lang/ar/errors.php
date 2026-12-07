@@ -31,7 +31,7 @@ return [
     'contact_unavailable' => 'صاحب الإعلان مش متاح على الموبايل دلوقتي.',
     'too_many_active_listings' => 'وصلت لأقصى عدد إعلانات شغالة. أرشف إعلان قديم الأول.',
     'too_many_new_listings' => 'وصلت لأقصى عدد إعلانات جديدة النهارده. جرّب بكرة.',
-    'phone_required' => 'أكّد رقم موبايلك الأول عشان الناس تقدر توصلك.',
+    'phone_required' => 'أكّد رقم موبايلك الأول.',
     'provider_exists' => 'عندك ملف صنايعي بالفعل.',
     'verification_not_allowed' => 'طلب التوثيق مش متاح دلوقتي: فيه طلب مستني أو الملف متوثّق بالفعل.',
     'platform_account_missing' => 'حساب المنصة مش موجود. شغّل awez:platform-account الأول.',

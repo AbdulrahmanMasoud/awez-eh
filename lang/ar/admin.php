@@ -118,6 +118,9 @@ return [
             'roles_updated' => 'الصلاحيات اتعدّلت.',
             'reveal_phone' => 'إظهار الرقم',
             'revealed_phone' => 'الرقم: :phone',
+            'confirm_phone' => 'تأكيد الرقم',
+            'confirm_phone_help' => 'للحساب اللي الكود مش بيوصله. اتأكد من الرقم بنفسك الأول (مكالمة مثلًا)، وبعدها الحساب يقدر يضيف إعلانات ويتواصل.',
+            'phone_confirmed' => 'الرقم اتأكد.',
         ],
     ],
 
@@ -178,6 +181,7 @@ return [
             'reactivated' => 'تفعيل حساب',
             'roles_changed' => 'تعديل صلاحيات',
             'phone_revealed' => 'إظهار رقم',
+            'phone_confirmed' => 'تأكيد رقم بإيد الأدمن',
             'admin_created' => 'إنشاء أدمن',
             'admin_promoted' => 'ترقية لأدمن',
         ],

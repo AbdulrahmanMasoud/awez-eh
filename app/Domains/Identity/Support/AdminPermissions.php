@@ -19,7 +19,7 @@ final class AdminPermissions
 
     private const array REFERENCE_DATA = ['City', 'District', 'Trade', 'PlaceCategory'];
 
-    private const array USER_ABILITIES = ['ViewAny', 'View', 'Suspend', 'Reactivate', 'UpdateRoles', 'RevealPhone'];
+    private const array USER_ABILITIES = ['ViewAny', 'View', 'Suspend', 'Reactivate', 'UpdateRoles', 'RevealPhone', 'ConfirmPhone'];
 
     private const array ROLE_ABILITIES = ['ViewAny', 'View', 'Create', 'Update', 'Delete'];
 
@@ -132,7 +132,7 @@ final class AdminPermissions
         return match ($role) {
             AdminRole::SuperAdmin => self::all(),
             AdminRole::Moderator => [
-                ...self::of('User', ['ViewAny', 'View', 'Suspend', 'Reactivate', 'RevealPhone']),
+                ...self::of('User', ['ViewAny', 'View', 'Suspend', 'Reactivate', 'RevealPhone', 'ConfirmPhone']),
                 ...self::of('Property', ['ViewAny', 'View', 'Approve', 'Reject']),
                 ...self::of('Provider', self::PROVIDER_ABILITIES),
                 ...self::of('Place', ['ViewAny', 'View', 'Approve', 'Reject']),

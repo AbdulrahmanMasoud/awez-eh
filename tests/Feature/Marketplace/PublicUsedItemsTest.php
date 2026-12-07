@@ -210,7 +210,7 @@ it('shows the pin rounded to about 100 m, exact to its seller only, and null wit
     $this->getJson('/api/v1/used-items')->assertJsonPath('data.1.location', ['lat' => 30.371, 'lng' => 30.509, 'exact' => false]);
     $this->getJson("/api/v1/used-items/{$noPin->id}")->assertJsonPath('data.location', null);
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->getJson("/api/v1/used-items/{$item->id}")->assertJsonPath('data.location.exact', false);
 
     Sanctum::actingAs($seller);
@@ -253,7 +253,7 @@ it('answers 404 for what is not published, unless it is the seller\'s own', func
 
     $this->getJson("/api/v1/used-items/{$item->id}")->assertNotFound()->assertJsonPath('code', 'not_found');
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->getJson("/api/v1/used-items/{$item->id}")->assertNotFound();
 
     Sanctum::actingAs($seller);
@@ -279,7 +279,7 @@ it('counts a view once a day per account or address, never the seller\'s, withou
     $this->getJson("/api/v1/used-items/{$item->id}");
     expect($views())->toBe(2);
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->getJson("/api/v1/used-items/{$item->id}");
     $this->getJson("/api/v1/used-items/{$item->id}");
     expect($views())->toBe(3);
@@ -341,7 +341,7 @@ it('caches the options until a district or the marketplace\'s settings change', 
 
 it('gives a signed-in resident the seller\'s number and a WhatsApp link, logging nothing', function (): void {
     $item = listedItem(['user_id' => User::factory()->withPhone('01012345678')->create()->id]);
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $this->postJson("/api/v1/used-items/{$item->id}/contact")
         ->assertOk()
@@ -357,7 +357,7 @@ it('gives no number for an item that is not published, whose seller has none, or
 
     $this->postJson("/api/v1/used-items/{$published->id}/contact")->assertUnauthorized();
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $this->postJson("/api/v1/used-items/{$hidden->id}/contact")->assertNotFound();
     $this->postJson("/api/v1/used-items/{$noPhone->id}/contact")->assertConflict()->assertJsonPath('code', 'contact_unavailable');
@@ -366,7 +366,7 @@ it('gives no number for an item that is not published, whose seller has none, or
 it('counts the numbers a resident asks for with every other kind: 30 an hour together', function (): void {
     $item = listedItem(['user_id' => User::factory()->withPhone()->create()->id]);
     $property = Property::factory()->for(User::factory()->withPhone())->published()->create();
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     foreach (range(1, 15) as $ignored) {
         $this->postJson("/api/v1/used-items/{$item->id}/contact")->assertOk();
@@ -391,7 +391,7 @@ it('never carries the seller\'s number, account id or email in the list, the pag
     ];
 
     // The same answers for a signed-in resident who is not the seller.
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $responses['the list, signed in'] = $this->getJson('/api/v1/used-items')->assertOk()->assertJsonPath('data.0.id', $item->id);
     $responses['the page, signed in'] = $this->getJson("/api/v1/used-items/{$item->id}")->assertOk();
 

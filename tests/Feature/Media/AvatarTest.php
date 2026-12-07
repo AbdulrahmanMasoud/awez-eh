@@ -12,7 +12,7 @@ use Tests\Support\Images;
 beforeEach(function (): void {
     Storage::fake('public');
     Storage::fake('local');
-    $this->user = User::factory()->create(['avatar_url' => 'https://lh3.googleusercontent.com/a/photo']);
+    $this->user = User::factory()->withPhone()->create(['avatar_url' => 'https://lh3.googleusercontent.com/a/photo']);
     Sanctum::actingAs($this->user);
 });
 
@@ -64,7 +64,7 @@ it('refuses what is not an image', function (): void {
 it('deletes the picture and the pending uploads with the account', function (): void {
     $this->put('/api/v1/me/avatar', ['file' => Images::upload(Images::jpeg())])->assertOk();
     $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg())])->assertCreated();
-    $someoneElse = User::factory()->create();
+    $someoneElse = User::factory()->withPhone()->create();
     Sanctum::actingAs($someoneElse);
     $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg())])->assertCreated();
 

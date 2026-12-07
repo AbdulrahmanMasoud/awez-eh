@@ -150,7 +150,7 @@ it('refuses a reply to a request that closed while it was being written', functi
 
 it('lets any signed-in resident answer a public request, and links to their place', function (): void {
     $public = ServiceRequest::factory()->for($this->owner)->create(['area' => RequestArea::Marketplace, 'expires_at' => now()->addDays(7)]);
-    $shopkeeper = User::factory()->create();
+    $shopkeeper = User::factory()->withPhone()->create();
     $category = PlaceCategory::factory()->create();
     $shop = Place::factory()->for($shopkeeper)->published()->create(['place_category_id' => $category->id, 'name' => 'محل النور للأجهزة']);
     Place::factory()->for($shopkeeper)->create(['name' => 'محل لسه تحت المراجعة']);

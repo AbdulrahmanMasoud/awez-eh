@@ -16,7 +16,7 @@ it('puts photos\' sizes on the disk MEDIA_DISK names and their originals on MEDI
     Storage::fake('r2_private');
     Storage::fake('public');
     Storage::fake('local');
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $id = $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg())])->assertCreated()->json('data.id');
 

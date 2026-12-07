@@ -41,7 +41,7 @@ function upload(User $user): string
 it('answers with the photo\'s shape while its sizes are made on the media queue, then with both URLs', function (): void {
     Date::setTestNow('2026-11-26 10:00:00');
     Queue::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->withPhone()->create();
     Sanctum::actingAs($user);
 
     $id = $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg(1200, 900))])
@@ -79,7 +79,7 @@ it('answers with the photo\'s shape while its sizes are made on the media queue,
 });
 
 it('never gives the original a URL', function (): void {
-    $id = upload(User::factory()->create());
+    $id = upload(User::factory()->withPhone()->create());
 
     $json = $this->getJson("/api/v1/uploads/{$id}")->assertOk()->getContent();
 
@@ -88,10 +88,10 @@ it('never gives the original a URL', function (): void {
 });
 
 it('shows and deletes an upload for its uploader only (invariant 1)', function (): void {
-    $owner = User::factory()->create();
+    $owner = User::factory()->withPhone()->create();
     $id = upload($owner);
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->getJson("/api/v1/uploads/{$id}")->assertNotFound()->assertJsonPath('code', 'not_found');
     $this->deleteJson("/api/v1/uploads/{$id}")->assertNotFound();
 
@@ -102,7 +102,7 @@ it('shows and deletes an upload for its uploader only (invariant 1)', function (
 });
 
 it('deletes an upload with its files', function (): void {
-    $id = upload(User::factory()->create());
+    $id = upload(User::factory()->withPhone()->create());
     expect(mediaFileCounts())->toBe(['local' => 1, 'public' => 2]);
 
     $this->deleteJson("/api/v1/uploads/{$id}")->assertNoContent();
@@ -114,7 +114,7 @@ it('deletes an upload with its files', function (): void {
 
 it('forgets an upload after 24 hours, even before the cleanup', function (): void {
     Date::setTestNow('2026-11-26 10:00:00');
-    $id = upload(User::factory()->create());
+    $id = upload(User::factory()->withPhone()->create());
 
     Date::setTestNow('2026-11-27 09:59:59');
     $this->getJson("/api/v1/uploads/{$id}")->assertOk();
@@ -125,7 +125,7 @@ it('forgets an upload after 24 hours, even before the cleanup', function (): voi
 });
 
 it('answers 404 for an id that is not an upload', function (string $id): void {
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $this->getJson("/api/v1/uploads/{$id}")->assertNotFound()->assertJsonPath('code', 'not_found');
 })->with(['not-a-uuid', '019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c01']);
@@ -137,7 +137,7 @@ it('needs a signed-in account', function (): void {
 
 it('limits uploads per account per hour, avatars included', function (): void {
     MediaSettings::fake(['uploads_per_hour' => 2]);
-    $user = User::factory()->create();
+    $user = User::factory()->withPhone()->create();
     Sanctum::actingAs($user);
 
     $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg())])->assertCreated();
@@ -147,13 +147,13 @@ it('limits uploads per account per hour, avatars included', function (): void {
         ->assertJsonPath('code', 'too_many_requests');
 
     // Another account has its own budget.
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->post('/api/v1/uploads', ['file' => Images::upload(Images::jpeg())])->assertCreated();
 });
 
 it('deletes expired uploads with their files every hour, and a second run finds nothing to do', function (): void {
     Date::setTestNow('2026-11-26 10:00:00');
-    $user = User::factory()->create();
+    $user = User::factory()->withPhone()->create();
     $expired = upload($user);
     $expiredToo = upload($user);
 
