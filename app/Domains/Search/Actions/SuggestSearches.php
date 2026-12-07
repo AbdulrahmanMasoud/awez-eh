@@ -19,8 +19,11 @@ use Illuminate\Support\Facades\Date;
  * on: the trades, categories of places and districts whose name the text begins or resembles,
  * then terms people search often. Everything comes from the cache, so it answers at typing speed.
  *
- * A term is offered only once it was searched several times in the last days and found
- * something: one person's odd search is not shown to everyone.
+ * A term is offered only once it was searched several times in the last days, found something,
+ * and every word of it is a word some content holds (SearchVocabulary). Searched terms are text
+ * residents wrote that no admin reviewed: a term with one matching word finds something whatever
+ * its other words say, and a searcher counts again each day, so the counts alone would let anyone
+ * write a line of their own into what everyone is offered.
  */
 final readonly class SuggestSearches
 {
@@ -29,6 +32,10 @@ final readonly class SuggestSearches
     public const int MIN_LETTERS = 2;
 
     private const int SECONDS_PER_MINUTE = 60;
+
+    /** Every word of the term is a word search knows. */
+    private const string ONLY_KNOWN_WORDS = "not exists (select 1 from unnest(string_to_array(term, ' ')) as said(word)"
+        .' where not exists (select 1 from search_words where search_words.word = said.word))';
 
     public function __construct(private ReferenceNames $referenceNames) {}
 
@@ -80,6 +87,7 @@ final readonly class SuggestSearches
             fn (): array => SearchedTerm::query()
                 ->where('searched_on', '>=', Date::now()->subDays(Config::integer('awez.search.terms.suggest_days'))->toDateString())
                 ->where('results_count', '>', 0)
+                ->whereRaw(self::ONLY_KNOWN_WORDS)
                 ->groupBy('term')
                 ->havingRaw('sum(count) >= ?', [Config::integer('awez.search.terms.suggest_min_count')])
                 ->orderByRaw('sum(count) desc')

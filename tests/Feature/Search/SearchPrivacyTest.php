@@ -72,7 +72,8 @@ it('never carries an owner\'s number in any form, account id or email in any sea
     $item = UsedItem::factory()->for($owner)->published()->recycle($this->city)->recycle($this->district)->create(['title' => 'كرسي الاختبار', 'location' => $centre]);
 
     // The term itself is counted, and becomes a suggestion: it must not carry anything either.
-    SearchedTerm::factory()->create(['term' => 'الاختبار', 'count' => 9]);
+    // Stored as it is compared, without the article; the rows above made the word known.
+    SearchedTerm::factory()->create(['term' => 'اختبار', 'count' => 9]);
 
     $traces = [
         'the number as stored' => $phone->e164(),
@@ -95,7 +96,7 @@ it('never carries an owner\'s number in any form, account id or email in any sea
         ->and($answers['search']->json('data.providers.items.0.id'))->toBe($provider->id)
         ->and($answers['search']->json('data.places.items.0.id'))->toBe($place->id)
         ->and($answers['search']->json('data.used_items.items.0.id'))->toBe($item->id)
-        ->and($answers['suggest']->json('data.*.text'))->toContain('الاختبار');
+        ->and($answers['suggest']->json('data.*.text'))->toContain('اختبار');
 
     // The same again for a signed-in resident who owns none of it.
     Sanctum::actingAs(User::factory()->withPhone()->create());

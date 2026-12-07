@@ -9,6 +9,7 @@ use App\Domains\Search\Actions\SuggestSearches;
 use App\Domains\Search\Enums\SearchArea;
 use App\Domains\Search\Models\SearchedTerm;
 use App\Domains\Services\Models\Trade;
+use App\Support\Search\SearchVocabulary;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ beforeEach(function (): void {
     $this->carpentry = Trade::factory()->create(['name_ar' => 'نجار', 'name_en' => 'Carpenter', 'sort_order' => 2]);
     $this->supermarkets = PlaceCategory::factory()->create(['name_ar' => 'سوبر ماركت', 'name_en' => 'Supermarkets', 'sort_order' => 1]);
     $this->sweets = PlaceCategory::factory()->create(['name_ar' => 'حلويات', 'name_en' => 'Sweets', 'parent_id' => $this->supermarkets->id]);
+    // Words some content holds: a term is offered only when all its words are such words.
+    new SearchVocabulary()->remember('سباك شاطر ممتاز اسمه فلان سباكه غاز قديم جديد رقم 1 2 3 4 5 6 7 8 9 10 11 12');
 });
 
 /**
@@ -74,6 +77,21 @@ it('adds terms people search often, once they were searched enough and found som
         ['type' => 'term', 'id' => null, 'text' => 'سباك ممتاز'],
         ['type' => 'term', 'id' => null, 'text' => 'سباك شاطر'],
     ]);
+});
+
+it('never offers a term with a word no content holds: nobody can write a line of their own into the suggestions', function (): void {
+    // Any term with one word that matches finds something, so "found something" does not vouch
+    // for the other words, and one person counts again every day.
+    SearchedTerm::factory()->create(['term' => 'سباك حرامي', 'count' => 50, 'results_count' => 12]);
+    SearchedTerm::factory()->create(['term' => 'سباك شاطر', 'count' => 5, 'results_count' => 12]);
+
+    expect(array_column(suggestions('سباك'), 'text'))->toBe(['سباك', 'سباك شاطر']);
+
+    // Once content holds the word, the term describes something residents can find.
+    new SearchVocabulary()->remember('حرامي');
+    $this->travel(16)->minutes();
+
+    expect(array_column(suggestions('سباك'), 'text'))->toBe(['سباك', 'سباك حرامي', 'سباك شاطر']);
 });
 
 it('answers from the cache: no query once it is warm, and a renamed trade is seen at once', function (): void {
