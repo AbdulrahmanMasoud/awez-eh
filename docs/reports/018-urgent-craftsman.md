@@ -135,6 +135,8 @@ The panel's page was not opened in a browser in this run: its rows, filters and 
 
 On `testing`: `migrate:fresh --seed`; `migrate:rollback --step=2` (the urgent table, the columns, the checks and the settings gone); `migrate` again.
 
+**After the merge (PR #31):** the migration failed on the main checkout's development database: ten older craftsmen held `is_available = true` from before the column meant anything, and the new check refuses an available craftsman with no place. It rolled back whole (nothing was changed). A migration dated just before it, `reset_provider_availability`, now sets everyone unavailable first; on `testing`: rollback of the three, five craftsmen set available by hand, `migrate` again, none available after. The first run's `testing` and CI databases had no such rows, which is why the gate did not see it.
+
 ## Not done and follow-ups
 
 - **The craftsman's place is not followed live**: it is where they said they were when they turned availability on. The app must send it again as they move.
