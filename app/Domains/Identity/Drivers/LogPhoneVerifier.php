@@ -8,6 +8,7 @@ use App\Domains\Identity\Contracts\PhoneVerifier;
 use App\Domains\Identity\Data\PhoneChallenge;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Models\User;
+use App\Exceptions\InvalidPhoneNumber;
 use App\Support\PhoneNumber;
 use Psr\Log\LoggerInterface;
 
@@ -28,8 +29,13 @@ final readonly class LogPhoneVerifier implements PhoneVerifier
         return PhoneVerificationDriver::Log;
     }
 
-    public function start(User $user, PhoneNumber $phone, string $ipAddress): PhoneChallenge
+    public function start(User $user, ?PhoneNumber $phone, string $ipAddress): PhoneChallenge
     {
+        // A typed code proves a number only when we know which number it was sent to.
+        if (! $phone instanceof PhoneNumber) {
+            throw new InvalidPhoneNumber;
+        }
+
         $issued = $this->codes->issue($user, $phone, $this->driver(), $ipAddress);
 
         // The number is masked, as everywhere; the code is what a developer reads here.

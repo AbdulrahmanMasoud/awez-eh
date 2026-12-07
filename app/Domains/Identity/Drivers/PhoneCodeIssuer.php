@@ -6,6 +6,7 @@ namespace App\Domains\Identity\Drivers;
 
 use App\Domains\Identity\Data\IssuedPhoneCode;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
+use App\Domains\Identity\Models\PhoneVerification;
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\PhoneCodeHasher;
 use App\Support\PhoneNumber;
@@ -23,10 +24,9 @@ final readonly class PhoneCodeIssuer
         private int $expiresMinutes,
     ) {}
 
-    public function issue(User $user, PhoneNumber $phone, PhoneVerificationDriver $driver, string $ipAddress): IssuedPhoneCode
+    public function issue(User $user, ?PhoneNumber $phone, PhoneVerificationDriver $driver, string $ipAddress): IssuedPhoneCode
     {
-        // random_int is a CSPRNG; padding keeps codes like 004215 at full length.
-        $code = str_pad((string) random_int(0, 10 ** $this->codeLength - 1), $this->codeLength, '0', STR_PAD_LEFT);
+        $code = $driver === PhoneVerificationDriver::WhatsappInbound ? $this->codeNoOpenConfirmationHas() : $this->code();
 
         $verification = $user->phoneVerifications()->create([
             'phone' => $phone,
@@ -37,5 +37,28 @@ final readonly class PhoneCodeIssuer
         ]);
 
         return new IssuedPhoneCode($verification, $code, $this->codeLength);
+    }
+
+    private function code(): string
+    {
+        // random_int is a CSPRNG; padding keeps codes like 004215 at full length.
+        return str_pad((string) random_int(0, 10 ** $this->codeLength - 1), $this->codeLength, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * On WhatsApp the code alone finds the confirmation, so two open ones never share a code.
+     */
+    private function codeNoOpenConfirmationHas(): string
+    {
+        do {
+            $code = $this->code();
+            $taken = PhoneVerification::query()
+                ->open()
+                ->where('driver', PhoneVerificationDriver::WhatsappInbound)
+                ->where('code_hash', $this->hasher->hash($code))
+                ->exists();
+        } while ($taken);
+
+        return $code;
     }
 }

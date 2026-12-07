@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Identity\Actions;
 
+use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Exceptions\PhoneTaken;
 use App\Domains\Identity\Exceptions\VerificationCodeExpired;
 use App\Domains\Identity\Exceptions\VerificationCodeInvalid;
@@ -36,7 +37,13 @@ final readonly class ConfirmPhone
         // A wrong code is answered after the transaction commits: throwing inside it would roll
         // back the attempt it just counted, and the attempts would never run out.
         $failure = DB::transaction(function () use ($user, $code): ?DomainException {
-            $verification = $user->phoneVerifications()->open()->latest('id')->lockForUpdate()->first();
+            $verification = $user->phoneVerifications()
+                ->open()
+                // On WhatsApp the app holds the code: typing it back proves nothing about the number.
+                ->where('driver', PhoneVerificationDriver::Log)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
             $maxAttempts = $this->config->integer('awez.phone_verification.max_attempts');
 
             if ($verification === null || $verification->phone === null || $verification->attempts >= $maxAttempts) {

@@ -146,7 +146,7 @@ return [
     /*
     | Confirming a resident's mobile number (ADR 0003). `log` writes the code to the
     | `phone_verification` log channel and is refused at boot outside local and testing;
-    | `whatsapp_inbound` comes with step 4.3b. Each limit allows `max` starts in `minutes`.
+    | `whatsapp_inbound` (step 4.3b) confirms the number that sends the code to our WhatsApp number. Each limit allows `max` starts in `minutes`.
     */
     'phone_verification' => [
         'driver' => env('AWEZ_PHONE_VERIFICATION_DRIVER', 'log'),
@@ -158,6 +158,28 @@ return [
             'user' => [['max' => 5, 'minutes' => 60]],
             'ip' => [['max' => 20, 'minutes' => 60]],
         ],
+    ],
+
+    /*
+    | Our WhatsApp business number on Meta's Cloud API (step 4.3b, ADR 0003). `number` is the
+    | number residents write to, in digits with the country code (201012345678): it goes into the
+    | wa.me link. The webhook checks deliveries with `app_secret` and answers Meta's first check
+    | with `verify_token`. Replies go through `client`: `log` writes them to the `whatsapp` log
+    | channel, `cloud` sends them with `phone_number_id` and `access_token`. None of these is ever
+    | committed or logged.
+    */
+    'whatsapp' => [
+        'number' => env('AWEZ_WHATSAPP_NUMBER'),
+        'app_secret' => env('AWEZ_WHATSAPP_APP_SECRET'),
+        'verify_token' => env('AWEZ_WHATSAPP_VERIFY_TOKEN'),
+        'client' => env('AWEZ_WHATSAPP_CLIENT', 'log'),
+        'phone_number_id' => env('AWEZ_WHATSAPP_PHONE_NUMBER_ID'),
+        'access_token' => env('AWEZ_WHATSAPP_ACCESS_TOKEN'),
+        'graph_url' => env('AWEZ_WHATSAPP_GRAPH_URL', 'https://graph.facebook.com/v23.0'),
+        // A number that sends this many wrong codes in an hour is not matched again that hour.
+        'wrong_codes_per_hour' => 5,
+        // Stored messages are deleted after this many days.
+        'keep_days' => 30,
     ],
 
     /*

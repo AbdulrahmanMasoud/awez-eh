@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Identity;
 
+use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Http\SignedInRequest;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\RequiredIf;
 
 final class StartPhoneVerificationRequest extends FormRequest
 {
@@ -18,21 +22,22 @@ final class StartPhoneVerificationRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<string|RequiredIf>>
      */
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:32'],
+            // On WhatsApp the number may be left out: the one that sends the code is confirmed.
+            'phone' => [Rule::requiredIf(Config::string('awez.phone_verification.driver') !== PhoneVerificationDriver::WhatsappInbound->value), 'nullable', 'string', 'max:32'],
         ];
     }
 
     /**
      * An Egyptian mobile, typed any common way; anything else is `invalid_phone_number`.
      */
-    public function phone(): PhoneNumber
+    public function phone(): ?PhoneNumber
     {
-        return PhoneNumber::from($this->string('phone')->toString());
+        return $this->filled('phone') ? PhoneNumber::from($this->string('phone')->toString()) : null;
     }
 
     public function ipAddress(): string
@@ -46,7 +51,7 @@ final class StartPhoneVerificationRequest extends FormRequest
     public function bodyParameters(): array
     {
         return [
-            'phone' => ['description' => 'An Egyptian mobile number (010, 011, 012, 015), with or without +20; Arabic-Indic digits work too.', 'example' => '01012345678'],
+            'phone' => ['description' => 'An Egyptian mobile number (010, 011, 012, 015), with or without +20; Arabic-Indic digits work too. When confirmation is on WhatsApp it may be left out: the number that sends the code is the one confirmed. When given, only that number may send it.', 'example' => '01012345678'],
         ];
     }
 }

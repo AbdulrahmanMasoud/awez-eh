@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Bookings\Jobs\DeclineStaleBookings;
 use App\Domains\Bookings\Jobs\FlagOverdueViewings;
 use App\Domains\Bookings\Jobs\SweepUrgent;
+use App\Domains\Identity\Jobs\SweepWhatsapp;
 use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
 use App\Domains\Requests\Jobs\ExpireRequests;
@@ -31,6 +32,8 @@ Schedule::job(new FlagOverdueViewings)->hourly();
 // Urgent requests ("a craftsman in 30 minutes", step 3.3): whatever a timed job missed is moved
 // on each minute, and availability nobody renewed turns itself off (step 4.2).
 Schedule::job(new SweepUrgent)->everyMinute();
+// WhatsApp messages nobody read are queued again; those older than 30 days are deleted.
+Schedule::job(new SweepWhatsapp)->everyTenMinutes();
 Schedule::job(new EndStaleAvailabilities)->everyTenMinutes();
 
 // The craftsmen's earned badges are worked out again every night (step 3.2).
