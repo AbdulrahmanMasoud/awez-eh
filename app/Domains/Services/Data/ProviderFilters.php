@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Data;
 
+use App\Domains\Services\Enums\ProviderBadge;
 use App\Domains\Services\Enums\ProviderSort;
 use App\Support\Geo\Point;
 use App\Support\Search\ListSearch;
@@ -25,5 +26,6 @@ final class ProviderFilters extends Data
         public readonly ?Point $near,
         public readonly ProviderSort $sort,
         public readonly ?ListSearch $search = null,
+        public readonly ?ProviderBadge $badge = null,
     ) {}
 }

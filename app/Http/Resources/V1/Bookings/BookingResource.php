@@ -13,6 +13,7 @@ use App\Domains\Bookings\Support\BookingMoves;
 use App\Domains\Bookings\Support\BookingParties;
 use App\Domains\Identity\Models\User;
 use App\Domains\RealEstate\Models\Property;
+use App\Domains\Reviews\Models\Review;
 use App\Domains\Services\Models\Provider;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Identity\PublicProfileFields;
@@ -49,6 +50,7 @@ final class BookingResource extends JsonResource
         $price = $booking->estimated_price;
         $resident = $booking->resident;
         $counterpart = $booking->counterpart;
+        $review = $booking->review;
 
         return [
             'id' => $booking->id,
@@ -67,6 +69,9 @@ final class BookingResource extends JsonResource
             'request_reply_id' => $booking->request_reply_id,
             ...$this->address($role),
             'allowed_actions' => $role instanceof BookingActor ? resolve(BookingMoves::class)->allowedTo($role, $booking->kind, $booking->status) : [],
+            // A completed visit the resident has not reviewed yet (the days it may be reviewed in are WriteReview's to check).
+            'review' => $review instanceof Review ? ['id' => $review->id, 'rating' => $review->rating] : null,
+            'can_review' => $role === BookingActor::Resident && $booking->kind === BookingKind::ServiceVisit && $booking->status === BookingStatus::Completed && ! $review instanceof Review,
             'created_at' => $booking->created_at?->toIso8601ZuluString(),
             // Loaded on the booking's own page only.
             ...($booking->relationLoaded('timeline')

@@ -16,6 +16,7 @@ use App\Domains\RealEstate\Actions\TakeDownProperty;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\Requests\Support\ReplyReportKind;
 use App\Domains\Requests\Support\RequestReportKind;
+use App\Domains\Reviews\Support\ReviewReportKind;
 use App\Domains\Services\Actions\TakeDownProvider;
 use App\Domains\Services\Models\Provider;
 use Illuminate\Contracts\Foundation\Application;
@@ -56,6 +57,7 @@ final class ModerationServiceProvider extends ServiceProvider
                 ),
                 $app->make(RequestReportKind::class),
                 $app->make(ReplyReportKind::class),
+                $app->make(ReviewReportKind::class),
                 $app->make(UserReportKind::class),
             );
 

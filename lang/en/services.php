@@ -46,4 +46,10 @@ return [
         'verified' => 'verified', 'sort' => 'sort', 'id_front' => 'front of the ID', 'id_back' => 'back of the ID',
         'holding_id' => 'photo holding the ID',
     ],
+    'badges' => [
+        'verified' => 'Verified',
+        'quick_reply' => 'Quick to answer',
+        'many_jobs' => 'Many jobs done',
+        'top_rated' => 'Top rated',
+    ],
 ];

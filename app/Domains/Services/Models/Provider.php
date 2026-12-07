@@ -17,6 +17,8 @@ use App\Domains\Moderation\Models\Concerns\FoundWhenPublished;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
 use App\Domains\Moderation\Support\ContentState;
+use App\Domains\Reviews\Models\Review;
+use App\Domains\Services\Enums\ProviderBadge;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Policies\ProviderPolicy;
 use App\Support\Casts\PointCast;
@@ -35,6 +37,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A craftsman's profile, one per account. The rating is kept as a sum and a count, so the average
@@ -45,6 +48,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[UsePolicy(ProviderPolicy::class)]
 final class Provider extends Model implements HasMediaCollections, LimitsSearch, ModeratedContent
 {
+    /** How many reviews the craftsman's page in the panel shows. */
+    public const int LATEST_REVIEWS = 10;
+
     use FoundWhenPublished;
 
     /** @use HasFactory<ProviderFactory> */
@@ -85,6 +91,19 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
     public function isVerified(): bool
     {
         return $this->verification === ProviderVerification::Verified;
+    }
+
+    /**
+     * The badges on the profile, by name: verified first, then the earned ones as
+     * RefreshProviderBadges last kept them.
+     *
+     * @return list<string>
+     */
+    public function badgeNames(): array
+    {
+        $earned = array_values(array_filter($this->badges, is_string(...)));
+
+        return [...($this->isVerified() ? [ProviderBadge::Verified->value] : []), ...$earned];
     }
 
     /**
@@ -153,6 +172,24 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
         return $this->hasMany(ProviderPrice::class)->orderBy('sort_order');
     }
 
+    /**
+     * @return MorphMany<Review, $this>
+     */
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(Review::class, 'reviewable');
+    }
+
+    /**
+     * The newest reviews, hidden ones included: for the craftsman's page in the panel.
+     *
+     * @return MorphMany<Review, $this>
+     */
+    public function latestReviews(): MorphMany
+    {
+        return $this->reviews()->with('reviewer')->latest('id')->limit(self::LATEST_REVIEWS);
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addImageCollection(self::AVATAR)->singleFile();
@@ -185,6 +222,8 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
             'rating_sum' => 'integer',
             'rating_count' => 'integer',
             'jobs_done' => 'integer',
+            'badges' => 'array',
+            'answer_seconds_median' => 'integer',
             'status' => ContentStatus::class,
             'changed_since_review' => 'boolean',
             'reviewed_at' => 'datetime',

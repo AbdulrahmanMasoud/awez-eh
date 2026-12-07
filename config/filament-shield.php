@@ -9,6 +9,7 @@ use App\Filament\Resources\PlaceClaims\PlaceClaimResource;
 use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Properties\PropertyResource;
 use App\Filament\Resources\Providers\ProviderResource;
+use App\Filament\Resources\Reviews\ReviewResource;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Resources\UsedItems\UsedItemResource;
 use App\Filament\Resources\Users\UserResource;
@@ -211,6 +212,7 @@ return [
             ServiceRequestResource::class => ['viewAny', 'view', 'close', 'rematch', 'answerAsPlatform', 'viewRealEstate'],
             BookingResource::class => ['viewAny', 'view', 'viewBrokered', 'runBrokered', 'revealResidentPhone'],
             LeadResource::class => ['viewAny'],
+            ReviewResource::class => ['viewAny', 'hide'],
         ],
         'exclude' => [
             //

@@ -88,6 +88,10 @@ use App\Http\Controllers\Api\V1\Requests\ShowRequestController;
 use App\Http\Controllers\Api\V1\Requests\StoreReplyController;
 use App\Http\Controllers\Api\V1\Requests\StoreRequestController;
 use App\Http\Controllers\Api\V1\Requests\UpdateReplyController;
+use App\Http\Controllers\Api\V1\Reviews\ListProviderReviewsController;
+use App\Http\Controllers\Api\V1\Reviews\ReplyToReviewController;
+use App\Http\Controllers\Api\V1\Reviews\StoreReviewController;
+use App\Http\Controllers\Api\V1\Reviews\UpdateReviewController;
 use App\Http\Controllers\Api\V1\Search\SearchEverythingController;
 use App\Http\Controllers\Api\V1\Search\SuggestSearchesController;
 use App\Http\Controllers\Api\V1\Services\ArchiveOwnProviderController;
@@ -119,6 +123,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     // Public: published craftsmen, and a signed-in craftsman's own profile through the same route.
     Route::get('providers', ListProvidersController::class)->name('providers.index');
     Route::get('providers/{provider}', ShowProviderController::class)->name('providers.show');
+    Route::get('providers/{provider}/reviews', ListProviderReviewsController::class)->name('providers.reviews');
     Route::get('services/options', ShowServicesOptionsController::class)->name('services.options');
 
     // Public: published places with their items and offers, and a signed-in owner's own through the same routes.
@@ -229,6 +234,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('me/bookings', ListOwnBookingsController::class)->name('me.bookings');
         Route::get('me/bookings/incoming', ListIncomingBookingsController::class)->name('me.bookings.incoming');
         Route::get('bookings/{booking}', ShowBookingController::class)->name('bookings.show');
+        // Reviews: after a completed visit only, by its resident; answered once by the craftsman.
+        Route::post('bookings/{booking}/review', StoreReviewController::class)->name('bookings.review');
+        Route::patch('reviews/{review}', UpdateReviewController::class)->name('reviews.update');
+        Route::post('reviews/{review}/reply', ReplyToReviewController::class)->name('reviews.reply');
         Route::post('bookings/{booking}/reschedule', RescheduleBookingController::class)->name('bookings.reschedule');
         Route::post('bookings/{booking}/{move}', MoveBookingController::class)->whereIn('move', BookingMove::values())->name('bookings.move');
 

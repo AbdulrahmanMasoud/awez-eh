@@ -57,4 +57,9 @@ return [
         'too_far' => 'That is too far ahead. Choose a nearer time.',
         'outside_hours' => 'That is outside booking hours. Choose another hour.',
     ],
+    'not_reviewable' => 'This booking cannot be reviewed.',
+    'already_reviewed' => 'You already reviewed this booking.',
+    'review_window_closed' => 'The time to review this visit has passed.',
+    'review_edit_closed' => 'The time to edit this review has passed.',
+    'review_already_answered' => 'You already answered this review.',
 ];

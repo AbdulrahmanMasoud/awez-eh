@@ -10,7 +10,7 @@ namespace App\Domains\Bookings\Support;
 final class BookingRelations
 {
     /** @var list<string> */
-    public const array SHOWN = ['bookable', 'resident.media', 'counterpart.media'];
+    public const array SHOWN = ['bookable', 'resident.media', 'counterpart.media', 'review'];
 
     /** A booking's own page adds its timeline. */
     public const array WITH_TIMELINE = [...self::SHOWN, 'timeline'];

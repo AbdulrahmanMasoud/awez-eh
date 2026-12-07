@@ -36,6 +36,8 @@ use App\Domains\RealEstate\Models\PropertyAgreement;
 use App\Domains\Requests\Enums\RequestArea;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Reviews\Models\Review;
+use App\Domains\Services\Actions\ApplyRatingChange;
+use App\Domains\Services\Actions\RefreshProviderBadges;
 use App\Domains\Services\Models\Provider;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
@@ -148,6 +150,8 @@ final class DemoInteractionSeeder extends Seeder
         $this->seedCommissions();
         $this->seedPromotions();
         $this->seedCityGuide();
+        // The seeded visits and answers are written without the Actions, so nothing has worked the badges out yet.
+        Provider::query()->lazyById()->each(fn (Provider $provider): array => resolve(RefreshProviderBadges::class)->handle($provider));
     }
 
     private function seedConversations(): void
@@ -292,9 +296,10 @@ final class DemoInteractionSeeder extends Seeder
             $status = $next;
         }
 
-        $booking->forceFill(['status' => $status])->save();
+        $booking->forceFill(['status' => $status, 'completed_at' => $status === BookingStatus::Completed ? $at : null])->save();
 
-        if ($status === BookingStatus::Completed) {
+        // Only a craftsman's visit is reviewed (step 3.2).
+        if ($status === BookingStatus::Completed && $bookable instanceof Provider) {
             $this->review($booking, $resident);
         }
 
@@ -325,8 +330,15 @@ final class DemoInteractionSeeder extends Seeder
         ]);
 
         if ($review->rating === 2) {
-            // An admin hid an offensive review: only its reviewer still sees it.
+            // An admin hid an offensive review: only its reviewer still sees it, and it is not counted.
             $review->forceFill(['is_hidden' => true, 'hidden_by' => $this->staff->id, 'hidden_at' => CarbonImmutable::now()->subDay()])->save();
+
+            return;
+        }
+
+        // On top of the made-up totals of the demo profile, so the review that shows is counted.
+        if ($booking->bookable instanceof Provider) {
+            resolve(ApplyRatingChange::class)->handle($booking->bookable, $review->rating, 1);
         }
     }
 

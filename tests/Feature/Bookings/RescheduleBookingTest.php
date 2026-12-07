@@ -66,7 +66,7 @@ it('keeps a booking asked for when either side moves it before it is answered', 
 })->with(['resident', 'craftsman']);
 
 it('gives no new time to a booking that started or is over', function (BookingStatus $status): void {
-    $this->visit->forceFill(['status' => $status])->save();
+    $this->visit->forceFill(['status' => $status, 'completed_at' => $status === BookingStatus::Completed ? now() : null])->save();
 
     $this->actingAs($this->resident, 'sanctum')->postJson("/api/v1/bookings/{$this->visit->id}/reschedule", $this->new)->assertConflict()->assertJsonPath('code', 'booking_move_not_allowed');
 

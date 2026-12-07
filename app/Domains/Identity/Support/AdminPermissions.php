@@ -74,6 +74,12 @@ final class AdminPermissions
     /** العملاء المحتملين: the leads, read only. They are never written or changed in the panel. */
     private const array LEAD_ABILITIES = ['ViewAny'];
 
+    /** التقييمات: the list of reviews, and hiding or restoring one with a reason. */
+    private const array REVIEW_ABILITIES = ['ViewAny', 'Hide'];
+
+    /** إعدادات التقييمات: how long a review may be written and edited, and what earns a badge (ReviewsSettings, page ReviewSettings). */
+    public const string REVIEW_SETTINGS = 'View:ReviewSettings';
+
     /** إعدادات الحجوزات: booking hours, limits and when an unanswered booking is declined (BookingsSettings, page BookingSettings). */
     public const string BOOKING_SETTINGS = 'View:BookingSettings';
 
@@ -134,6 +140,7 @@ final class AdminPermissions
             ...self::of('ServiceRequest', self::REQUEST_ABILITIES),
             ...self::of('Booking', self::BOOKING_ABILITIES),
             ...self::of('Lead', self::LEAD_ABILITIES),
+            ...self::of('Review', self::REVIEW_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
@@ -146,6 +153,7 @@ final class AdminPermissions
             self::REPORTS,
             self::REPORT_SETTINGS,
             self::BOOKING_SETTINGS,
+            self::REVIEW_SETTINGS,
         ];
     }
 
@@ -170,6 +178,8 @@ final class AdminPermissions
                 ...self::of('ServiceRequest', ['ViewAny', 'View', 'Close', 'Rematch']),
                 // A dispute over a booking reaches a moderator: they read it, with its timeline.
                 ...self::of('Booking', ['ViewAny', 'View']),
+                // Reviews show without anyone reading them first: moderators hide the abusive ones.
+                ...self::of('Review', self::REVIEW_ABILITIES),
                 self::REVIEW_QUEUE,
                 self::REPORTS,
             ],
