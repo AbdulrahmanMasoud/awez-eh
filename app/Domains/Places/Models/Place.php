@@ -236,6 +236,17 @@ final class Place extends Model implements HasMediaCollections, LimitsSearch, Mo
         $this->addImageCollection(self::PHOTOS);
     }
 
+    /**
+     * The share page (/s/{id}) shows the cover, else the first photo, else the logo.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function shareCollections(): array
+    {
+        return [self::COVER, self::PHOTOS, self::LOGO];
+    }
+
     protected function collectionLimits(MediaSettings $settings): array
     {
         return [self::PHOTOS => $settings->place_photos];

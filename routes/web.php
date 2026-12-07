@@ -2,8 +2,5 @@
 
 declare(strict_types=1);
 
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
-
-Route::get('/', fn (): Factory|View => view('welcome'));
+// The `web` group (sessions, cookies, CSRF) has no routes of the app's own: the admin panel
+// registers its routes itself, and the public pages are in routes/pages.php, without a session.

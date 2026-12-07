@@ -18,6 +18,13 @@ interface HasMediaCollections extends HasMedia
     public function mediaLimit(string $collection): int;
 
     /**
+     * The photo collections whose photos get the link-preview JPEG, the preferred first.
+     *
+     * @return list<string>
+     */
+    public function shareCollections(): array;
+
+    /**
      * The model's key, as the media rows store it (Eloquent's, which declares no return type).
      *
      * @return mixed

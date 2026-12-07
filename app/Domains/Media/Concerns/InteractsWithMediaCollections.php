@@ -40,6 +40,26 @@ trait InteractsWithMediaCollections
             $conversion->format('webp');
             $conversion->quality(Config::integer('awez.media.webp_quality'));
         }
+
+        if ($this->shareCollections() !== []) {
+            // Cropped to the shape link previews use, from the middle.
+            $share = $this->addMediaConversion(MediaConversions::SHARE)->nonOptimized()->queued();
+            $share->performOnCollections(...$this->shareCollections());
+            $share->fit(Fit::Crop, MediaConversions::SHARE_WIDTH, MediaConversions::SHARE_HEIGHT);
+            $share->format('jpg');
+            $share->quality(Config::integer('awez.media.jpeg_quality'));
+        }
+    }
+
+    /**
+     * The photo collections a share page may take its preview image from, the preferred first.
+     * None by default: only what has a public page overrides it.
+     *
+     * @return list<string>
+     */
+    public function shareCollections(): array
+    {
+        return [];
     }
 
     public function mediaLimit(string $collection): int

@@ -282,6 +282,20 @@ Tick a box only after its verification has been run and passed. A step without a
 
 ## Phase 4 — Launch
 
+- [ ] **4.0 Web readiness**: what the PWA needs from the backend, and public share pages.
+    - **Task 020.**
+        - **CORS.** Only `/api/*` answers cross-origin, and only to the origins in `config('awez.web.app_origins')` (`AWEZ_WEB_APP_ORIGINS`, comma separated; none by default). Allowed request headers: `Authorization`, `Accept`, `Accept-Language`, `Content-Type`, `X-Request-Id`; exposed: `X-Request-Id`, `Retry-After`. No credentials: tokens are Bearer tokens, never cookies, so there is no CSRF surface.
+        - **Google on the web.** The web client id is one more entry of `AWEZ_GOOGLE_CLIENT_IDS`; a token whose audience is the web client signs in. Apple on the web stays optional.
+        - **`GET /api/v1/app/config`** (public, cached): the minimum supported app version, the phone confirmation method, the city (id, name, centre), the feature switches (`urgent`), the support WhatsApp number and the app's own URL.
+        - **Web push**: step 3.4's `web` platform is enough; the payload is checked to carry what a service worker needs (title, body, a link, a tag).
+        - **Share pages**, server-rendered Blade in Arabic, RTL, no JavaScript: `/p/{id}` property, `/c/{id}` craftsman, `/s/{id}` place, `/u/{id}` used item. Each has Open Graph and Twitter tags (title, description, image, site name), a canonical URL, the main facts and photos, and a button "افتح في عاوز إيه" to the PWA's route (`config('awez.web.app_url')`). Published content only: anything else, and an id that is not one, answers a friendly Arabic 404 page. A brokered property's page names the platform, never the owner (invariant 2).
+        - **The share image**: a third conversion, `share`, a 1200×630 JPEG cropped from each photo of the four shareable collections; the page uses the first photo's, and a default image when there is none yet.
+        - **`GET /api/v1/{properties|providers|places|used-items}/{id}/share`**: the share URL and a ready Arabic text for WhatsApp. Published content only.
+        - **SEO.** `sitemap.xml` of the index pages and every published listing, kept in the cache and rebuilt by a scheduled job; `robots.txt` naming it and closing `/api`, `/admin` and `/webhooks`; an index page per section (`/properties-for-rent`, `/properties-for-sale`, `/craftsmen`, `/places`, `/used-items`) and per section and district (`/{section}/{district slug}`), paginated.
+    - Verify:
+        - `sail composer check` green; the brokered search test extended to the share and index pages.
+        - Real run: each share page's HTML and OG tags; the OG image's size; a brokered property's page searched for its owner; a draft's page answers 404; `sitemap.xml`; each page's HTML size and time.
+        - A screenshot of a share page at a phone's width.
 - [ ] **4.1 Advertiser statistics** (views, calls, messages) and featured listings.
 - [x] **4.2 Craftsman mode** (availability, accepting urgent jobs).
     - **Task 018.**
@@ -289,7 +303,7 @@ Tick a box only after its verification has been run and passed. A step without a
         - Availability turns itself off `availability_hours` (8) after it was last renewed, by a scheduled idempotent job, and the craftsman is told.
         - `GET /api/v1/me/provider/urgent` lists the urgent jobs waiting for this craftsman's answer; `GET /api/v1/me/provider/urgent-stats` counts the offers received, answered and accepted, and the average time to answer.
 - [ ] **4.3 Commissions** in Filament: agreements, leads per listing, commission entries.
-- [ ] **4.3b Phone confirmation by WhatsApp**: the resident sends a pre-filled code to our WhatsApp number; the webhook confirms the number (ADR 0003).
+- [x] **4.3b Phone confirmation by WhatsApp**: the resident sends a pre-filled code to our WhatsApp number; the webhook confirms the number (ADR 0003).
     - **Task 019.**
         - **The driver.** `whatsapp_inbound` implements `PhoneVerifier`: `POST /api/v1/me/phone` answers `{ method: "whatsapp", link, expires_at }`, where `link` is `https://wa.me/<our number>?text=<a short Arabic message with a one-time code>`. With this driver `phone` is optional: without it, whatever WhatsApp number sends the code becomes the account's number; with it, another sender is refused. Codes, expiry, attempts and the rate limits are step 1.4's. A code is never the same as another open one. `POST me/phone/confirm` never confirms a WhatsApp confirmation: knowing the code proves nothing there.
         - **The webhook.** `GET /webhooks/whatsapp` answers Meta's challenge for our verify token. `POST /webhooks/whatsapp` checks `X-Hub-Signature-256` against the app secret in constant time (403 and nothing stored otherwise), stores each message once in `whatsapp_events` (unique by message id), queues `ProcessWhatsappEvent` with the row's id and answers 200. No other parsing and no outbound call in the request.

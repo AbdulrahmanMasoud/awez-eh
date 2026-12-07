@@ -27,6 +27,11 @@
         <env name="AWEZ_SIGN_IN_FAKE" value="false" force="true"/>
         <env name="AWEZ_PHONE_VERIFICATION_DRIVER" value="log" force="true"/>
         <env name="AWEZ_WHATSAPP_CLIENT" value="log" force="true"/>
+        <env name="AWEZ_WEB_APP_ORIGINS" value="https://app.awez.test, https://staging.awez.test" force="true"/>
+        <env name="AWEZ_WEB_APP_URL" value="https://app.awez.test" force="true"/>
+        <env name="AWEZ_SUPPORT_WHATSAPP" value="201000000001" force="true"/>
+        <env name="AWEZ_FEATURE_URGENT" value="true" force="true"/>
+        <env name="AWEZ_APP_MIN_VERSION" value="1.0.0" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
