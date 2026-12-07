@@ -26,7 +26,7 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 015 | [Bookings (BUILD_PLAN 3.1)](015-bookings.md)                                   | done   | #27 |
 | 016 | [Reviews and badges (BUILD_PLAN 3.2)](016-reviews.md)                          | done   | #28 |
 | 017 | [Notifications and push (BUILD_PLAN 3.4)](017-notifications.md)                | done   | #29 |
-| 018 | [Craftsman mode and urgent dispatch (BUILD_PLAN 4.2 and 3.3)](018-urgent-craftsman.md) | review | #30 |
+| 018 | [Craftsman mode and urgent dispatch (BUILD_PLAN 4.2 and 3.3)](018-urgent-craftsman.md) | done   | #30 |
 | 019 | [Phone confirmation by WhatsApp (BUILD_PLAN 4.3b)](019-whatsapp-confirmation.md) | ready  |     |
 | 020 | [Web readiness (BUILD_PLAN 4.0)](020-web-readiness.md)                         | ready  |     |
 | 021 | [Production (BUILD_PLAN 4.4)](021-production.md)                               | ready  |     |

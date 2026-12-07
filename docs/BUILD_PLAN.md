@@ -252,7 +252,7 @@ Tick a box only after its verification has been run and passed. A step without a
         - `sail composer check` green; mutation score 100 for `BadgeRules`, `ReviewerName` and `ReviewText`.
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=2`, `migrate` again.
         - Real run on the worktree's stack: a completed demo visit reviewed, the craftsman's place in the list by rating changed, the answer, an edit, hide and restore with the counters read each time; the daily job twice; the `badge` filter.
-- [ ] **3.3 Urgent craftsman** ("in 30 minutes"): dispatch to the nearest three available, offers with arrival time, acceptance.
+- [x] **3.3 Urgent craftsman** ("in 30 minutes"): dispatch to the nearest three available, offers with arrival time, acceptance.
     - **Task 018**, with step 4.2.
         - **The request.** `POST /api/v1/urgent` (`trade_id`, a pin, a note, up to 3 photos): a booking with `is_urgent`, no craftsman yet (`bookable_id` and `counterpart_id` empty, `trade_id` set), status `requested`. One open urgent request per resident and `urgent.requests_per_day` a day. The hours of ordinary bookings do not apply.
         - **Dispatch.** `DispatchUrgentBooking` (queued, idempotent, by booking id and round) asks the nearest `providers_per_round` (3) available craftsmen of the trade whose service radius reaches the pin, by distance from where they are now, in SQL; never one already asked, one across a block, or the resident's own profile. Each is an `urgent_dispatches` row (unique per booking and craftsman) and an urgent push that muting does not stop.
@@ -283,13 +283,23 @@ Tick a box only after its verification has been run and passed. A step without a
 ## Phase 4 — Launch
 
 - [ ] **4.1 Advertiser statistics** (views, calls, messages) and featured listings.
-- [ ] **4.2 Craftsman mode** (availability, accepting urgent jobs).
+- [x] **4.2 Craftsman mode** (availability, accepting urgent jobs).
     - **Task 018.**
         - `PUT /api/v1/me/provider/availability` (`available`, and a pin when turning it on): for a published profile whose account has a confirmed number and, while `urgent.require_verified` is on, a verified craftsman. Where they are now is kept apart from the profile's own location (`current_location`, `current_location_at`); sending it again renews it.
         - Availability turns itself off `availability_hours` (8) after it was last renewed, by a scheduled idempotent job, and the craftsman is told.
         - `GET /api/v1/me/provider/urgent` lists the urgent jobs waiting for this craftsman's answer; `GET /api/v1/me/provider/urgent-stats` counts the offers received, answered and accepted, and the average time to answer.
 - [ ] **4.3 Commissions** in Filament: agreements, leads per listing, commission entries.
 - [ ] **4.3b Phone confirmation by WhatsApp**: the resident sends a pre-filled code to our WhatsApp number; the webhook confirms the number (ADR 0003).
+    - **Task 019.**
+        - **The driver.** `whatsapp_inbound` implements `PhoneVerifier`: `POST /api/v1/me/phone` answers `{ method: "whatsapp", link, expires_at }`, where `link` is `https://wa.me/<our number>?text=<a short Arabic message with a one-time code>`. With this driver `phone` is optional: without it, whatever WhatsApp number sends the code becomes the account's number; with it, another sender is refused. Codes, expiry, attempts and the rate limits are step 1.4's. A code is never the same as another open one. `POST me/phone/confirm` never confirms a WhatsApp confirmation: knowing the code proves nothing there.
+        - **The webhook.** `GET /webhooks/whatsapp` answers Meta's challenge for our verify token. `POST /webhooks/whatsapp` checks `X-Hub-Signature-256` against the app secret in constant time (403 and nothing stored otherwise), stores each message once in `whatsapp_events` (unique by message id), queues `ProcessWhatsappEvent` with the row's id and answers 200. No other parsing and no outbound call in the request.
+        - **The job** (idempotent): a text message with a code that matches an open confirmation, from an Egyptian mobile, confirms that number for the account (`phone_taken`, a different sender, used-up attempts and a wrong or expired code each have their own outcome). One reply per event through the Cloud API (`WhatsappClient`: `log` or `cloud`), claimed on the row before it is sent, so a second run sends nothing. A message with no code gets one polite reply pointing to the app, at most once a day per number. A sender who sends 5 wrong codes in an hour is not matched again that hour.
+        - **Kept 30 days**: a daily job deletes older events. Message bodies and whole numbers are never logged.
+        - **Boot**: production refuses `whatsapp_inbound` without its number, app secret and verify token.
+    - Verify:
+        - `sail composer check` green; signed payload fixtures in `tests/Fixtures/whatsapp`, `Http` faked.
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=1`, `migrate` again.
+        - Real run: a fixture sent by `curl` with a valid signature to the local webhook confirms the number and writes the reply (log client); the same event again does nothing; a bad signature gets 403 and stores nothing.
 - [ ] **4.4 Production**: Dockerfile, deployment, backups, error tracking (Sentry), API docs published. Media on R2 (DECISIONS 99): the two buckets, the public one's domain and CORS, `MEDIA_DISK=r2` and `MEDIA_PRIVATE_DISK=r2_private`, one real upload checked end to end, and a queue worker that listens to `media`. The image has Imagick (HEIC only with libheif's HEVC plugin, OPEN_QUESTIONS 8) and PHP's upload limits above `MediaSettings`' file size.
 
 ## Phase 5 — Growth (after launch)
