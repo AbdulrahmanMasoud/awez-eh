@@ -66,6 +66,7 @@ use App\Http\Controllers\Api\V1\RealEstate\UpdatePropertyController;
 use App\Http\Controllers\Api\V1\Requests\CloseRequestController;
 use App\Http\Controllers\Api\V1\Requests\ListOpenRequestsController;
 use App\Http\Controllers\Api\V1\Requests\ListOwnRequestsController;
+use App\Http\Controllers\Api\V1\Requests\ListRepliedRequestsController;
 use App\Http\Controllers\Api\V1\Requests\ListRequestsForMeController;
 use App\Http\Controllers\Api\V1\Requests\ShowRequestController;
 use App\Http\Controllers\Api\V1\Requests\StoreReplyController;
@@ -195,6 +196,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         // matched to and, for the public areas, by every signed-in resident (ServiceRequestPolicy);
         // a reply by its author and the request's owner only (RequestReplyPolicy).
         Route::get('me/requests', ListOwnRequestsController::class)->name('me.requests');
+        Route::get('me/replies', ListRepliedRequestsController::class)->name('me.replies');
         Route::post('requests', StoreRequestController::class)->name('requests.store');
         Route::get('requests/for-me', ListRequestsForMeController::class)->name('requests.for-me');
         Route::get('requests/open', ListOpenRequestsController::class)->name('requests.open');

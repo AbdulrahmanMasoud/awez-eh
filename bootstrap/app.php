@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Exceptions\DomainException;
 use App\Http\ApiExceptionRenderer;
+use App\Http\ForeignCursor;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SetLocaleFromAcceptLanguage;
+use App\Http\Middleware\StripNullBytes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,10 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
             ForceJsonResponse::class,
             SetLocaleFromAcceptLanguage::class,
         ]);
+        $middleware->append(StripNullBytes::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // The client can act on these; they are not bugs to track.
         $exceptions->dontReport(DomainException::class);
+
+        // A cursor of another order of the same list (the app changed the sort and kept the
+        // cursor) is the client's mistake, not a crash: it answers 422 on `cursor`.
+        $exceptions->map(fn (UnexpectedValueException $exception): Throwable => ForeignCursor::asValidationError($exception));
 
         $exceptions->render(
             fn (Throwable $exception, Request $request): ?JsonResponse => new ApiExceptionRenderer()->render($exception, $request),

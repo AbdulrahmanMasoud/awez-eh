@@ -292,6 +292,18 @@ it('reviews a published place again for a new logo or cover', function (string $
     $this->patchJson("/api/v1/places/{$place->id}", [$field => $upload])->assertOk()->assertJsonPath('data.status', 'pending_review');
 })->with(['logo', 'cover']);
 
+it('refuses half a pin on an edit, and leaves the place where it was', function (array $half, string $missing): void {
+    $place = ownPlace();
+    $before = $place->location;
+
+    $this->patchJson("/api/v1/places/{$place->id}", $half)->assertUnprocessable()->assertJsonValidationErrors($missing, 'errors');
+
+    expect($place->refresh()->location)->toEqual($before);
+})->with([
+    'the latitude alone' => [['lat' => 30.2], 'lng'],
+    'the longitude alone' => [['lng' => 30.5], 'lat'],
+]);
+
 it('changes nothing for an edit that changes nothing', function (): void {
     $place = ownPlace();
 

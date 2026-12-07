@@ -11,6 +11,7 @@ return [
     'server_error' => 'Something went wrong on our side. Please try again.',
     'http_error' => 'The request could not be handled.',
     'invalid_phone_number' => 'This is not a valid Egyptian mobile number. Enter one like 01012345678.',
+    'invalid_cursor' => 'This page does not belong to this list. Start from the first page.',
     'invalid_identity_token' => 'We could not verify your sign-in. Please try again.',
     'account_suspended' => 'This account is suspended. Contact us if you think this is a mistake.',
     'too_many_attempts' => 'Too many attempts to confirm a number. Please try again later.',

@@ -46,6 +46,10 @@ function plumberRequest(array $overrides = []): array
     ];
 }
 
+it('refuses an area that is not one word, as any other invalid value', function (mixed $area): void {
+    $this->postJson('/api/v1/requests', plumberRequest(['area' => $area]))->assertUnprocessable()->assertJsonValidationErrors('area', 'errors');
+})->with(['a list' => [['other']], 'a number' => [7], 'a map' => [['area' => 'other']]]);
+
 it('writes a request that is open at once, expires in 7 days and is queued for matching by its id', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-08 09:00:00', 'UTC'));
 
@@ -129,6 +133,7 @@ it('needs a sign-in', function (): void {
 
     $this->postJson('/api/v1/requests', plumberRequest())->assertUnauthorized();
     $this->getJson('/api/v1/me/requests')->assertUnauthorized();
+    $this->getJson('/api/v1/me/replies')->assertUnauthorized();
     $this->getJson('/api/v1/requests/for-me')->assertUnauthorized();
     $this->getJson('/api/v1/requests/open')->assertUnauthorized();
 });

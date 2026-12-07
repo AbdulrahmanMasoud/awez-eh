@@ -581,3 +581,11 @@ Decisions marked **Review** were taken while the owner was away (`docs/tasks/RUN
     - A deleted account's matches are removed, and its requests with replies are closed with `closed_at` set (entry 70's rule, unchanged otherwise).
     - Demo requests are matched by the real `MatchRequest`, and answered by accounts they were matched to. One in five is left unanswered for the dashboard.
     - Not built, on purpose: an options endpoint for requests (the app uses the trades and categories it already has), and a list of "requests I replied to".
+154. **After the run of tasks 008 to 013: what trying everything by hand found** (the owner asked for it).
+    - **`GET /api/v1/me/replies`** is built now (entry 153 left it out): the requests an account replied to, in every status, newest request first, each with the account's own reply and nobody else's. A replier keeps reading a request they answered after it closed or expired, as its owner does (**Review**: the other way is open requests only, and then a replier loses the thread once the resident closes it).
+    - **A request's page in the panel** failed (500) for any request told to two accounts or more, or answered by two or more, and after every button on such a page: the page named each account without loading it. The tests only opened requests with one of each. It loads them on every round trip now, and a test opens a request with three of each and presses a button.
+    - **A cursor from another order of a list** (the app changes the sort and keeps the cursor) crashed with 500. It answers 422 on `cursor` now, for every list (`ForeignCursor`, mapped once in `bootstrap/app.php`).
+    - **An edit with half a pin** (`lat` without `lng`, or the other way) moved a property or a place to longitude 0 and sent it back to review. It is refused now (422), as craftsmen and used items already did.
+    - **`POST /requests` with `area` as a list** crashed with 500; it is a validation error now.
+    - **NUL bytes** are removed from every string a client sends (`StripNullBytes`): PostgreSQL cut a title at the first one, after it had passed its minimum length.
+    - **Demo accounts have confirmed numbers** now. They had none, so "show number" failed on every demo listing, a state the API cannot produce.

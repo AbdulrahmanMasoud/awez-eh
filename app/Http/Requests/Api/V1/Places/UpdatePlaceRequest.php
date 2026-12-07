@@ -30,8 +30,9 @@ final class UpdatePlaceRequest extends FormRequest
             'name' => ['sometimes', 'required', ...PlaceRules::fields()['name']],
             'category_id' => ['sometimes', 'required', ...PlaceRules::fields()['category_id']],
             'district_id' => ['sometimes', 'required', ...PlaceRules::fields()['district_id']],
-            'lat' => ['required_with:lng', ...$fields['lat']],
-            'lng' => ['required_with:lat', ...$fields['lng']],
+            // Without `sometimes`: it would skip the pair's rule when one of the two is missing.
+            'lat' => ['required_with:lng', ...PlaceRules::fields()['lat']],
+            'lng' => ['required_with:lat', ...PlaceRules::fields()['lng']],
         ];
     }
 
