@@ -6,14 +6,21 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Moderation\Actions\DecideReports;
 use App\Domains\Moderation\Enums\ReportDecision;
 use App\Domains\Moderation\Enums\ReportStatus;
+use App\Domains\Moderation\Exceptions\ActionNotAllowed;
+use App\Domains\Moderation\Exceptions\ReasonRequired;
 use App\Domains\Moderation\Models\Report;
 use App\Domains\Moderation\Settings\ModerationSettings;
 use App\Domains\RealEstate\Models\Property;
+use App\Domains\Requests\Actions\MatchRequest;
 use App\Domains\Requests\Enums\RequestArea;
 use App\Domains\Requests\Enums\RequestStatus;
+use App\Domains\Requests\Models\RequestMatch;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Services\Models\Provider;
+use App\Domains\Services\Models\Trade;
+use App\Support\Geo\Point;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
 
@@ -23,7 +30,7 @@ beforeEach(function (): void {
     $this->reporter = User::factory()->withPhone()->create();
 });
 
-function sendReport(User $reporter, string $type, string $id, array $more = []): Illuminate\Testing\TestResponse
+function sendReport(User $reporter, string $type, string $id, array $more = []): TestResponse
 {
     Sanctum::actingAs($reporter);
 
@@ -181,7 +188,7 @@ it('decides every open report of an item at once, tells each reporter, and logs 
 
     // Decided already: a second decision has nothing to decide.
     expect(fn () => app(DecideReports::class)->handle(Report::query()->firstOrFail(), $moderator, ReportDecision::Dismiss))
-        ->toThrow(App\Domains\Moderation\Exceptions\ActionNotAllowed::class);
+        ->toThrow(ActionNotAllowed::class);
 });
 
 it('restores a hidden request when its reports are dismissed', function (): void {
@@ -209,7 +216,7 @@ it('needs a reason to act, and can suspend the account behind the item', functio
     sendReport($this->reporter, 'provider', $craftsman->id)->assertCreated();
 
     expect(fn () => app(DecideReports::class)->handle(Report::query()->sole(), $moderator, ReportDecision::Act, '  '))
-        ->toThrow(App\Domains\Moderation\Exceptions\ReasonRequired::class);
+        ->toThrow(ReasonRequired::class);
 
     app(DecideReports::class)->handle(Report::query()->sole(), $moderator, ReportDecision::Act, 'نصب على العملاء', suspendOwner: true);
 
@@ -243,4 +250,24 @@ it('lists my reports and their outcome, and nobody else\'s', function (): void {
 
     Sanctum::actingAs($this->owner);
     $this->getJson('/api/v1/me/reports')->assertOk()->assertJsonCount(0, 'data');
+});
+
+it('tells nobody of a hidden request, finds it in no feed search and takes no reply to it', function (): void {
+    $trade = Trade::factory()->create();
+    $pin = new Point(30.3705, 30.5085);
+    $craftsman = Provider::factory()->published()->withTrade($trade)->create(['location' => $pin, 'service_radius_m' => 5000]);
+    $matched = ServiceRequest::factory()->create(['area' => RequestArea::Services, 'trade_id' => $trade->id, 'location' => $pin, 'expires_at' => now()->addDays(7), 'hidden_at' => now()]);
+    $public = ServiceRequest::factory()->create(['area' => RequestArea::Other, 'body' => 'محتاج حد يشيل عفش بكرة الصبح', 'expires_at' => now()->addDays(7), 'hidden_at' => now()]);
+
+    expect(app(MatchRequest::class)->handle($matched->id))->toBe(0)
+        ->and(RequestMatch::query()->count())->toBe(0);
+
+    Sanctum::actingAs($craftsman->user()->sole());
+    $this->getJson('/api/v1/requests/open?q='.urlencode('عفش'))->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson("/api/v1/requests/{$public->id}")->assertNotFound();
+    $this->postJson("/api/v1/requests/{$public->id}/replies", ['body' => 'أقدر أساعدك في ده.'])->assertNotFound();
+
+    // Its owner still reads it, and sees that it is hidden.
+    Sanctum::actingAs($public->user()->sole());
+    $this->getJson("/api/v1/requests/{$public->id}")->assertOk()->assertJsonPath('data.hidden', true);
 });

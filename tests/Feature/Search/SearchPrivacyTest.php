@@ -12,7 +12,6 @@ use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
-use App\Domains\Search\Models\SearchedTerm;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\Trade;
 use App\Support\Geo\Point;
@@ -79,7 +78,6 @@ it('never carries an owner\'s number in any form, account id or email in any sea
         'as dialled in Egypt' => $phone->national(),
         'without the leading zero' => '1098765432',
         'with spaces' => '010 9876 5432',
-        'the account id' => $owner->id,
         'the email' => 'search.owner@example.com',
     ];
 

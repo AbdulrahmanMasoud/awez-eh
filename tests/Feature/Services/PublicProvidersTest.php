@@ -105,11 +105,12 @@ it('shows a craftsman as residents see them: trades, money as text, the pin roun
         ->assertJsonPath('data.member_since', $owner->created_at?->toDateString())
         ->assertJsonMissingPath('data.status')
         ->assertJsonMissingPath('data.verification')
-        ->assertJsonMissingPath('data.user_id');
+        // The account's id is what blocking and reporting take (DECISIONS 157).
+        ->assertJsonPath('data.user_id', $owner->id);
 
     $body = $response->getContent();
 
-    foreach ([$owner->id, 'mahmoud@example.com', 'محمود عبد الله', '01012345678', '1012345678', '30.370512', '30.508537'] as $private) {
+    foreach (['mahmoud@example.com', 'محمود عبد الله', '01012345678', '1012345678', '30.370512', '30.508537'] as $private) {
         expect($body)->not->toContain($private);
     }
 });
@@ -386,7 +387,7 @@ it('counts the numbers a resident asks for across every kind of content: 30 an h
 it('never carries the account\'s number, id or email in the list, the page or the options', function (): void {
     $owner = User::factory()->withPhone('01098765432')->create(['email' => 'craftsman.owner@example.com']);
     $provider = craftsman(['user_id' => $owner->id]);
-    $traces = ['+201098765432', '201098765432', '01098765432', '1098765432', $owner->id, 'craftsman.owner@example.com'];
+    $traces = ['+201098765432', '201098765432', '01098765432', '1098765432', 'craftsman.owner@example.com'];
 
     $responses = [
         $this->getJson('/api/v1/providers')->assertOk(),

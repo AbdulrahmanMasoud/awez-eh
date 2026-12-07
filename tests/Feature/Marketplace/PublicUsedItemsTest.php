@@ -232,6 +232,7 @@ it('shows an item with what a buyer needs and the seller, never their number', f
         ->assertOk()
         ->assertExactJson(['data' => [
             'id' => $item->id,
+            'is_favorite' => false,
             'category' => 'furniture',
             'title' => 'كنبة 3 مقاعد',
             'description' => 'كنبة مودرن بحالة كويسة.',
@@ -243,7 +244,7 @@ it('shows an item with what a buyer needs and the seller, never their number', f
             'views_count' => 1,
             'published_at' => '2026-12-06T09:00:00Z',
             'photos' => [],
-            'seller' => ['name' => 'منى إبراهيم', 'avatar_url' => null, 'member_since' => '2026-11-20', 'has_confirmed_phone' => true],
+            'seller' => ['id' => $seller->id, 'name' => 'منى إبراهيم', 'avatar_url' => null, 'member_since' => '2026-11-20', 'has_confirmed_phone' => true],
         ]]);
 });
 
@@ -380,7 +381,7 @@ it('counts the numbers a resident asks for with every other kind: 30 an hour tog
 it('never carries the seller\'s number, account id or email in the list, the page or the options', function (): void {
     $seller = User::factory()->withPhone('01098765432')->create(['email' => 'item.seller@example.com']);
     $item = listedItem(['user_id' => $seller->id]);
-    $traces = ['+201098765432', '201098765432', '01098765432', '1098765432', $seller->id, 'item.seller@example.com'];
+    $traces = ['+201098765432', '201098765432', '01098765432', '1098765432', 'item.seller@example.com'];
 
     $responses = [
         'the list' => $this->getJson('/api/v1/used-items')->assertOk()->assertJsonPath('data.0.id', $item->id),

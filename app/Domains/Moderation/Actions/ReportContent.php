@@ -14,6 +14,7 @@ use App\Domains\Moderation\Exceptions\TooManyReports;
 use App\Domains\Moderation\Models\Report;
 use App\Domains\Moderation\Settings\ModerationSettings;
 use App\Domains\Moderation\Support\ReportableKinds;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ final readonly class ReportContent
         $kind = $this->kinds->of($type);
         $item = $kind->find($id);
 
-        if ($item === null || ! $kind->mayBeReportedBy($item, $reporter)) {
+        if (! $item instanceof Model || ! $kind->mayBeReportedBy($item, $reporter)) {
             throw new NothingToReport;
         }
 

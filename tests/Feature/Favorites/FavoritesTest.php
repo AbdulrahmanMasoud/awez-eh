@@ -106,7 +106,7 @@ it('marks saved items on lists and pages for the caller, false for a guest and f
     Sanctum::actingAs($this->me);
     expect($marks())->toBe([$other->id => false, $this->property->id => true]);
     $this->getJson("/api/v1/properties/{$this->property->id}")->assertOk()->assertJsonPath('data.is_favorite', true);
-    $this->getJson('/api/v1/search?q='.urlencode('شقة للإيجار'))->assertOk()->assertJsonPath('data.properties.items.0.is_favorite', true);
+    expect(collect($this->getJson('/api/v1/search?q='.urlencode('شقة للإيجار في الحي السابع'))->assertOk()->json('data.properties.items'))->pluck('is_favorite', 'id')->get($this->property->id))->toBeTrue();
 
     Sanctum::actingAs(User::factory()->create());
     expect($marks())->toBe([$other->id => false, $this->property->id => false]);

@@ -6,11 +6,11 @@ namespace App\Http\Resources\V1\Marketplace;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Models\UsedItem;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Identity\PublicProfileFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use Brick\Money\Money;
-use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

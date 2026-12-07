@@ -9,6 +9,7 @@ use App\Domains\Favorites\Models\Favorite;
 use App\Domains\Favorites\Support\FavoriteKinds;
 use App\Domains\Favorites\Support\FavoritesOf;
 use App\Domains\Identity\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
@@ -26,7 +27,7 @@ final readonly class AddFavorite
     {
         $item = FavoriteKinds::find($type, $id);
 
-        if ($item === null || ! $item->contentState()->status->isPublic()) {
+        if (! $item instanceof Model || ! $item->contentState()->status->isPublic()) {
             throw new ModelNotFoundException;
         }
 

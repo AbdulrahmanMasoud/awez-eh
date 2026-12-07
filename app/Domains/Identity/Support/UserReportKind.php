@@ -35,7 +35,7 @@ final readonly class UserReportKind implements ReportableKind
         return ! $account->is($reporter) && $account->isActive() && ! $account->isAdmin();
     }
 
-    public function owner(Model $item): ?User
+    public function owner(Model $item): User
     {
         return $this->account($item);
     }

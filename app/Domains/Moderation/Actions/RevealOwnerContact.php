@@ -24,7 +24,7 @@ final readonly class RevealOwnerContact
 
         // With a block between the two, whoever blocked, the number is not given: the asker reads
         // the same answer as for an owner with no number, so neither learns of the block.
-        if (! $phone instanceof PhoneNumber || Blocks::between($owner?->id, $asker->id)) {
+        if (! $owner instanceof User || ! $phone instanceof PhoneNumber || Blocks::between($owner->id, $asker->id)) {
             throw new ContactUnavailable;
         }
 

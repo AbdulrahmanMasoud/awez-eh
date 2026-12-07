@@ -6,8 +6,8 @@ namespace App\Filament\Widgets;
 
 use App\Domains\Moderation\Support\ReportQueue;
 use App\Filament\Dashboard\DashboardFigures;
-use App\Filament\Pages\Reports;
 use App\Filament\Dashboard\DashboardPeriod;
+use App\Filament\Pages\Reports;
 use Carbon\CarbonInterface;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Models;
 
-use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;

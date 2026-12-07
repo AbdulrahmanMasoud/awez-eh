@@ -30,7 +30,7 @@ final class ModerationServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ReportableKinds::class, function (Application $app): ReportableKinds {
+        $this->app->singleton(function (Application $app): ReportableKinds {
             $kinds = new ReportableKinds;
 
             $kinds->register(

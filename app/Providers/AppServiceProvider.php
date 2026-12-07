@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Favorites\Support\FavoritesOf;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\CityGuide\Models\GuideEntry;
 use App\Domains\CityGuide\Models\NewsItem;
 use App\Domains\Conversations\Models\Conversation;
 use App\Domains\Conversations\Models\Message;
+use App\Domains\Favorites\Support\FavoritesOf;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;

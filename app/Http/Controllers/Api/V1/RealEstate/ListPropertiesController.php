@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Api\V1\RealEstate;
 
 use App\Domains\RealEstate\Actions\ListProperties;
 use App\Http\Controllers\Controller;
-use App\Http\Viewer;
 use App\Http\Requests\Api\V1\RealEstate\ListPropertiesRequest;
 use App\Http\Resources\V1\RealEstate\PropertyResource;
 use App\Http\Resources\V1\Search\SearchMeta;
+use App\Http\Viewer;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**

@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Api\V1\Marketplace;
 
 use App\Domains\Marketplace\Actions\ListUsedItems;
 use App\Http\Controllers\Controller;
-use App\Http\Viewer;
 use App\Http\Requests\Api\V1\Marketplace\ListUsedItemsRequest;
 use App\Http\Resources\V1\Marketplace\UsedItemResource;
 use App\Http\Resources\V1\Search\SearchMeta;
+use App\Http\Viewer;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**

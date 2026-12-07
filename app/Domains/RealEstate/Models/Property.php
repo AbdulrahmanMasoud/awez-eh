@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Models;
 
-use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\Commissions\Models\CommissionEntry;
 use App\Domains\Commissions\Models\Lead;
@@ -12,6 +11,7 @@ use App\Domains\Conversations\Models\Conversation;
 use App\Domains\Favorites\Models\Favorite;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;

@@ -10,11 +10,11 @@ use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\ProviderPrice;
 use App\Domains\Services\Models\Trade;
 use App\Domains\Services\Support\ProviderRating;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

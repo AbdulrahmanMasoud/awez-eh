@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Places\Models;
 
-use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\CityGuide\Models\DutyPharmacy;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Concerns\InteractsWithMediaCollections;
 use App\Domains\Media\Contracts\HasMediaCollections;

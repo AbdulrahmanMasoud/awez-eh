@@ -9,11 +9,11 @@ use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\Places\Models\PlaceOffer;
 use App\Domains\Places\Support\PlaceRelations;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
-use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

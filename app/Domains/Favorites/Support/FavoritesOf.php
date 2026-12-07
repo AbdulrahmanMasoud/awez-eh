@@ -27,7 +27,9 @@ final class FavoritesOf
         $type = $item->getMorphClass();
         $this->saved[$user->id][$type] ??= $this->read($user, $type);
 
-        return isset($this->saved[$user->id][$type][(string) $item->getKey()]);
+        $id = $item->getKey();
+
+        return is_string($id) && isset($this->saved[$user->id][$type][$id]);
     }
 
     /** What was read is no longer true: the account saved or removed something. */

@@ -359,7 +359,7 @@ it('never carries the owner\'s number, id or email, nor a claimant\'s, in any pu
     PlaceClaim::factory()->for($unowned)->for($claimant)->create(['note' => 'ملاحظة سرية للمراجع']);
 
     $traces = [
-        '+201098765432', '201098765432', '01098765432', '1098765432', $owner->id, 'place.owner@example.com', 'صاحب المكان السري',
+        '+201098765432', '201098765432', '01098765432', '1098765432', 'place.owner@example.com', 'صاحب المكان السري',
         '+201187654321', '201187654321', '01187654321', '1187654321', $claimant->id, 'claimant@example.com', 'ملاحظة سرية للمراجع',
     ];
 

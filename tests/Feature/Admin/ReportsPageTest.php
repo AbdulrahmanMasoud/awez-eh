@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -167,7 +168,7 @@ it('does not offer suspending to an admin who may not suspend, and ignores it if
     $admin = actingAsAdmin(AdminRole::Moderator);
     $admin->roles()->sole()->revokePermissionTo('Suspend:User');
     $admin->unsetRelations();
-    app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
     $seller = User::factory()->withPhone()->create();
     [$report] = reportsOf(UsedItem::factory()->for($seller)->published()->create());
 
