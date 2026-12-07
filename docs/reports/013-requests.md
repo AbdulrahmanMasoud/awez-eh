@@ -1,7 +1,7 @@
 # Report 013: Requests ("what do you want")
 
-- PR: #PRNUM (PRURL). CI: CISTATE.
-- Branch: task/013-requests. Commit: COMMIT (the last before this report).
+- PR: #22 (https://github.com/AbdulrahmanMasoud/awez-eh/pull/22). CI: see the PR; this report's commit follows b069884.
+- Branch: task/013-requests. Commit: b069884 (the last before the report was completed).
 
 **Read first: one rule is tighter than DECISIONS 46 said** (decision 1 below). Entry 46 let everyone read an open request. The brief of this step says a craftsman who was not matched must not read a services request. So a request for a craftsman, a place or a property is now read only by its owner and by the accounts it was sent to. Nothing was stopped: no new package was needed.
 
