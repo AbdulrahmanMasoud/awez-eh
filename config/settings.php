@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Moderation\Settings\ModerationSettings;
 use App\Domains\Places\Settings\PlaceSettings;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
 use App\Domains\Requests\Settings\RequestsSettings;
@@ -26,6 +27,7 @@ return [
         PlaceSettings::class,
         MarketplaceSettings::class,
         RequestsSettings::class,
+        ModerationSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

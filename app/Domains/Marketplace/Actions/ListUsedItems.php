@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Marketplace\Actions;
 
+use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Marketplace\Data\UsedItemFilters;
 use App\Domains\Marketplace\Enums\UsedItemSort;
 use App\Domains\Marketplace\Models\UsedItem;
@@ -21,6 +23,7 @@ use InvalidArgumentException;
  * time. Every filter and order has an index, partial on published rows; distances are computed
  * by PostGIS (invariant 5). An item without a pin is never "near" anything. With `q`, only what
  * the search finds among the rows the filters allow (through Scout, invariant 6), in any of the orders.
+ * A signed-in caller is not shown what the accounts they blocked wrote.
  */
 final readonly class ListUsedItems
 {
@@ -31,13 +34,13 @@ final readonly class ListUsedItems
     /**
      * @return CursorPaginator<int, UsedItem>
      */
-    public function handle(UsedItemFilters $filters): CursorPaginator
+    public function handle(UsedItemFilters $filters, ?User $viewer = null): CursorPaginator
     {
-        $query = $this->filtered(UsedItem::query()->published(), $filters);
+        $query = $this->filtered(UsedItem::query()->published(), $filters, $viewer);
         $hits = null;
 
         if ($filters->search instanceof ListSearch) {
-            $hits = $this->searchForList->handle(UsedItem::class, SearchArea::UsedItems, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters));
+            $hits = $this->searchForList->handle(UsedItem::class, SearchArea::UsedItems, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters, $viewer));
             $query->foundBy($hits);
         }
 
@@ -62,9 +65,9 @@ final readonly class ListUsedItems
      * @param  Builder<UsedItem>  $query
      * @return Builder<UsedItem>
      */
-    private function filtered(Builder $query, UsedItemFilters $filters): Builder
+    private function filtered(Builder $query, UsedItemFilters $filters, ?User $viewer): Builder
     {
-        return $query
+        return Blocks::hideBlockedBy($query, $viewer)
             ->when($filters->categories !== [], fn (Builder $query) => $query->whereIn('category', $filters->categories))
             ->when($filters->condition, fn (Builder $query) => $query->where('condition', $filters->condition))
             ->when($filters->priceMin, fn (Builder $query) => $query->where('price', '>=', $filters->priceMin?->getMinorAmount()->toInt()))

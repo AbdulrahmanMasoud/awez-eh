@@ -19,8 +19,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A request. Everyone it is shown to reads what is asked, where (the pin rounded to about 100 m),
  * the budget, the photos, who asks (a name, a picture, since when: never their id, email or
- * number) and `my_reply`, their own reply. Its owner also reads the exact pin, the counts, what
- * they may do next and, on the request's own page, every reply.
+ * number) and `my_reply`, their own reply. Its owner also reads the exact pin, the counts,
+ * whether reports hid it, what they may do next and, on the request's own page, every reply.
  *
  * @property ServiceRequest $resource
  */
@@ -78,6 +78,8 @@ final class RequestResource extends JsonResource
             'replies_count' => $item->replies_count,
             'views_count' => $item->views_count,
             'closed_at' => $item->closed_at?->toIso8601ZuluString(),
+            // Hidden after reports, until a moderator looks: nobody else reads it meanwhile.
+            'hidden' => $item->isHidden(),
             'allowed_actions' => $item->status === RequestStatus::Open ? ['close'] : [],
             // Loaded on the request's own page only.
             ...($item->relationLoaded('replies')

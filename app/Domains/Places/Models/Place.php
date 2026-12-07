@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Places\Models;
 
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\CityGuide\Models\DutyPharmacy;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
@@ -54,6 +55,7 @@ final class Place extends Model implements HasMediaCollections, LimitsSearch, Mo
 
     use HasLocation;
     use HasUuids;
+    use HidesBlockedAccounts;
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;

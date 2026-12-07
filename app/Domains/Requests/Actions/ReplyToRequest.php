@@ -26,7 +26,7 @@ final readonly class ReplyToRequest
         $reply = DB::transaction(function () use ($request, $replier, $draft): RequestReply {
             $locked = ServiceRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
 
-            if (! $locked->isOpen()) {
+            if (! $locked->isOpen() || $locked->isHidden()) {
                 throw new RequestNotOpen;
             }
 

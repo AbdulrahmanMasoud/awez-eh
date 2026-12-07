@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Marketplace\Models;
 
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Conversations\Models\Conversation;
 use App\Domains\Favorites\Models\Favorite;
 use App\Domains\Geography\Models\City;
@@ -53,6 +54,7 @@ final class UsedItem extends Model implements HasMediaCollections, LimitsSearch,
 
     use HasLocation;
     use HasUuids;
+    use HidesBlockedAccounts;
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;

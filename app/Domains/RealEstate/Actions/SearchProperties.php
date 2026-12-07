@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Support\PropertyRelations;
 use App\Support\Search\FoundRows;
@@ -22,10 +23,10 @@ final readonly class SearchProperties
     /**
      * @return FoundRows<Property>
      */
-    public function handle(SearchTerm $term, int $limit): FoundRows
+    public function handle(SearchTerm $term, int $limit, ?User $viewer = null): FoundRows
     {
         $hits = $this->textSearch->hits(Property::class, $term, $limit);
 
-        return FoundRows::inOrder($hits, Property::query()->published()->foundBy($hits)->with(PropertyRelations::SHOWN)->get());
+        return FoundRows::inOrder($hits, Property::query()->published()->notBlockedBy($viewer)->foundBy($hits)->with(PropertyRelations::SHOWN)->get());
     }
 }

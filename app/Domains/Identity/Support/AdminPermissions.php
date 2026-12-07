@@ -78,6 +78,15 @@ final class AdminPermissions
     /** إعدادات الطلبات: how long a request stays open, its limits and the matching distance (RequestsSettings, page RequestSettings). */
     public const string REQUEST_SETTINGS = 'View:RequestSettings';
 
+    /**
+     * البلاغات: what residents reported, and deciding it (dismiss, or act through the item's own
+     * Action). Suspending the account behind an item still needs `Suspend:User`.
+     */
+    public const string REPORTS = 'View:Reports';
+
+    /** إعدادات البلاغات: the daily limit on reports and when reports hide a request or a reply (ModerationSettings, page ReportSettings). */
+    public const string REPORT_SETTINGS = 'View:ReportSettings';
+
     public const string ACTIVITY_LOG = 'View:ActivityLog';
 
     /** اللي الناس دورت عليه: what residents searched for and did not find (page SearchedTerms). */
@@ -118,6 +127,8 @@ final class AdminPermissions
             self::MARKETPLACE_SETTINGS,
             self::REQUEST_SETTINGS,
             self::SEARCHED_TERMS,
+            self::REPORTS,
+            self::REPORT_SETTINGS,
         ];
     }
 
@@ -141,6 +152,7 @@ final class AdminPermissions
                 // Requests are not reviewed before they show: moderators close the abusive ones.
                 ...self::of('ServiceRequest', ['ViewAny', 'View', 'Close', 'Rematch']),
                 self::REVIEW_QUEUE,
+                self::REPORTS,
             ],
             AdminRole::DataEntry => [
                 ...self::referenceData(),

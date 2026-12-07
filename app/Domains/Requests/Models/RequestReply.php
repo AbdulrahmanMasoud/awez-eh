@@ -49,12 +49,19 @@ final class RequestReply extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Hidden by its reports or by a moderator: only its author still reads it. */
+    public function isHidden(): bool
+    {
+        return $this->hidden_at !== null;
+    }
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
+            'hidden_at' => 'datetime',
             'offered_price' => MoneyCast::class,
         ];
     }

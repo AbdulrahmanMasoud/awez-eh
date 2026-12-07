@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Search\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Actions\SearchUsedItems;
 use App\Domains\Places\Actions\SearchPlaces;
 use App\Domains\RealEstate\Actions\SearchProperties;
@@ -35,7 +36,7 @@ final readonly class SearchEverything
         private RecordSearch $recordSearch,
     ) {}
 
-    public function handle(SearchTerm $term, CarbonImmutable $now, ?string $searcher = null): SearchResults
+    public function handle(SearchTerm $term, CarbonImmutable $now, ?string $searcher = null, ?User $viewer = null): SearchResults
     {
         if ($term->isEmpty()) {
             return SearchResults::nothing($term);
@@ -55,10 +56,10 @@ final readonly class SearchEverything
             placeCategoriesTotal: count($placeCategories),
             districts: $this->first($districts, $limit),
             districtsTotal: count($districts),
-            properties: $this->searchProperties->handle($term, $limit),
-            providers: $this->searchProviders->handle($term, $limit),
-            places: $this->searchPlaces->handle($term, $limit, $now),
-            usedItems: $this->searchUsedItems->handle($term, $limit),
+            properties: $this->searchProperties->handle($term, $limit, $viewer),
+            providers: $this->searchProviders->handle($term, $limit, $viewer),
+            places: $this->searchPlaces->handle($term, $limit, $now, $viewer),
+            usedItems: $this->searchUsedItems->handle($term, $limit, $viewer),
         );
 
         $this->recordSearch->handle(SearchArea::All, $term, $results->contentTotal(), $searcher);

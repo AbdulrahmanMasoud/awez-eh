@@ -10,6 +10,7 @@ use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Identity\PublicProfileFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use Brick\Money\Money;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,7 @@ final class PropertyResource extends JsonResource
 
         return [
             'id' => $property->id,
+            'is_favorite' => FavoriteMark::of($property),
             'purpose' => $property->purpose->value,
             'type' => $property->type->value,
             'title' => $property->title,

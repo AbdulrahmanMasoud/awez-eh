@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Favorites\Support\FavoritesOf;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\CityGuide\Models\GuideEntry;
 use App\Domains\CityGuide\Models\NewsItem;
@@ -50,7 +51,8 @@ final class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        // One per request: it remembers what the caller saved while a page is being built.
+        $this->app->scoped(FavoritesOf::class);
     }
 
     public function boot(): void

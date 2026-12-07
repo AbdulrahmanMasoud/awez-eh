@@ -31,6 +31,6 @@ final class ContactProviderController extends Controller
      */
     public function __invoke(ContactOwnerRequest $request, RevealOwnerContact $revealOwnerContact): OwnerContactResource
     {
-        return new OwnerContactResource($revealOwnerContact->handle($request->content(Provider::class)->user));
+        return new OwnerContactResource($revealOwnerContact->handle($request->content(Provider::class)->user, $request->account()));
     }
 }

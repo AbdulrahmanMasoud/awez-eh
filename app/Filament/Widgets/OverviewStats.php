@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Domains\Moderation\Support\ReportQueue;
 use App\Filament\Dashboard\DashboardFigures;
+use App\Filament\Pages\Reports;
 use App\Filament\Dashboard\DashboardPeriod;
 use Carbon\CarbonInterface;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -38,7 +40,7 @@ final class OverviewStats extends StatsOverviewWidget
         $published = $figures->published($period);
         $users = $figures->newUsers($period);
 
-        return [
+        $stats = [
             Stat::make(__('admin.dashboard.pending.label'), Number::format($pending['count']))
                 ->description($pending['oldest'] instanceof CarbonInterface
                     ? __('admin.dashboard.pending.oldest', ['age' => $pending['oldest']->settings(['locale' => app()->getLocale()])->diffForHumans(Date::now(), syntax: CarbonInterface::DIFF_ABSOLUTE)])
@@ -50,5 +52,16 @@ final class OverviewStats extends StatsOverviewWidget
                 ->description(__('admin.dashboard.new_users.confirmed', ['percent' => $users['confirmed_percent']]))
                 ->color('primary'),
         ];
+
+        // What residents reported and nobody decided, for those who decide it.
+        if (Reports::canAccess()) {
+            $reported = ReportQueue::count();
+            $stats[] = Stat::make(__('admin.dashboard.reports.label'), Number::format($reported))
+                ->description(__($reported > 0 ? 'admin.dashboard.reports.waiting' : 'admin.dashboard.reports.none'))
+                ->color($reported > 0 ? 'danger' : 'gray')
+                ->url(Reports::getUrl());
+        }
+
+        return $stats;
     }
 }

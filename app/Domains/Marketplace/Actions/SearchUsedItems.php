@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Marketplace\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Models\UsedItem;
 use App\Domains\Marketplace\Support\UsedItemRelations;
 use App\Support\Search\FoundRows;
@@ -22,10 +23,10 @@ final readonly class SearchUsedItems
     /**
      * @return FoundRows<UsedItem>
      */
-    public function handle(SearchTerm $term, int $limit): FoundRows
+    public function handle(SearchTerm $term, int $limit, ?User $viewer = null): FoundRows
     {
         $hits = $this->textSearch->hits(UsedItem::class, $term, $limit);
 
-        return FoundRows::inOrder($hits, UsedItem::query()->published()->foundBy($hits)->with(UsedItemRelations::SHOWN)->get());
+        return FoundRows::inOrder($hits, UsedItem::query()->published()->notBlockedBy($viewer)->foundBy($hits)->with(UsedItemRelations::SHOWN)->get());
     }
 }

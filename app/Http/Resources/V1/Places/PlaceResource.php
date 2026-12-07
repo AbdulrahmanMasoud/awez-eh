@@ -13,6 +13,7 @@ use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -52,6 +53,9 @@ final class PlaceResource extends JsonResource
 
         return [
             'id' => $place->id,
+            'is_favorite' => FavoriteMark::of($place),
+            // The owner's account, for blocking and reporting it; null while nobody owns the place.
+            'owner_id' => $place->user_id,
             'name' => $place->name,
             'description' => $place->description,
             'category' => self::category($place->category),

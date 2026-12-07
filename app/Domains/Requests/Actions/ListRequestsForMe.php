@@ -27,7 +27,7 @@ final readonly class ListRequestsForMe
     public function handle(User $user): CursorPaginator
     {
         $page = ServiceRequest::query()
-            ->open()
+            ->shownTo($user)
             ->whereHas('matches', fn (Builder $matches) => $matches->where('user_id', $user->id))
             ->with([
                 ...RequestRelations::SHOWN,

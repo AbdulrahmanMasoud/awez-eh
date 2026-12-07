@@ -80,6 +80,14 @@ return [
     | (`awez:platform-account` creates it once). Nobody signs in with it: it has no password, no
     | Google or Apple account and no phone.
     */
+    /*
+    | How many items one account may save. The app marks saved items on every list from the
+    | account's whole set, read once per request, so the set is kept small.
+    */
+    'favorites' => [
+        'per_account' => 500,
+    ],
+
     'platform_account' => [
         'email' => env('AWEZ_PLATFORM_ACCOUNT_EMAIL', 'platform@awezeh.com'),
     ],

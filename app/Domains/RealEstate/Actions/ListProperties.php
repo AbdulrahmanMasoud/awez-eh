@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Actions;
 
+use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\RealEstate\Data\PropertyFilters;
 use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Models\Property;
@@ -21,6 +23,7 @@ use InvalidArgumentException;
  * time. Every filter and order has a partial index on published rows (DECISIONS 107); distances
  * are computed by PostGIS (invariant 5). With `q`, only what the search finds among the rows the
  * filters allow (through Scout, invariant 6), in any of the orders.
+ * A signed-in caller is not shown what the accounts they blocked wrote.
  */
 final readonly class ListProperties
 {
@@ -31,13 +34,13 @@ final readonly class ListProperties
     /**
      * @return CursorPaginator<int, Property>
      */
-    public function handle(PropertyFilters $filters): CursorPaginator
+    public function handle(PropertyFilters $filters, ?User $viewer = null): CursorPaginator
     {
-        $query = $this->filtered(Property::query()->published(), $filters);
+        $query = $this->filtered(Property::query()->published(), $filters, $viewer);
         $hits = null;
 
         if ($filters->search instanceof ListSearch) {
-            $hits = $this->searchForList->handle(Property::class, SearchArea::Properties, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters));
+            $hits = $this->searchForList->handle(Property::class, SearchArea::Properties, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters, $viewer));
             $query->foundBy($hits);
         }
 
@@ -58,9 +61,9 @@ final readonly class ListProperties
      * @param  Builder<Property>  $query
      * @return Builder<Property>
      */
-    private function filtered(Builder $query, PropertyFilters $filters): Builder
+    private function filtered(Builder $query, PropertyFilters $filters, ?User $viewer): Builder
     {
-        return $query
+        return Blocks::hideBlockedBy($query, $viewer)
             ->when($filters->purpose, fn (Builder $query) => $query->where('purpose', $filters->purpose))
             ->when($filters->types !== [], fn (Builder $query) => $query->whereIn('type', $filters->types))
             ->when($filters->districtIds !== [], fn (Builder $query) => $query->whereIn('district_id', $filters->districtIds))

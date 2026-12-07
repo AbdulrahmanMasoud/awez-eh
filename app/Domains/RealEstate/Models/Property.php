@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\RealEstate\Models;
 
+use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\Commissions\Models\CommissionEntry;
 use App\Domains\Commissions\Models\Lead;
@@ -60,6 +61,7 @@ final class Property extends Model implements HasMediaCollections, LimitsSearch,
 
     use HasLocation;
     use HasUuids;
+    use HidesBlockedAccounts;
     use InteractsWithMediaCollections;
     use Moderated;
     use Reportable;

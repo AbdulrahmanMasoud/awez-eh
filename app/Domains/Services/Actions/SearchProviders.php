@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Actions;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Support\ProviderRating;
 use App\Domains\Services\Support\ProviderRelations;
@@ -25,11 +26,11 @@ final readonly class SearchProviders
     /**
      * @return FoundRows<Provider>
      */
-    public function handle(SearchTerm $term, int $limit): FoundRows
+    public function handle(SearchTerm $term, int $limit, ?User $viewer = null): FoundRows
     {
         $hits = $this->textSearch->hits(Provider::class, $term, $limit, fn (Builder $found): Builder => $found
             ->orderByRaw(ProviderRating::SCORE_SQL.' desc', $this->rating->scoreBindings()));
 
-        return FoundRows::inOrder($hits, Provider::query()->published()->foundBy($hits)->with(ProviderRelations::SHOWN)->get());
+        return FoundRows::inOrder($hits, Provider::query()->published()->notBlockedBy($viewer)->foundBy($hits)->with(ProviderRelations::SHOWN)->get());
     }
 }

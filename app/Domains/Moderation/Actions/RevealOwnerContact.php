@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Moderation\Actions;
 
 use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Moderation\Data\OwnerContact;
 use App\Domains\Moderation\Exceptions\ContactUnavailable;
 use App\Support\PhoneNumber;
@@ -17,11 +18,13 @@ use App\Support\PhoneNumber;
  */
 final readonly class RevealOwnerContact
 {
-    public function handle(?User $owner): OwnerContact
+    public function handle(?User $owner, User $asker): OwnerContact
     {
         $phone = $owner?->phone;
 
-        if (! $phone instanceof PhoneNumber) {
+        // With a block between the two, whoever blocked, the number is not given: the asker reads
+        // the same answer as for an owner with no number, so neither learns of the block.
+        if (! $phone instanceof PhoneNumber || Blocks::between($owner?->id, $asker->id)) {
             throw new ContactUnavailable;
         }
 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\RealEstate;
 
 use App\Domains\RealEstate\Actions\ListProperties;
 use App\Http\Controllers\Controller;
+use App\Http\Viewer;
 use App\Http\Requests\Api\V1\RealEstate\ListPropertiesRequest;
 use App\Http\Resources\V1\RealEstate\PropertyResource;
 use App\Http\Resources\V1\Search\SearchMeta;
@@ -31,6 +32,6 @@ final class ListPropertiesController extends Controller
     {
         $filters = $request->toData();
 
-        return PropertyResource::collection($listProperties->handle($filters))->additional(SearchMeta::of($filters->search));
+        return PropertyResource::collection($listProperties->handle($filters, Viewer::of($request)))->additional(SearchMeta::of($filters->search));
     }
 }

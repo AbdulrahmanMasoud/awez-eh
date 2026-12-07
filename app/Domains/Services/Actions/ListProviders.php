@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Actions;
 
+use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\Blocks;
 use App\Domains\Search\Actions\SearchForList;
 use App\Domains\Search\Enums\SearchArea;
 use App\Domains\Services\Data\ProviderFilters;
@@ -25,6 +27,7 @@ use InvalidArgumentException;
  * the distances are PostGIS's (invariant 5). With `q`, only what the search finds among the rows
  * the filters allow (through Scout, invariant 6), in any of the orders; craftsmen who match a
  * term equally well come in the list's own default order, the best rated first.
+ * A signed-in caller is not shown what the accounts they blocked wrote.
  */
 final readonly class ListProviders
 {
@@ -35,14 +38,14 @@ final readonly class ListProviders
     /**
      * @return CursorPaginator<int, Provider>
      */
-    public function handle(ProviderFilters $filters): CursorPaginator
+    public function handle(ProviderFilters $filters, ?User $viewer = null): CursorPaginator
     {
-        $query = $this->filtered(Provider::query()->published(), $filters);
+        $query = $this->filtered(Provider::query()->published(), $filters, $viewer);
         $hits = null;
 
         if ($filters->search instanceof ListSearch) {
             $hits = $this->searchForList->handle(Provider::class, SearchArea::Providers, $filters->search, fn (Builder $found): Builder => $this
-                ->filtered($found, $filters)
+                ->filtered($found, $filters, $viewer)
                 ->orderByRaw(ProviderRating::SCORE_SQL.' desc', $this->rating->scoreBindings()));
             $query->foundBy($hits);
         }
@@ -67,9 +70,9 @@ final readonly class ListProviders
      * @param  Builder<Provider>  $query
      * @return Builder<Provider>
      */
-    private function filtered(Builder $query, ProviderFilters $filters): Builder
+    private function filtered(Builder $query, ProviderFilters $filters, ?User $viewer): Builder
     {
-        return $query
+        return Blocks::hideBlockedBy($query, $viewer)
             ->when($filters->tradeIds !== [], fn (Builder $query) => $query->whereIn(
                 'providers.id',
                 fn (QueryBuilder $trades) => $trades->select('provider_id')->from('provider_trades')->whereIn('trade_id', $filters->tradeIds),

@@ -43,4 +43,6 @@ Questions waiting on the owner, and known issues not fixed yet.
     - Refused reveals of a number still spend the hourly contact budget.
     - `/docs` answers 500, not 404, on a stack where the API docs were never generated.
     - Demo data: every demo place has an active offer, a demo request's text does not always fit its category, and its matches are all dated "now".
+31. Step 2.9 (DECISIONS 157), for the owner: account ids are now shown where blocking needs them; a reply is hidden only by a moderator (its single possible reporter is the request's owner); one permission covers reading and deciding البلاغات; `me/replies` was renamed `me/request-replies`. Approved?
+32. Known limit: `GET /search` totals and the suggestions do not leave out a blocked account's rows (DECISIONS 157). A listing's own page still opens for someone who blocked its owner.
 

@@ -14,6 +14,7 @@ use App\Http\Resources\V1\Geography\LocationFields;
 use App\Http\Resources\V1\Media\MediaResource;
 use Brick\Money\Money;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use App\Http\Resources\V1\Favorites\FavoriteMark;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,6 +47,9 @@ final class ProviderResource extends JsonResource
 
         return [
             'id' => $provider->id,
+            'is_favorite' => FavoriteMark::of($provider),
+            // The craftsman's account, for blocking and reporting it.
+            'user_id' => $provider->user_id,
             'display_name' => $provider->display_name,
             'bio' => $provider->bio,
             'trades' => self::trades($provider),
