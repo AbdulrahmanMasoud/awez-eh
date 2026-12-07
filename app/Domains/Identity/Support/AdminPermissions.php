@@ -63,6 +63,20 @@ final class AdminPermissions
     /** Agreements, through the property's page: listed, opened, recorded; never edited or deleted. */
     private const array AGREEMENT_ABILITIES = ['ViewAny', 'View', 'Create'];
 
+    /**
+     * Bookings in the panel (الحجوزات): the list and a booking's page with its timeline. The
+     * sales team sees the viewings of brokered properties only (`ViewBrokered`), answers and ends
+     * them as the platform (`RunBrokered`) and may see the resident's number to arrange the
+     * viewing (`RevealResidentPhone`, logged each time).
+     */
+    private const array BOOKING_ABILITIES = ['ViewAny', 'View', 'ViewBrokered', 'RunBrokered', 'RevealResidentPhone'];
+
+    /** العملاء المحتملين: the leads, read only. They are never written or changed in the panel. */
+    private const array LEAD_ABILITIES = ['ViewAny'];
+
+    /** إعدادات الحجوزات: booking hours, limits and when an unanswered booking is declined (BookingsSettings, page BookingSettings). */
+    public const string BOOKING_SETTINGS = 'View:BookingSettings';
+
     /** المراجعة: the queue of everything waiting for review. */
     public const string REVIEW_QUEUE = 'View:ReviewQueue';
 
@@ -118,6 +132,8 @@ final class AdminPermissions
             ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
             ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
             ...self::of('ServiceRequest', self::REQUEST_ABILITIES),
+            ...self::of('Booking', self::BOOKING_ABILITIES),
+            ...self::of('Lead', self::LEAD_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
@@ -129,6 +145,7 @@ final class AdminPermissions
             self::SEARCHED_TERMS,
             self::REPORTS,
             self::REPORT_SETTINGS,
+            self::BOOKING_SETTINGS,
         ];
     }
 
@@ -151,6 +168,8 @@ final class AdminPermissions
                 ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
                 // Requests are not reviewed before they show: moderators close the abusive ones.
                 ...self::of('ServiceRequest', ['ViewAny', 'View', 'Close', 'Rematch']),
+                // A dispute over a booking reaches a moderator: they read it, with its timeline.
+                ...self::of('Booking', ['ViewAny', 'View']),
                 self::REVIEW_QUEUE,
                 self::REPORTS,
             ],
@@ -169,6 +188,9 @@ final class AdminPermissions
                 self::AGREEMENT_DOCUMENTS,
                 // Real-estate requests are commission opportunities: sales reads and answers them.
                 ...self::of('ServiceRequest', ['ViewRealEstate', 'AnswerAsPlatform']),
+                // Viewings of brokered properties are theirs to run, and the leads are what they follow.
+                ...self::of('Booking', ['ViewBrokered', 'RunBrokered', 'RevealResidentPhone']),
+                ...self::of('Lead', self::LEAD_ABILITIES),
             ],
         };
     }

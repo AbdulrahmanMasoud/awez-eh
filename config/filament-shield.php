@@ -3,6 +3,8 @@
 declare(strict_types=1);
 use App\Domains\Identity\Models\User;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\Bookings\BookingResource;
+use App\Filament\Resources\Leads\LeadResource;
 use App\Filament\Resources\PlaceClaims\PlaceClaimResource;
 use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Properties\PropertyResource;
@@ -10,6 +12,7 @@ use App\Filament\Resources\Providers\ProviderResource;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Resources\UsedItems\UsedItemResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Widgets\LeadsChart;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\PendingReview;
 use App\Filament\Widgets\UnansweredRequests;
@@ -206,6 +209,8 @@ return [
             PlaceClaimResource::class => ['viewAny', 'view', 'decide'],
             UsedItemResource::class => ['viewAny', 'view', 'approve', 'reject'],
             ServiceRequestResource::class => ['viewAny', 'view', 'close', 'rematch', 'answerAsPlatform', 'viewRealEstate'],
+            BookingResource::class => ['viewAny', 'view', 'viewBrokered', 'runBrokered', 'revealResidentPhone'],
+            LeadResource::class => ['viewAny'],
         ],
         'exclude' => [
             //
@@ -253,6 +258,8 @@ return [
             PendingReview::class,
             // Shows to the admins who may run a request's matching again.
             UnansweredRequests::class,
+            // Shows to the admins who may read the leads.
+            LeadsChart::class,
         ],
     ],
 

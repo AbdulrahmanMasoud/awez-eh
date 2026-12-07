@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\Bookings\Jobs\DeclineStaleBookings;
+use App\Domains\Bookings\Jobs\FlagOverdueViewings;
 use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
 use App\Domains\Requests\Jobs\ExpireRequests;
@@ -17,6 +19,11 @@ Artisan::command('inspire', function (): void {
 Schedule::job(new DeleteExpiredUploads)->hourly();
 // Open requests past their expiry are marked expired (step 2.7).
 Schedule::job(new ExpireRequests)->hourly();
+
+// Bookings nobody answered in time are declined, and viewings a day past their time are marked
+// as waiting for an outcome (step 3.1).
+Schedule::job(new DeclineStaleBookings)->everyFifteenMinutes();
+Schedule::job(new FlagOverdueViewings)->hourly();
 
 // The images of national IDs and the proof of claims of places go 30 days after their decision
 // (DECISIONS 122 and 130).

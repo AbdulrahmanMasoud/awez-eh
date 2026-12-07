@@ -8,13 +8,16 @@ use App\Domains\Bookings\Enums\BookingKind;
 use App\Domains\Bookings\Enums\BookingStatus;
 use App\Domains\Bookings\Policies\BookingPolicy;
 use App\Domains\Identity\Models\User;
+use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Reviews\Models\Review;
 use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +35,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 #[UsePolicy(BookingPolicy::class)]
 final class Booking extends Model
 {
+    /** The statuses of a booking that is not over. */
+    public const array OPEN = [BookingStatus::Requested, BookingStatus::Confirmed, BookingStatus::OnTheWay, BookingStatus::InProgress];
+
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
 
@@ -77,6 +83,32 @@ final class Booking extends Model
     }
 
     /**
+     * The reply to a request this booking came from, if it came from one.
+     *
+     * @return BelongsTo<RequestReply, $this>
+     */
+    public function requestReply(): BelongsTo
+    {
+        return $this->belongsTo(RequestReply::class);
+    }
+
+    /**
+     * Not over yet: asked for, confirmed, or under way.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->whereIn($query->qualifyColumn('status'), self::OPEN);
+    }
+
+    public function isBrokeredViewing(): bool
+    {
+        return $this->kind === BookingKind::PropertyViewing && $this->counterpart_id === null;
+    }
+
+    /**
      * @return HasOne<Review, $this>
      */
     public function review(): HasOne
@@ -96,6 +128,7 @@ final class Booking extends Model
             'estimated_price' => MoneyCast::class,
             'is_urgent' => 'boolean',
             'status' => BookingStatus::class,
+            'outcome_due_at' => 'datetime',
         ];
     }
 }

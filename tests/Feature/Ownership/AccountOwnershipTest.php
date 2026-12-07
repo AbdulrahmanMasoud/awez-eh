@@ -41,11 +41,12 @@ it('takes no user id on any account route', function (): void {
     // their place (tests/Feature/Places/PlaceOwnershipTest.php), and a used item's, which
     // UsedItemPolicy guards (tests/Feature/Marketplace/UsedItemOwnershipTest.php), and a request's
     // and a reply's, which ServiceRequestPolicy and RequestReplyPolicy guard
-    // (tests/Feature/Requests/RequestOwnershipTest.php). `favorites/{type}/{id}` names a public
+    // (tests/Feature/Requests/RequestOwnershipTest.php), and a booking's with the move to make,
+    // which BookingPolicy guards (tests/Feature/Bookings/BookingOwnershipTest.php). `favorites/{type}/{id}` names a public
     // item to save in the caller's own list, and `blocks/{user}` the account the caller blocks:
     // neither reads or changes another account's rows (tests/Feature/Favorites, BlocksTest).
     expect($routes)->not->toBeEmpty()
-        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['id', 'place', 'placeItem', 'placeOffer', 'property', 'provider', 'reply', 'serviceRequest', 'type', 'upload', 'usedItem', 'user']);
+        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['booking', 'id', 'move', 'place', 'placeItem', 'placeOffer', 'property', 'provider', 'reply', 'serviceRequest', 'type', 'upload', 'usedItem', 'user']);
 });
 
 it('answers me for the token\'s user whatever else the request names', function (): void {

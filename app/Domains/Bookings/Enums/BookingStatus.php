@@ -19,4 +19,9 @@ enum BookingStatus: string
     case CancelledByResident = 'cancelled_by_resident';
     case CancelledByCounterpart = 'cancelled_by_counterpart';
     case NoShow = 'no_show';
+
+    public function label(): string
+    {
+        return (string) __("bookings.statuses.{$this->value}");
+    }
 }

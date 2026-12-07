@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Domains\Bookings\Enums\BookingMove;
+use App\Http\Controllers\Api\V1\Bookings\ListIncomingBookingsController;
+use App\Http\Controllers\Api\V1\Bookings\ListOwnBookingsController;
+use App\Http\Controllers\Api\V1\Bookings\MoveBookingController;
+use App\Http\Controllers\Api\V1\Bookings\RescheduleBookingController;
+use App\Http\Controllers\Api\V1\Bookings\ShowBookingController;
+use App\Http\Controllers\Api\V1\Bookings\StoreViewingController;
+use App\Http\Controllers\Api\V1\Bookings\StoreVisitController;
 use App\Http\Controllers\Api\V1\Favorites\AddFavoriteController;
 use App\Http\Controllers\Api\V1\Favorites\ListFavoritesController;
 use App\Http\Controllers\Api\V1\Favorites\RemoveFavoriteController;
@@ -213,6 +221,16 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('requests/{serviceRequest}/close', CloseRequestController::class)->name('requests.close');
         Route::post('requests/{serviceRequest}/replies', StoreReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.store');
         Route::patch('requests/{serviceRequest}/replies/{reply}', UpdateReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.update');
+
+        // Bookings: a viewing of a property or a craftsman's visit, read and moved by its two
+        // parties only (BookingPolicy); to anyone else it does not exist.
+        Route::post('properties/{property}/viewings', StoreViewingController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('properties.viewings.store');
+        Route::post('providers/{provider}/bookings', StoreVisitController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('providers.bookings.store');
+        Route::get('me/bookings', ListOwnBookingsController::class)->name('me.bookings');
+        Route::get('me/bookings/incoming', ListIncomingBookingsController::class)->name('me.bookings.incoming');
+        Route::get('bookings/{booking}', ShowBookingController::class)->name('bookings.show');
+        Route::post('bookings/{booking}/reschedule', RescheduleBookingController::class)->name('bookings.reschedule');
+        Route::post('bookings/{booking}/{move}', MoveBookingController::class)->whereIn('move', BookingMove::values())->name('bookings.move');
 
         // Reports: what the caller can see and is not their own (ReportContent answers 404 otherwise).
         Route::post('reports', StoreReportController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('reports.store');

@@ -125,7 +125,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 ## 8. Commission protection
 
-For a listing with `brokered = true`, the API never returns the owner's phone number, and the platform's staff answer its conversations and run its viewings: neither has a counterpart, so the owner never appears. Opening a chat or booking a viewing creates a `leads` row (resident, listing, channel, source) in the same transaction. Leads, booking events and commission entries are append-only: PostgreSQL triggers refuse every update and delete, and a correction is a new row that voids an earlier one. A property's commission is the sum of its entries, never a stored number.
+For a listing with `brokered = true`, the API never returns the owner's phone number, and the platform's staff answer its conversations and run its viewings: neither has a counterpart, so the owner never appears. Opening a chat or booking a viewing creates a `leads` row (resident, listing, channel, source) in the same transaction. A booking's status changes only through `MoveBooking`, which asks `BookingStateMachine`; a new time is a timeline step of its own kind (`RescheduleBooking`), not a status. Each step records on whose behalf it was made (`actor_role`: resident, counterpart, platform, system) beside the account that made it, so the API can name a side without naming a person. Leads, booking events and commission entries are append-only: PostgreSQL triggers refuse every update and delete, and a correction is a new row that voids an earlier one. A property's commission is the sum of its entries, never a stored number.
 
 ## 9. Notifications
 

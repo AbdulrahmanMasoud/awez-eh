@@ -11,4 +11,9 @@ enum BookingKind: string
 {
     case PropertyViewing = 'property_viewing';
     case ServiceVisit = 'service_visit';
+
+    public function label(): string
+    {
+        return (string) __("bookings.kinds.{$this->value}");
+    }
 }
