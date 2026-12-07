@@ -28,6 +28,11 @@ return [
         'contact' => [
             'per_user_per_hour' => (int) env('AWEZ_CONTACT_RATE_LIMIT_PER_HOUR', 30),
         ],
+        // GET /api/v1/search/suggest is asked while typing, a few times a second.
+        'suggest' => [
+            'per_user_per_minute' => (int) env('AWEZ_SUGGEST_RATE_LIMIT_PER_USER', 120),
+            'per_ip_per_minute' => (int) env('AWEZ_SUGGEST_RATE_LIMIT_PER_IP', 600),
+        ],
     ],
 
     /*
@@ -86,6 +91,22 @@ return [
     */
     'search' => [
         'similarity_threshold' => 0.25,
+        // How many known words a typed word may stand for: itself and its nearest spellings.
+        'word_forms' => 10,
+        // The best matches a list with `q` pages through; a term that matches more is too broad to page.
+        'max_hits' => 500,
+        // GET /api/v1/search: how many of each kind.
+        'top_per_area' => 5,
+        'suggestions' => 8,
+        // What people searched for (table search_terms): kept this long, and offered as a
+        // suggestion once it was searched this often in the last days and found something.
+        'terms' => [
+            'keep_days' => 180,
+            'suggest_days' => 30,
+            'suggest_min_count' => 3,
+            'suggest_limit' => 200,
+            'suggest_cached_minutes' => 15,
+        ],
     ],
 
     /*

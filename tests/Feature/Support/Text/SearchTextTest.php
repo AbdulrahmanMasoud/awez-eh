@@ -55,14 +55,14 @@ it('fills search_text with the searchable attributes, normalized, when a row is 
         'phone' => '01012345678',
     ]);
 
-    expect($probe->search_text)->toBe('صيدليه الشفاء ادويه ومستلزمات طبيه')
-        ->and(SearchTextProbe::query()->findOrFail($probe->id)->search_text)->toBe('صيدليه الشفاء ادويه ومستلزمات طبيه');
+    expect($probe->search_text)->toBe('صيدليه شفاء ادويه ومستلزمات طبيه')
+        ->and(SearchTextProbe::query()->findOrFail($probe->id)->search_text)->toBe('صيدليه شفاء ادويه ومستلزمات طبيه');
 });
 
 it('leaves out a searchable attribute that is empty', function (): void {
     $probe = SearchTextProbe::query()->create(['name' => 'صيدليّة الشفاء', 'description' => null]);
 
-    expect($probe->search_text)->toBe('صيدليه الشفاء');
+    expect($probe->search_text)->toBe('صيدليه شفاء');
 });
 
 it('refreshes search_text when a searchable attribute changes', function (): void {
@@ -70,7 +70,8 @@ it('refreshes search_text when a searchable attribute changes', function (): voi
 
     $probe->update(['description' => 'مفتوحة ٢٤ ساعة']);
 
-    expect(SearchTextProbe::query()->findOrFail($probe->id)->search_text)->toBe('صيدليه الشفاء مفتوحه 24 ساعه');
+    // Words under three letters are left out (DECISIONS 39): "24" is one.
+    expect(SearchTextProbe::query()->findOrFail($probe->id)->search_text)->toBe('صيدليه شفاء مفتوحه ساعه');
 });
 
 it('finds صيدليّة when a resident types صيدليه, or a typo of it', function (string $term): void {

@@ -6,6 +6,7 @@ namespace App\Domains\Places\Data;
 
 use App\Domains\Places\Enums\PlaceSort;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Spatie\LaravelData\Data;
 
 /**
@@ -23,5 +24,6 @@ final class PlaceFilters extends Data
         public readonly ?bool $delivers,
         public readonly bool $hasOffers,
         public readonly PlaceSort $sort,
+        public readonly ?ListSearch $search = null,
     ) {}
 }

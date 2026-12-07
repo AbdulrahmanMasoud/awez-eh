@@ -145,7 +145,8 @@ it('lets the team correct a place nobody owns, keeping its status and logging wh
 
     expect($edited->name)->toBe('مخبز السلام الجديد')
         ->and($edited->status)->toBe(ContentStatus::Published)
-        ->and($edited->search_text)->toContain('الجديد');
+        // The search text holds words without the article (DECISIONS 143).
+        ->and($edited->search_text)->toContain('جديد');
 
     $entry = Activity::query()->where('event', 'place_edited')->sole();
     $logged = json_encode($entry->toArray(), JSON_UNESCAPED_UNICODE);

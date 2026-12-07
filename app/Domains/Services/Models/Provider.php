@@ -12,6 +12,7 @@ use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentStatus;
+use App\Domains\Moderation\Models\Concerns\FoundWhenPublished;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
 use App\Domains\Moderation\Support\ContentState;
@@ -20,7 +21,7 @@ use App\Domains\Services\Policies\ProviderPolicy;
 use App\Support\Casts\PointCast;
 use App\Support\Geo\HasLocation;
 use App\Support\Geo\Point;
-use App\Support\Text\HasSearchText;
+use App\Support\Search\LimitsSearch;
 use Database\Factories\ProviderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -41,13 +42,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['display_name', 'bio', 'district_id', 'location', 'service_radius_m', 'years_experience'])]
 #[UseFactory(ProviderFactory::class)]
 #[UsePolicy(ProviderPolicy::class)]
-final class Provider extends Model implements HasMediaCollections, ModeratedContent
+final class Provider extends Model implements HasMediaCollections, LimitsSearch, ModeratedContent
 {
+    use FoundWhenPublished;
+
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
 
     use HasLocation;
-    use HasSearchText;
     use HasUuids;
     use InteractsWithMediaCollections;
     use Moderated;
@@ -188,8 +190,22 @@ final class Provider extends Model implements HasMediaCollections, ModeratedCont
         ];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function searchableAttributes(): array
     {
         return ['display_name', 'bio'];
+    }
+
+    /**
+     * A craftsman is found by the trades too, in both languages: "سباك" finds every plumber,
+     * whatever their bio says. SetProviderTrades and a trade's renaming keep it in step.
+     *
+     * @return list<string>
+     */
+    protected function searchableRelatedTexts(): array
+    {
+        return array_values($this->trades()->get()->flatMap(fn (Trade $trade): array => [$trade->name_ar, $trade->name_en])->all());
     }
 }

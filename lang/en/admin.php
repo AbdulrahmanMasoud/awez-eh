@@ -596,4 +596,28 @@ return [
         'save' => 'Save',
         'saved' => 'Settings saved',
     ],
+
+    'searched_terms' => [
+        'label' => 'What people searched for',
+        'help' => 'What residents typed into search this week: terms that found nothing first, then the most searched. Nothing says who searched.',
+        'this_week' => 'This week',
+        'week_of' => 'Week of :date',
+        'nothing_found' => 'No results',
+        'found_something' => 'Found results',
+        'fields' => [
+            'term' => 'Term',
+            'area' => 'Where',
+            'searches' => 'Searches',
+            'results' => 'Results',
+            'last_searched_on' => 'Last searched',
+            'week' => 'Week',
+        ],
+        'areas' => [
+            'all' => 'Search of everything',
+            'properties' => 'Properties',
+            'providers' => 'Craftsmen',
+            'places' => 'Places',
+            'used_items' => 'Used items',
+        ],
+    ],
 ];

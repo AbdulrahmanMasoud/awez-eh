@@ -11,6 +11,7 @@ use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Http\Validation\NearRules;
 use App\Http\Validation\PropertyRules;
+use App\Http\Validation\SearchRules;
 use App\Http\Validation\SharedRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,7 @@ final class ListPropertiesRequest extends FormRequest
             'finishing' => ['nullable', Rule::enum(Finishing::class)],
             'brokered' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             ...NearRules::rules(),
+            ...SearchRules::rules(),
             'sort' => ['nullable', Rule::enum(PropertySort::class)],
             'cursor' => ['nullable', 'string'],
         ];
@@ -69,7 +71,8 @@ final class ListPropertiesRequest extends FormRequest
             brokered: $this->filled('brokered') ? $this->boolean('brokered') : null,
             near: NearRules::point($this),
             radiusMeters: NearRules::radius($this),
-            sort: $this->enum('sort', PropertySort::class) ?? PropertySort::Newest,
+            sort: $this->enum('sort', PropertySort::class) ?? ($this->filled('q') ? PropertySort::Relevance : PropertySort::Newest),
+            search: SearchRules::search($this),
         );
     }
 
@@ -91,7 +94,8 @@ final class ListPropertiesRequest extends FormRequest
             'finishing' => ['description' => 'GET /real-estate/options.', 'example' => 'finished'],
             'brokered' => ['description' => '`true` for the platform\'s own listings.', 'example' => null],
             ...NearRules::queryParameters('properties'),
-            'sort' => ['description' => '`newest` (default), `price_asc`, `price_desc`, or `nearest` (needs `lat` and `lng`).', 'example' => 'newest'],
+            ...SearchRules::queryParameters('properties'),
+            'sort' => ['description' => '`newest` (default), `price_asc`, `price_desc`, or `nearest` (needs `lat` and `lng`). `relevance` (needs `q`; the default when `q` is sent).', 'example' => 'newest'],
             'cursor' => ['description' => 'The `next_cursor` of the previous page.', 'example' => null],
         ];
     }

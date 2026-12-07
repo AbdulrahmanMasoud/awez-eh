@@ -141,6 +141,15 @@ final class AppServiceProvider extends ServiceProvider
                 ->by('uploads:'.($user instanceof User ? $user->id : $request->ip()));
         });
 
+        // Suggestions while typing: asked far more often than anything else, and cheap.
+        RateLimiter::for('suggest', function (Request $request): Limit {
+            $user = $request->user('sanctum');
+
+            return $user instanceof User
+                ? Limit::perMinute(Config::integer('awez.rate_limits.suggest.per_user_per_minute'))->by('suggest:user:'.$user->id)
+                : Limit::perMinute(Config::integer('awez.rate_limits.suggest.per_ip_per_minute'))->by('suggest:ip:'.$request->ip());
+        });
+
         // Asking an owner's number (POST .../contact), of any kind of content: one budget per
         // account, so the numbers cannot be collected kind by kind.
         RateLimiter::for('contact', function (Request $request): Limit {

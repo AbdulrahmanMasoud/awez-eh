@@ -51,6 +51,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 | Commissions | `leads`, `commission_entries` |
 | Promotions | `featured_packages`, `featured_placements` |
 | CityGuide | `guide_entries`, `duty_pharmacies`, `news_items` |
+| Search | `search_terms`, `search_words` |
 | Media | `media` (spatie/laravel-medialibrary), `pending_uploads`, `settings` (spatie/laravel-settings, every domain's admin-tuned values) |
 
 ## 4. Identity and access
@@ -103,7 +104,14 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 ## 7. Search and location
 
-- Text search goes through Scout with the database driver, on a `search_text` column per searchable table, normalized by `ArabicNormalizer` (`HasSearchText`), backed by a `pg_trgm` GIN index for typo tolerance. A term is compared with the text's words (`strict_word_similarity`), not with the whole text (DECISIONS 38 and 39).
+- **Text search goes through Laravel Scout** (`TextSearch` is the one place that asks it), with an engine of our own, `pgtrgm` (`TrigramEngine`), chosen by `SCOUT_DRIVER`. It searches PostgreSQL itself: the `search_text` column of each searchable table and its `pg_trgm` GIN index, with no service to run beside the database.
+    - **What is compared.** `search_text` holds the model's searchable words (`SearchableText`, `SearchText`): normalized by `ArabicNormalizer`, without punctuation, without words under three letters, each word once, and without the article written onto a word (`للإيجار` is `ايجار`). A term is cut the same way (`SearchTerm`). A craftsman's text holds the names of the trades; a place's holds its category's names and its items' names.
+    - **How.** A table of every distinct word of every `search_text` (`search_words`, `SearchVocabulary`) is asked which known words are like each typed word, by pg_trgm's similarity at `awez.search.similarity_threshold` (words far apart in length must be half alike). The rows that hold one of those words are found by a pattern the GIN trigram index answers. The rows found are those that match the most words of the term; they are ranked by the nearest word they hold, then by the list's own default order, then the newest. A term with no word of three letters finds nothing and answers a hint (DECISIONS 38, 39, 140 and 141).
+    - **Who may be found.** Each searchable model says it twice: `shouldBeSearchable()` for an engine that keeps an index, and `LimitsSearch` as a query for ours. Moderated content is found only while published (`FoundWhenPublished`); requests while open; guide entries and news while published.
+    - **Lists.** `q` on `GET /properties`, `/providers`, `/places` and `/used-items`: Scout answers the keys of the best matches among the rows the filters allow (500 at most) and their total; the list then reads those rows with its own query, so its filters, sorts (`relevance` is one, the default with `q`) and cursor pages work with any engine.
+    - **`GET /search`** answers the trades, categories of places and districts a term names, then the best 5 of each of the four kinds with their totals. **`GET /search/suggest`** answers names and often-searched terms while typing, from the cache.
+    - **What people searched for** is counted per term, area and day in `search_terms`, with nothing of who searched, kept 180 days, and read by the owner on اللي الناس دورت عليه.
+    - Moving to Meilisearch is `SCOUT_DRIVER=meilisearch`, its host and key, and `scout:import` per model: every model indexes its `search_text` alone.
 - Maps in the app use MapLibre with OpenStreetMap tiles from OpenFreeMap; residents pick a location by dropping a pin, so no paid geocoding is needed (ADR 0005).
 - Locations are `geography(Point, 4326)` with GiST indexes. "Near me" and urgent dispatch use `ST_DWithin` and order by `ST_Distance`. For craftsmen, "near" means the craftsman's own service radius reaches the resident's point.
 

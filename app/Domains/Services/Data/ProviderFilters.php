@@ -6,6 +6,7 @@ namespace App\Domains\Services\Data;
 
 use App\Domains\Services\Enums\ProviderSort;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Spatie\LaravelData\Data;
 
 /**
@@ -23,5 +24,6 @@ final class ProviderFilters extends Data
         public readonly ?bool $verified,
         public readonly ?Point $near,
         public readonly ProviderSort $sort,
+        public readonly ?ListSearch $search = null,
     ) {}
 }

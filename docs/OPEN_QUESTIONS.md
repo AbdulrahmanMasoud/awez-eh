@@ -5,7 +5,7 @@ Questions waiting on the owner, and known issues not fixed yet.
 1. The commission rate and the brokerage agreement's terms (needed by step 4.3).
 2. Prices of featured packages (needed by step 4.1).
 3. Sadat City's full list of districts, with a centre for each (DECISIONS 43).
-4. Known issue until step 2.6, which fixes it as the owner decided (DECISIONS 39): at the 0.25 threshold, search matches short common words (`منزل` matches every text with `من`), and the planner skips the GIN trigram index until the operator's cost is raised.
+4. Closed by step 2.6 (DECISIONS 141 to 143): words under three letters are out of search, the trigram operator is priced at its real cost, and a long word no longer matches every short word that begins like it.
 5. Sadat City's hospitals and transport lines for the city guide (DECISIONS 67).
 6. The Google OAuth client ids (Android, iOS, web) and Apple's bundle id for `AWEZ_GOOGLE_CLIENT_IDS` and `AWEZ_APPLE_CLIENT_IDS` (BUILD_PLAN phase 0). Until then, every real ID token is refused and only the fake sign-in works, locally.
 7. The digit style in the mobile app (Arabic-Indic `٤٢٬٥٠٠` or Western `42,500`). The admin panel's is settled: Western digits (DECISIONS 97).
@@ -20,3 +20,7 @@ Questions waiting on the owner, and known issues not fixed yet.
 16. Should admins be able to edit a place that has an owner (a typo in a name, a wrong pin)? Now they cannot, as with residents' listings (DECISIONS 132): a moderator rejects or takes down with a reason.
 17. Should a used item need a pin on the map? Now it is optional (DECISIONS 136): an item without one is listed by district and never as "near".
 18. Known limit: for used items, `nearest` computes a distance for every published item within the radius before sorting, as for the other kinds (the timings are in report 011). Fine for one city.
+19. Search (step 2.6) compares what was typed with a table of known words, not with each row's text, because the brief's way took seconds on large tables (DECISIONS 141). Is that approved, and should the cost migration the engine no longer needs stay (DECISIONS 142)?
+20. The similarity threshold stays 0.25, as decided (DECISIONS 39). It still lets a three-letter word match another that shares its first two letters (`بيع` finds `بيت`). Raising it to 0.3 would lose the swapped-letter typo (0.27).
+21. Known limit: a word written with `و` ("and") joined to it (`وسباكة`) is found by that word (`سباكة`), not by a shorter form (`سباك`), since the `و` is not cut (DECISIONS 143).
+22. Known limit: with `q`, a list pages through the best 500 matches (DECISIONS 140). Requests, guide entries and news are searchable but not yet in `GET /search` (DECISIONS 144).

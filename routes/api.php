@@ -63,6 +63,8 @@ use App\Http\Controllers\Api\V1\RealEstate\ShowRealEstateOptionsController;
 use App\Http\Controllers\Api\V1\RealEstate\StorePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\SubmitPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\UpdatePropertyController;
+use App\Http\Controllers\Api\V1\Search\SearchEverythingController;
+use App\Http\Controllers\Api\V1\Search\SuggestSearchesController;
 use App\Http\Controllers\Api\V1\Services\ArchiveOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\ContactProviderController;
 use App\Http\Controllers\Api\V1\Services\ListProvidersController;
@@ -104,6 +106,11 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('used-items', ListUsedItemsController::class)->name('used-items.index');
     Route::get('used-items/{usedItem}', ShowUsedItemController::class)->name('used-items.show');
     Route::get('marketplace/options', ShowMarketplaceOptionsController::class)->name('marketplace.options');
+
+    // Public: one search of every kind of published content, and suggestions while typing, which
+    // are asked at typing speed and so have a budget of their own.
+    Route::get('search', SearchEverythingController::class)->name('search');
+    Route::get('search/suggest', SuggestSearchesController::class)->withoutMiddleware('throttle:api')->middleware('throttle:suggest')->name('search.suggest');
 
     // Every route here answers for the token's own account. The ids they take are checked by
     // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy),

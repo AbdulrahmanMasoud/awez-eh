@@ -13,6 +13,7 @@ use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Contracts\ModeratedContent;
 use App\Domains\Moderation\Enums\ContentStatus;
+use App\Domains\Moderation\Models\Concerns\FoundWhenPublished;
 use App\Domains\Moderation\Models\Concerns\Moderated;
 use App\Domains\Moderation\Models\Concerns\Reportable;
 use App\Domains\Moderation\Support\ContentState;
@@ -21,7 +22,7 @@ use App\Domains\Places\Support\OpeningHoursCalculator;
 use App\Support\Casts\PhoneNumberCast;
 use App\Support\Casts\PointCast;
 use App\Support\Geo\HasLocation;
-use App\Support\Text\HasSearchText;
+use App\Support\Search\LimitsSearch;
 use Carbon\CarbonImmutable;
 use Database\Factories\PlaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -44,13 +45,14 @@ use Illuminate\Support\Facades\Config;
 #[Fillable(['place_category_id', 'name', 'description', 'phone', 'whatsapp', 'city_id', 'district_id', 'address_note', 'location', 'delivers'])]
 #[UseFactory(PlaceFactory::class)]
 #[UsePolicy(PlacePolicy::class)]
-final class Place extends Model implements HasMediaCollections, ModeratedContent
+final class Place extends Model implements HasMediaCollections, LimitsSearch, ModeratedContent
 {
+    use FoundWhenPublished;
+
     /** @use HasFactory<PlaceFactory> */
     use HasFactory;
 
     use HasLocation;
-    use HasSearchText;
     use HasUuids;
     use InteractsWithMediaCollections;
     use Moderated;
@@ -255,8 +257,48 @@ final class Place extends Model implements HasMediaCollections, ModeratedContent
         ];
     }
 
+    /**
+     * @return list<string>
+     */
     protected function searchableAttributes(): array
     {
         return ['name', 'description'];
+    }
+
+    /**
+     * A place is found by its category (and the category above it) in both languages, and by
+     * what is on its menu or shelf: "بيتزا" finds the restaurant that sells it. Items are public
+     * as soon as their owner writes them, so their names are too. PlaceItem and a category's
+     * renaming keep it in step.
+     *
+     * @return list<string>
+     */
+    protected function searchableRelatedTexts(): array
+    {
+        $category = $this->category()->with('parent')->first();
+        $texts = [];
+
+        foreach ([$category, $category?->parent] as $named) {
+            if ($named instanceof PlaceCategory) {
+                $texts[] = $named->name_ar;
+                $texts[] = $named->name_en;
+            }
+        }
+
+        foreach ($this->items()->pluck('name') as $name) {
+            if (is_string($name)) {
+                $texts[] = $name;
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function searchTextFollows(): array
+    {
+        return ['place_category_id'];
     }
 }

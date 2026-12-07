@@ -8,6 +8,7 @@ use App\Domains\Marketplace\Enums\ItemCondition;
 use App\Domains\Marketplace\Enums\UsedItemCategory;
 use App\Domains\Marketplace\Enums\UsedItemSort;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Brick\Money\Money;
 use Spatie\LaravelData\Data;
 
@@ -30,5 +31,6 @@ final class UsedItemFilters extends Data
         public readonly ?Point $near = null,
         public readonly ?int $radiusMeters = null,
         public readonly UsedItemSort $sort = UsedItemSort::Newest,
+        public readonly ?ListSearch $search = null,
     ) {}
 }

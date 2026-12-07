@@ -9,6 +9,7 @@ use App\Domains\Marketplace\Enums\ItemCondition;
 use App\Domains\Marketplace\Enums\UsedItemCategory;
 use App\Domains\Marketplace\Enums\UsedItemSort;
 use App\Http\Validation\NearRules;
+use App\Http\Validation\SearchRules;
 use App\Http\Validation\SharedRules;
 use App\Http\Validation\UsedItemRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,6 +37,7 @@ final class ListUsedItemsRequest extends FormRequest
             'negotiable' => ['nullable', Rule::in(SharedRules::BOOLEANS)],
             'district_id' => ['nullable', 'uuid'],
             ...NearRules::rules(),
+            ...SearchRules::rules(),
             'sort' => ['nullable', Rule::enum(UsedItemSort::class)],
             'cursor' => ['nullable', 'string'],
         ];
@@ -60,7 +62,8 @@ final class ListUsedItemsRequest extends FormRequest
             districtId: $this->filled('district_id') ? $this->string('district_id')->toString() : null,
             near: NearRules::point($this),
             radiusMeters: NearRules::radius($this),
-            sort: $this->enum('sort', UsedItemSort::class) ?? UsedItemSort::Newest,
+            sort: $this->enum('sort', UsedItemSort::class) ?? ($this->filled('q') ? UsedItemSort::Relevance : UsedItemSort::Newest),
+            search: SearchRules::search($this),
         );
     }
 
@@ -77,7 +80,8 @@ final class ListUsedItemsRequest extends FormRequest
             'negotiable' => ['description' => '`true` or `false`.', 'example' => 'true'],
             'district_id' => ['description' => 'One district (GET /marketplace/options).', 'example' => null],
             ...NearRules::queryParameters('items'),
-            'sort' => ['description' => '`newest` (default), `price_asc`, `price_desc`, or `nearest` (needs `lat` and `lng`; each item then carries `distance_m`).', 'example' => 'newest'],
+            ...SearchRules::queryParameters('used items'),
+            'sort' => ['description' => '`newest` (default), `price_asc`, `price_desc`, or `nearest` (needs `lat` and `lng`; each item then carries `distance_m`). `relevance` (needs `q`; the default when `q` is sent).', 'example' => 'newest'],
             'cursor' => ['description' => 'The `next_cursor` of the previous page.', 'example' => null],
         ];
     }

@@ -8,6 +8,7 @@ use App\Domains\Geography\Models\District;
 use App\Domains\Moderation\Contracts\DeletesDecidedDocuments;
 use App\Domains\Places\Actions\DeleteClaimProofs;
 use App\Domains\Places\Actions\ShowPlacesOptions;
+use App\Domains\Places\Actions\SyncSearchTextOfPlaceCategory;
 use App\Domains\Places\Events\PlaceApproved;
 use App\Domains\Places\Events\PlaceClaimDecided;
 use App\Domains\Places\Events\PlaceRejected;
@@ -51,6 +52,12 @@ final class PlacesServiceProvider extends ServiceProvider
         Event::listen(PlaceClaimDecided::class, NotifyClaimantOfDecision::class);
 
         PlaceCategory::saved(ShowPlacesOptions::forget(...));
+        // Places are searched by their category's name.
+        PlaceCategory::updated(function (PlaceCategory $category): void {
+            if ($category->wasChanged(['name_ar', 'name_en'])) {
+                resolve(SyncSearchTextOfPlaceCategory::class)->handle($category);
+            }
+        });
         PlaceCategory::deleted(ShowPlacesOptions::forget(...));
         District::saved(ShowPlacesOptions::forget(...));
         District::deleted(ShowPlacesOptions::forget(...));

@@ -58,6 +58,8 @@ final class ProviderFactory extends Factory
     {
         return $this->afterCreating(function (Provider $provider) use ($trade): void {
             $provider->trades()->attach($trade ?? Trade::factory()->create(), ['is_primary' => true]);
+            // A craftsman is searched by the trade's name, as SetProviderTrades leaves it.
+            $provider->syncSearchText();
         });
     }
 

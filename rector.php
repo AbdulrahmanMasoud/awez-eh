@@ -31,5 +31,7 @@ return RectorConfig::configure()
         RemoveUnusedPublicMethodParameterRector::class => [__DIR__.'/app/Domains/*/Policies/*'],
     ])
     // Fewer, longer-lived workers than the default: a cold run of every file (as in CI)
-    // otherwise runs the Sail container out of memory and leaves files unchecked.
-    ->withParallel(timeoutSeconds: 600, maxNumberOfProcess: 4);
+    // otherwise runs the Sail container out of memory and leaves files unchecked. Two, since
+    // step 2.6: with four, a cold run lost a worker's files on a Mac running several stacks
+    // ("results for 45 of 946 files are missing"), on main as well; two take the same time.
+    ->withParallel(timeoutSeconds: 600, maxNumberOfProcess: 2);

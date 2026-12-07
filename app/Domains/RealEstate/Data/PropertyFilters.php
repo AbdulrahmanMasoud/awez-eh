@@ -9,6 +9,7 @@ use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Enums\PropertyType;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Brick\Money\Money;
 use Spatie\LaravelData\Data;
 
@@ -37,5 +38,6 @@ final class PropertyFilters extends Data
         public readonly ?Point $near = null,
         public readonly ?int $radiusMeters = null,
         public readonly PropertySort $sort = PropertySort::Newest,
+        public readonly ?ListSearch $search = null,
     ) {}
 }

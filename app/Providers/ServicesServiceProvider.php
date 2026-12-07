@@ -8,6 +8,7 @@ use App\Domains\Geography\Models\District;
 use App\Domains\Moderation\Contracts\DeletesDecidedDocuments;
 use App\Domains\Services\Actions\DeleteVerificationDocuments;
 use App\Domains\Services\Actions\ShowServicesOptions;
+use App\Domains\Services\Actions\SyncSearchTextOfTrade;
 use App\Domains\Services\Events\ProviderApproved;
 use App\Domains\Services\Events\ProviderRejected;
 use App\Domains\Services\Events\ProviderTakenDown;
@@ -50,6 +51,12 @@ final class ServicesServiceProvider extends ServiceProvider
         Event::listen(ProviderVerificationDecided::class, NotifyProviderOfVerification::class);
 
         Trade::saved(ShowServicesOptions::forget(...));
+        // Craftsmen are searched by their trades' names.
+        Trade::updated(function (Trade $trade): void {
+            if ($trade->wasChanged(['name_ar', 'name_en'])) {
+                resolve(SyncSearchTextOfTrade::class)->handle($trade);
+            }
+        });
         Trade::deleted(ShowServicesOptions::forget(...));
         District::saved(ShowServicesOptions::forget(...));
         District::deleted(ShowServicesOptions::forget(...));

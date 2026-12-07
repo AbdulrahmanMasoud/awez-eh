@@ -42,6 +42,22 @@ final class PlaceItem extends Model implements HasMediaCollections
         return $this->belongsTo(Place::class);
     }
 
+    /**
+     * A place is searched by its items' names, so its search text follows them.
+     */
+    protected static function booted(): void
+    {
+        self::saved(static function (self $item): void {
+            if ($item->wasRecentlyCreated || $item->wasChanged('name')) {
+                $item->place()->first()?->syncSearchText();
+            }
+        });
+
+        self::deleted(static function (self $item): void {
+            $item->place()->first()?->syncSearchText();
+        });
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addImageCollection(self::PHOTO)->singleFile();

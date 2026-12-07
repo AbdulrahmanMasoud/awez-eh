@@ -8,6 +8,7 @@ use App\Domains\RealEstate\Actions\ListProperties;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\RealEstate\ListPropertiesRequest;
 use App\Http\Resources\V1\RealEstate\PropertyResource;
+use App\Http\Resources\V1\Search\SearchMeta;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -28,6 +29,8 @@ final class ListPropertiesController extends Controller
      */
     public function __invoke(ListPropertiesRequest $request, ListProperties $listProperties): AnonymousResourceCollection
     {
-        return PropertyResource::collection($listProperties->handle($request->toData()));
+        $filters = $request->toData();
+
+        return PropertyResource::collection($listProperties->handle($filters))->additional(SearchMeta::of($filters->search));
     }
 }

@@ -73,3 +73,23 @@ it('makes every API controller action return an API resource or a 204 response',
 
     expect($problems)->toBe([]);
 });
+
+it('writes every example response of the API docs as valid JSON', function (): void {
+    $examples = 0;
+
+    foreach (glob(__DIR__.'/../../app/Http/Controllers/Api/V1/*/*.php') ?: [] as $file) {
+        foreach (file($file) ?: [] as $number => $line) {
+            if (preg_match('/@response(?: \d+)?(?: scenario="[^"]*")? (\{.*)$/', trim($line), $matches) !== 1) {
+                continue;
+            }
+
+            $examples++;
+            json_decode($matches[1]);
+
+            // A doubled brace is also Blade's echo: the docs page then fails to open at all.
+            expect(json_last_error())->toBe(JSON_ERROR_NONE, basename($file).':'.($number + 1).' has an example that is not JSON');
+        }
+    }
+
+    expect($examples)->toBeGreaterThan(200);
+});

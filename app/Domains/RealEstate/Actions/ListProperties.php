@@ -8,7 +8,10 @@ use App\Domains\RealEstate\Data\PropertyFilters;
 use App\Domains\RealEstate\Enums\PropertySort;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Support\PropertyRelations;
+use App\Domains\Search\Actions\SearchForList;
+use App\Domains\Search\Enums\SearchArea;
 use App\Support\Geo\Point;
+use App\Support\Search\ListSearch;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
@@ -16,20 +19,32 @@ use InvalidArgumentException;
 /**
  * The public list: published properties only, filtered and ordered as asked, a cursor page at a
  * time. Every filter and order has a partial index on published rows (DECISIONS 107); distances
- * are computed by PostGIS (invariant 5).
+ * are computed by PostGIS (invariant 5). With `q`, only what the search finds among the rows the
+ * filters allow (through Scout, invariant 6), in any of the orders.
  */
 final readonly class ListProperties
 {
     public const int PAGE_SIZE = 20;
+
+    public function __construct(private SearchForList $searchForList) {}
 
     /**
      * @return CursorPaginator<int, Property>
      */
     public function handle(PropertyFilters $filters): CursorPaginator
     {
-        $query = $this->filtered($filters);
+        $query = $this->filtered(Property::query()->published(), $filters);
+        $hits = null;
+
+        if ($filters->search instanceof ListSearch) {
+            $hits = $this->searchForList->handle(Property::class, SearchArea::Properties, $filters->search, fn (Builder $found): Builder => $this->filtered($found, $filters));
+            $query->foundBy($hits);
+        }
 
         $query = match ($filters->sort) {
+            PropertySort::Relevance => Property::query()
+                ->fromSub($query->withRelevance($hits ?? throw new InvalidArgumentException('Relevance needs a search.')), 'properties')
+                ->orderBy('relevance_rank'),
             PropertySort::Newest => $query->orderByDesc('id'),
             PropertySort::PriceAsc => $this->byPrice($query)->orderBy('price_minor')->orderBy('id'),
             PropertySort::PriceDesc => $this->byPrice($query)->orderByDesc('price_minor')->orderByDesc('id'),
@@ -40,12 +55,12 @@ final readonly class ListProperties
     }
 
     /**
+     * @param  Builder<Property>  $query
      * @return Builder<Property>
      */
-    private function filtered(PropertyFilters $filters): Builder
+    private function filtered(Builder $query, PropertyFilters $filters): Builder
     {
-        return Property::query()
-            ->published()
+        return $query
             ->when($filters->purpose, fn (Builder $query) => $query->where('purpose', $filters->purpose))
             ->when($filters->types !== [], fn (Builder $query) => $query->whereIn('type', $filters->types))
             ->when($filters->districtIds !== [], fn (Builder $query) => $query->whereIn('district_id', $filters->districtIds))

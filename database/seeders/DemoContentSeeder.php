@@ -275,6 +275,9 @@ final class DemoContentSeeder extends Seeder
                 $provider->trades()->attach(Random::element($this->faker, $others), ['is_primary' => false]);
             }
 
+            // A craftsman is searched by the trades' names, as SetProviderTrades leaves the text.
+            $provider->syncSearchText();
+
             foreach ($prices as $order => [$label, $from, $to, $unit]) {
                 $provider->prices()->create([
                     'label' => $label,
