@@ -231,4 +231,38 @@ return [
         'last_seen_every_minutes' => 5,
     ],
 
+    /*
+    | The PWA and the public pages (step 4.0). `app_origins` are the only origins the API answers
+    | cross-origin (comma separated, scheme and host, no path); `app_url` is where "open in the
+    | app" leads. Share links are built on APP_URL.
+    */
+    'web' => [
+        'app_origins' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('AWEZ_WEB_APP_ORIGINS', ''))))),
+        'app_url' => env('AWEZ_WEB_APP_URL', env('APP_URL', 'http://localhost')),
+        // Listings on one index page, and on one page of the sitemap's query.
+        'index_page_size' => 24,
+        // The newest listings of each kind the sitemap names (a sitemap file holds 50,000 URLs).
+        'sitemap_listings_per_kind' => 10_000,
+        // Browsers and link previews may keep a public page this long.
+        'page_cache_seconds' => 300,
+    ],
+
+    /*
+    | What the app asks at start (GET /api/v1/app/config).
+    */
+    'app' => [
+        // Older versions are told to update. Semantic version, compared by the app.
+        'min_version' => env('AWEZ_APP_MIN_VERSION', '1.0.0'),
+        // The support number, digits with the country code (201012345678), or nothing.
+        'support_whatsapp' => env('AWEZ_SUPPORT_WHATSAPP'),
+        'config_cache_seconds' => 300,
+    ],
+
+    /*
+    | Switches for whole features. Off: the app hides it and the API refuses it.
+    */
+    'features' => [
+        'urgent' => (bool) env('AWEZ_FEATURE_URGENT', true),
+    ],
+
 ];

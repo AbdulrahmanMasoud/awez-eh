@@ -65,6 +65,7 @@ return [
     'urgent_already_open' => 'You already have an urgent request running. Follow it or cancel it first.',
     'too_many_urgent_requests' => 'You made as many urgent requests as allowed today. Write an ordinary request instead.',
     'urgent_closed' => 'This urgent request is closed.',
+    'feature_unavailable' => 'This is not available right now.',
     'urgent_already_answered' => 'You already answered this request.',
     'urgent_window_closed' => 'The time to answer this request has passed.',
     'cannot_be_available' => [

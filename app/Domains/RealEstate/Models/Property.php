@@ -187,6 +187,17 @@ final class Property extends Model implements HasMediaCollections, LimitsSearch,
         $this->addImageCollection(self::PHOTOS);
     }
 
+    /**
+     * The share page (/p/{id}) shows its first photo.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function shareCollections(): array
+    {
+        return [self::PHOTOS];
+    }
+
     protected function collectionLimits(MediaSettings $settings): array
     {
         return [self::PHOTOS => $settings->property_photos];

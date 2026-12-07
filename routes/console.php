@@ -12,6 +12,7 @@ use App\Domains\Requests\Jobs\ExpireRequests;
 use App\Domains\Search\Jobs\PruneSearchedTerms;
 use App\Domains\Services\Jobs\EndStaleAvailabilities;
 use App\Domains\Services\Jobs\RefreshBadges;
+use App\Domains\Web\Jobs\RefreshSitemap;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -49,3 +50,6 @@ Schedule::job(new PruneSearchedTerms)->dailyAt('03:45');
 // The search texts and the words search knows are put right once a week: whatever a missed
 // hook left behind, and the words no row holds any more (step 2.6). It writes only what differs.
 Schedule::command('awez:refill-search-text')->weeklyOn(0, '04:15');
+
+// `sitemap.xml` is built again every hour (step 4.0); a request reads the last one from the cache.
+Schedule::job(new RefreshSitemap)->hourly();

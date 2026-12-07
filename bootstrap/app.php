@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::group([], __DIR__.'/../routes/webhooks.php');
+            Route::group([], __DIR__.'/../routes/pages.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

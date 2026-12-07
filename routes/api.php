@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\Marketplace\ListUsedItemsController;
 use App\Http\Controllers\Api\V1\Marketplace\MarkSoldUsedItemController;
 use App\Http\Controllers\Api\V1\Marketplace\PauseUsedItemController;
 use App\Http\Controllers\Api\V1\Marketplace\ResumeUsedItemController;
+use App\Http\Controllers\Api\V1\Marketplace\ShareUsedItemController;
 use App\Http\Controllers\Api\V1\Marketplace\ShowMarketplaceOptionsController;
 use App\Http\Controllers\Api\V1\Marketplace\ShowUsedItemController;
 use App\Http\Controllers\Api\V1\Marketplace\StoreUsedItemController;
@@ -68,6 +69,7 @@ use App\Http\Controllers\Api\V1\Places\PausePlaceController;
 use App\Http\Controllers\Api\V1\Places\ReorderPlaceItemsController;
 use App\Http\Controllers\Api\V1\Places\ResumePlaceController;
 use App\Http\Controllers\Api\V1\Places\SetOpeningHoursController;
+use App\Http\Controllers\Api\V1\Places\SharePlaceController;
 use App\Http\Controllers\Api\V1\Places\ShowPlaceController;
 use App\Http\Controllers\Api\V1\Places\ShowPlacesOptionsController;
 use App\Http\Controllers\Api\V1\Places\StorePlaceController;
@@ -85,6 +87,7 @@ use App\Http\Controllers\Api\V1\RealEstate\MarkRentedPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\MarkSoldPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\PausePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\ResumePropertyController;
+use App\Http\Controllers\Api\V1\RealEstate\SharePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\ShowPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\ShowRealEstateOptionsController;
 use App\Http\Controllers\Api\V1\RealEstate\StorePropertyController;
@@ -112,12 +115,14 @@ use App\Http\Controllers\Api\V1\Services\PauseOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\RequestProviderVerificationController;
 use App\Http\Controllers\Api\V1\Services\ResumeOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\SetOwnProviderAvailabilityController;
+use App\Http\Controllers\Api\V1\Services\ShareProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowServicesOptionsController;
 use App\Http\Controllers\Api\V1\Services\StoreProviderController;
 use App\Http\Controllers\Api\V1\Services\SubmitOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\UpdateProviderController;
+use App\Http\Controllers\Api\V1\Web\ShowAppConfigController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePhoneIsConfirmed;
 use Illuminate\Support\Facades\Route;
@@ -127,14 +132,19 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::post('auth/google', SignInWithGoogleController::class)->name('auth.google');
     Route::post('auth/apple', SignInWithAppleController::class)->name('auth.apple');
 
+    // What the app asks at start (step 4.0).
+    Route::get('app/config', ShowAppConfigController::class)->name('app.config');
+
     // Public: published properties, and a signed-in owner's own through the same route.
     Route::get('properties', ListPropertiesController::class)->name('properties.index');
     Route::get('properties/{property}', ShowPropertyController::class)->name('properties.show');
+    Route::get('properties/{property}/share', SharePropertyController::class)->name('properties.share');
     Route::get('real-estate/options', ShowRealEstateOptionsController::class)->name('real-estate.options');
 
     // Public: published craftsmen, and a signed-in craftsman's own profile through the same route.
     Route::get('providers', ListProvidersController::class)->name('providers.index');
     Route::get('providers/{provider}', ShowProviderController::class)->name('providers.show');
+    Route::get('providers/{provider}/share', ShareProviderController::class)->name('providers.share');
     Route::get('providers/{provider}/reviews', ListProviderReviewsController::class)->name('providers.reviews');
     Route::get('services/options', ShowServicesOptionsController::class)->name('services.options');
 
@@ -142,12 +152,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('places', ListPlacesController::class)->name('places.index');
     Route::get('places/options', ShowPlacesOptionsController::class)->name('places.options');
     Route::get('places/{place}', ShowPlaceController::class)->name('places.show');
+    Route::get('places/{place}/share', SharePlaceController::class)->name('places.share');
     Route::get('places/{place}/items', ListPlaceItemsController::class)->name('places.items.index');
     Route::get('places/{place}/offers', ListPlaceOffersController::class)->name('places.offers.index');
 
     // Public: published used items, and a signed-in seller's own through the same route.
     Route::get('used-items', ListUsedItemsController::class)->name('used-items.index');
     Route::get('used-items/{usedItem}', ShowUsedItemController::class)->name('used-items.show');
+    Route::get('used-items/{usedItem}/share', ShareUsedItemController::class)->name('used-items.share');
     Route::get('marketplace/options', ShowMarketplaceOptionsController::class)->name('marketplace.options');
 
     // Public: one search of every kind of published content, and suggestions while typing, which

@@ -65,6 +65,7 @@ return [
     'urgent_already_open' => 'عندك طلب مستعجل شغال دلوقتي. تابعه أو الغيه الأول.',
     'too_many_urgent_requests' => 'طلبت أقصى عدد طلبات مستعجلة النهارده. اكتب طلب عادي في «عاوز إيه».',
     'urgent_closed' => 'الطلب المستعجل ده اتقفل.',
+    'feature_unavailable' => 'الخدمة دي مش متاحة دلوقتي.',
     'urgent_already_answered' => 'رديت على الطلب ده قبل كده.',
     'urgent_window_closed' => 'وقت الرد على الطلب ده خلص.',
     'cannot_be_available' => [

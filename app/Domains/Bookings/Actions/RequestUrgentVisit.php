@@ -10,6 +10,7 @@ use App\Domains\Bookings\Enums\BookingKind;
 use App\Domains\Bookings\Enums\BookingStatus;
 use App\Domains\Bookings\Exceptions\TooManyUrgentRequests;
 use App\Domains\Bookings\Exceptions\UrgentAlreadyOpen;
+use App\Domains\Bookings\Exceptions\UrgentUnavailable;
 use App\Domains\Bookings\Jobs\DispatchUrgent;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\Bookings\Settings\UrgentSettings;
@@ -17,6 +18,7 @@ use App\Domains\Identity\Exceptions\PhoneRequired;
 use App\Domains\Identity\Models\User;
 use App\Domains\Media\Actions\AttachUploads;
 use App\Domains\Services\Models\Provider;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +39,10 @@ final readonly class RequestUrgentVisit
 
     public function handle(User $resident, NewUrgentRequest $data): Booking
     {
+        if (! Config::boolean('awez.features.urgent')) {
+            throw new UrgentUnavailable;
+        }
+
         if ($resident->needsPhone()) {
             throw new PhoneRequired;
         }

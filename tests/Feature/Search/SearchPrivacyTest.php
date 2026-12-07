@@ -130,6 +130,16 @@ it('never leads to a brokered property\'s owner through search', function (): vo
     Sanctum::actingAs(User::factory()->withPhone()->create());
     $answers = [...$answers, ...collect(everySearchAnswer())->mapWithKeys(fn (TestResponse $answer, string $name): array => ["{$name}, signed in" => $answer])->all()];
 
+    // The public pages and the share link (step 4.0) say no more than search does.
+    $this->withoutVite();
+    $answers = [
+        ...$answers,
+        'the share page' => $this->get("/p/{$brokered->id}")->assertOk()->assertSee('فيلا الاختبار'),
+        'the share link' => $this->getJson("/api/v1/properties/{$brokered->id}/share")->assertOk(),
+        'the index page' => $this->get('/properties-for-sale')->assertOk()->assertSee('فيلا الاختبار'),
+        'the sitemap' => $this->get('/sitemap.xml')->assertOk()->assertSee($brokered->id),
+    ];
+
     expect($answers['properties []']->json('data.0.id'))->toBe($brokered->id)
         ->and($answers['properties {"brokered":"true"}']->json('data.0.id'))->toBe($brokered->id)
         ->and($answers['search']->json('data.properties.items.0.advertiser'))->toBe([

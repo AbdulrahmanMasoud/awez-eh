@@ -74,6 +74,9 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->enforceMorphMap();
 
+        // The API answers cross-origin to the PWA's origins only (config/cors.php).
+        Config::set('cors.allowed_origins', Config::array('awez.web.app_origins'));
+
         // Admins' passwords (residents have none): long rather than clever.
         Password::defaults(fn (): Password => Password::min(self::MIN_PASSWORD_LENGTH)->max(self::MAX_PASSWORD_LENGTH));
 

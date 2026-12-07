@@ -208,6 +208,17 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
         $this->addPrivateImageCollection(self::VERIFICATION_DOCUMENTS);
     }
 
+    /**
+     * The share page (/c/{id}) shows the craftsman, else the first photo of their work.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function shareCollections(): array
+    {
+        return [self::AVATAR, self::WORK];
+    }
+
     protected function collectionLimits(MediaSettings $settings): array
     {
         return [
