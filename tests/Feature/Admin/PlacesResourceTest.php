@@ -338,7 +338,7 @@ it('manages a place\'s items on its edit page, through the Actions, logged', fun
         ->assertHasNoErrors();
 
     expect(PlaceItem::query()->whereKey($existing->id)->exists())->toBeFalse()
-        ->and(Activity::query()->where('log_name', AdminLog::NAME)->where('subject_id', $place->id)->pluck('event')->all())->toBe(['place_item_created', 'place_item_updated', 'place_item_deleted'])
+        ->and(Activity::query()->where('log_name', AdminLog::NAME)->where('subject_id', $place->id)->orderBy('id')->pluck('event')->all())->toBe(['place_item_created', 'place_item_updated', 'place_item_deleted'])
         ->and(Activity::query()->where('event', 'place_item_created')->sole()->causer?->is($admin))->toBeTrue();
 });
 

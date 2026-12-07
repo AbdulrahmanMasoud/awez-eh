@@ -68,6 +68,8 @@ Tests added:
 
 Tests changed because the rule changed: the tests that compared a notification's whole stored data now compare the keys of their own kind (the three new keys are checked for every class in `PushTest`); `SchemaTest` (the new foreign key's delete rule); `AccountTest` (`unread_notifications` in `GET /me`).
 
+CI failed once on this PR, on an older test that has nothing to do with notifications: `PlacesResourceTest` read the admin log's entries with no order and compared them in order. The query is now ordered by id.
+
 ### Real run (the worktree's stack, port 8031, `AWEZ_PUSH_DRIVER=log`, a queue worker on `default,media,notifications`)
 
 The lines are `storage/logs/push.log` without their timestamps. The craftsman has two devices, one of them with a token the log driver reports as invalid.
