@@ -227,7 +227,7 @@ it('tells each matched account once by a database notification, however often th
     $notification = $first->user->notifications()->sole();
 
     expect($notification->type)->toBe(NewMatchingRequest::class)
-        ->and($notification->data)->toEqual([
+        ->and($notification->data)->toMatchArray([
             'type' => 'request_matched',
             'request_id' => $request->id,
             'area' => 'services',

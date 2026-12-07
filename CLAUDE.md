@@ -97,7 +97,7 @@ Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support,
 
 **Jobs.** `final`, implement `ShouldQueue`, take ids, declare `$tries`, `backoff()`, `timeout` and `failed()`. Use `ShouldBeUnique`, `WithoutOverlapping` and `RateLimited` where they apply.
 
-**Notifications.** Laravel Notifications with the `database` channel plus `fcm` (`laravel-notification-channels/fcm`). No paid SMS (ADR 0003). Device tokens live in `device_tokens`; a token FCM reports as invalid is deleted.
+**Notifications.** Every notification extends `AppNotification`: it is written to the database and handed to `PushChannel`, which queues `SendPush` with the notification's id on the `notifications` queue; its data carries `type`, `title`, `body`, `group`, `subject_id` and `route`. `SendPushNotification` claims the row (`pushed_at`) so a notification is pushed once, honours the account's muted groups, and sends through the `PushDriver` (`log`, or `fcm` with `laravel-notification-channels/fcm`). No paid SMS (ADR 0003). Device tokens live in `device_tokens`; a token FCM reports as invalid is deleted. A notification names what it is about by its public name, never a person (DECISIONS 160).
 
 **Queries.** Eager-load what you use; select only needed columns on large tables; `lazyById()` / `chunkById()` for big sets. Every foreign key and every filter or sort column has an index in the same migration (GiST for geography, GIN trigram for searched text).
 

@@ -150,7 +150,7 @@ it('tells the craftsman of each review in their own language, with the reason', 
     expect($notes)->toHaveCount(3)
         ->and($notes->pluck('type')->unique()->all())->toBe([ProviderReviewed::class])
         // jsonb keeps its own key order.
-        ->and($notes->firstWhere('data.provider_id', $approved->id)?->data)->toEqual([
+        ->and($notes->firstWhere('data.provider_id', $approved->id)?->data)->toMatchArray([
             'type' => 'provider_approve',
             'provider_id' => $approved->id,
             'title' => 'ملفك اتنشر',

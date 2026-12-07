@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Moderation\Notifications;
 
 use App\Domains\Moderation\Enums\ContentAction;
-use Illuminate\Notifications\Notification;
+use App\Domains\Notifications\Enums\NotificationGroup;
+use App\Domains\Notifications\Notifications\AppNotification;
 
 /**
  * Tells an owner a moderator approved, rejected or took down their content, with the reason, in
- * the owner's own language (User::preferredLocale). Database only; push comes in step 3.4. Each
+ * the owner's own language (User::preferredLocale). Kept in the database and pushed (step 3.4). Each
  * domain extends it with its kind, its translations and the name the owner knows the content by.
  */
-abstract class ContentReviewed extends Notification
+abstract class ContentReviewed extends AppNotification
 {
     final public function __construct(
         public readonly string $contentId,
@@ -20,18 +21,23 @@ abstract class ContentReviewed extends Notification
         public readonly ?string $reason,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    final public function via(object $notifiable): array
+    #[\Override]
+    public function group(): NotificationGroup
     {
-        return ['database'];
+        return NotificationGroup::Listings;
+    }
+
+    #[\Override]
+    public function subjectId(): string
+    {
+        return $this->contentId;
     }
 
     /**
      * @return array<string, string|null>
      */
-    final public function toArray(object $notifiable): array
+    #[\Override]
+    protected function content(): array
     {
         $kind = $this->kind();
         $translations = $this->translations();

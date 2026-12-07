@@ -214,7 +214,7 @@ it('notifies the claimant of the decision', function (ClaimStatus $status, strin
         ? app(ApprovePlaceClaim::class)->handle($claim, $this->moderator)
         : app(RejectPlaceClaim::class)->handle($claim, $this->moderator, 'الصورة مش واضحة.');
 
-    expect($this->resident->notifications()->sole()->data)->toEqual([
+    expect($this->resident->notifications()->sole()->data)->toMatchArray([
         'type' => "place_claim_{$status->value}",
         'place_claim_id' => $claim->id,
         'place_id' => $this->place->id,

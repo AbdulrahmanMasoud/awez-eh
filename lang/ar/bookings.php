@@ -36,4 +36,17 @@ return [
         'status' => 'تغيير حالة',
         'rescheduled' => 'تغيير ميعاد',
     ],
+    'notifications' => [
+        'requested' => ['title' => 'طلب حجز جديد', 'body' => 'فيه طلب حجز جديد على «:subject». رد عليه.'],
+        'confirmed' => ['title' => 'الحجز اتأكد', 'body' => 'حجزك على «:subject» اتأكد.'],
+        'declined' => ['title' => 'الحجز اترفض', 'body' => 'حجزك على «:subject» اترفض.'],
+        'unanswered' => ['title' => 'محدش رد على الحجز', 'body' => 'الحجز على «:subject» اتقفل عشان محدش رد عليه في وقته.'],
+        'on_the_way' => ['title' => 'الصنايعي في الطريق', 'body' => '«:subject» في الطريق ليك.'],
+        'started' => ['title' => 'الشغل بدأ', 'body' => 'الشغل بدأ في حجز «:subject».'],
+        'completed' => ['title' => 'الحجز خلص', 'body' => 'حجز «:subject» خلص.'],
+        'cancelled_by_resident' => ['title' => 'الحجز اتلغى', 'body' => 'الساكن لغى الحجز على «:subject».'],
+        'cancelled_by_counterpart' => ['title' => 'الحجز اتلغى', 'body' => 'الحجز على «:subject» اتلغى.'],
+        'no_show' => ['title' => 'ميعاد فات', 'body' => 'اتسجل إنك ماحضرتش ميعاد «:subject».'],
+        'rescheduled' => ['title' => 'ميعاد الحجز اتغير', 'body' => 'ميعاد الحجز على «:subject» اتغير. شوف الميعاد الجديد.'],
+    ],
 ];

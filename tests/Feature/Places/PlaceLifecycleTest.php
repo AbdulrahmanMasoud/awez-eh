@@ -104,7 +104,7 @@ it('tells the owner of each review in their language, and nobody for a place wit
     }
 
     $notification = $this->owner->notifications()->sole();
-    expect($notification->data)->toEqual([
+    expect($notification->data)->toMatchArray([
         'type' => $type,
         'place_id' => $place->id,
         'title' => $title,

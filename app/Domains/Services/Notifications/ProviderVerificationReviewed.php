@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Notifications;
 
+use App\Domains\Notifications\Enums\NotificationGroup;
+use App\Domains\Notifications\Notifications\AppNotification;
 use App\Domains\Services\Enums\ProviderVerification;
-use Illuminate\Notifications\Notification;
 
 /**
  * Tells a craftsman their verification was approved (the badge is on) or refused, with the reason,
- * in their own language. Database only; push comes in step 3.4.
+ * in their own language. Kept in the database and pushed (step 3.4).
  */
-final class ProviderVerificationReviewed extends Notification
+final class ProviderVerificationReviewed extends AppNotification
 {
     public function __construct(
         public readonly string $providerId,
@@ -19,18 +20,29 @@ final class ProviderVerificationReviewed extends Notification
         public readonly ?string $reason,
     ) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    #[\Override]
+    public function group(): NotificationGroup
     {
-        return ['database'];
+        return NotificationGroup::Listings;
+    }
+
+    #[\Override]
+    public function subjectId(): string
+    {
+        return $this->providerId;
+    }
+
+    #[\Override]
+    public function route(): string
+    {
+        return '/me/provider';
     }
 
     /**
      * @return array<string, string|null>
      */
-    public function toArray(object $notifiable): array
+    #[\Override]
+    protected function content(): array
     {
         return [
             'type' => "provider_verification_{$this->verification->value}",

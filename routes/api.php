@@ -44,6 +44,10 @@ use App\Http\Controllers\Api\V1\Media\ShowUploadController;
 use App\Http\Controllers\Api\V1\Media\StoreUploadController;
 use App\Http\Controllers\Api\V1\Moderation\ListOwnReportsController;
 use App\Http\Controllers\Api\V1\Moderation\StoreReportController;
+use App\Http\Controllers\Api\V1\Notifications\ListNotificationsController;
+use App\Http\Controllers\Api\V1\Notifications\MarkNotificationsReadController;
+use App\Http\Controllers\Api\V1\Notifications\ShowNotificationPreferencesController;
+use App\Http\Controllers\Api\V1\Notifications\UpdateNotificationPreferencesController;
 use App\Http\Controllers\Api\V1\Places\ArchivePlaceController;
 use App\Http\Controllers\Api\V1\Places\ClaimPlaceController;
 use App\Http\Controllers\Api\V1\Places\DeletePlaceItemController;
@@ -156,6 +160,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/phone', StartPhoneVerificationController::class)->name('me.phone.start');
         Route::post('me/phone/confirm', ConfirmPhoneController::class)->name('me.phone.confirm');
         Route::put('me/device-token', SaveDeviceTokenController::class)->name('me.device-token');
+        Route::get('me/notifications', ListNotificationsController::class)->name('me.notifications');
+        Route::post('me/notifications/read', MarkNotificationsReadController::class)->name('me.notifications.read');
+        Route::get('me/notification-preferences', ShowNotificationPreferencesController::class)->name('me.notification-preferences.show');
+        Route::patch('me/notification-preferences', UpdateNotificationPreferencesController::class)->name('me.notification-preferences.update');
         Route::put('me/avatar', UpdateAvatarController::class)->middleware('throttle:uploads')->name('me.avatar.update');
         Route::delete('me/avatar', DeleteAvatarController::class)->name('me.avatar.destroy');
 

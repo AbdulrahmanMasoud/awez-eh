@@ -24,6 +24,7 @@ use App\Domains\Media\Contracts\HasMediaCollections;
 use App\Domains\Media\Models\PendingUpload;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Models\Report;
+use App\Domains\Notifications\Models\NotificationMute;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Promotions\Models\FeaturedPlacement;
@@ -259,6 +260,16 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     public function hiddenReviews(): HasMany
     {
         return $this->hasMany(Review::class, 'hidden_by');
+    }
+
+    /**
+     * The groups of notifications whose push this account turned off.
+     *
+     * @return HasMany<NotificationMute, $this>
+     */
+    public function notificationMutes(): HasMany
+    {
+        return $this->hasMany(NotificationMute::class);
     }
 
     /**

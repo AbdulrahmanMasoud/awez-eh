@@ -43,7 +43,7 @@ final class SaveDeviceTokenRequest extends FormRequest
     {
         return [
             'token' => ['description' => 'The device\'s Firebase Cloud Messaging registration token.', 'example' => 'dGVzdC1mY20tdG9rZW4:APA91bH...'],
-            'platform' => ['description' => '`ios` or `android`.', 'example' => 'android'],
+            'platform' => ['description' => '`ios`, `android` or `web` (the PWA).', 'example' => 'android'],
             'app_version' => ['description' => 'The app\'s version.', 'example' => '1.0.0'],
         ];
     }

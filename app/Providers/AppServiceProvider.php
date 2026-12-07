@@ -80,7 +80,7 @@ final class AppServiceProvider extends ServiceProvider
         // `composer dev` runs the queue worker and the logs: Sail already serves the app on
         // APP_PORT, and there is no frontend to build. The worker also takes the `media` queue,
         // where photos' sizes are made (production's worker needs the same list).
-        DevCommands::artisan('queue:listen --queue=default,'.Config::string('awez.media.queue').' --tries=1 --timeout=0', 'queue');
+        DevCommands::artisan('queue:listen --queue=default,'.Config::string('awez.media.queue').','.Config::string('awez.push.queue').' --tries=1 --timeout=0', 'queue');
         DevCommands::only('queue', 'logs');
     }
 

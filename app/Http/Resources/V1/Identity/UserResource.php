@@ -38,6 +38,7 @@ final class UserResource extends JsonResource
             'district_id' => $user->district_id,
             'is_advertiser' => $user->isAdvertiser(),
             'is_provider' => $user->isProvider(),
+            'unread_notifications' => $user->unreadNotifications()->count(),
             'created_at' => $user->created_at?->toIso8601ZuluString(),
         ];
     }

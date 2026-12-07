@@ -36,4 +36,17 @@ return [
         'status' => 'Status changed',
         'rescheduled' => 'New time',
     ],
+    'notifications' => [
+        'requested' => ['title' => 'New booking request', 'body' => 'There is a new booking request for ":subject". Answer it.'],
+        'confirmed' => ['title' => 'Booking confirmed', 'body' => 'Your booking for ":subject" is confirmed.'],
+        'declined' => ['title' => 'Booking declined', 'body' => 'Your booking for ":subject" was declined.'],
+        'unanswered' => ['title' => 'Nobody answered the booking', 'body' => 'The booking for ":subject" was closed because nobody answered it in time.'],
+        'on_the_way' => ['title' => 'The craftsman is on the way', 'body' => '":subject" is on the way to you.'],
+        'started' => ['title' => 'Work started', 'body' => 'Work started on the booking for ":subject".'],
+        'completed' => ['title' => 'Booking completed', 'body' => 'The booking for ":subject" is completed.'],
+        'cancelled_by_resident' => ['title' => 'Booking cancelled', 'body' => 'The resident cancelled the booking for ":subject".'],
+        'cancelled_by_counterpart' => ['title' => 'Booking cancelled', 'body' => 'The booking for ":subject" was cancelled.'],
+        'no_show' => ['title' => 'Missed appointment', 'body' => 'It was recorded that you did not come to the appointment for ":subject".'],
+        'rescheduled' => ['title' => 'Booking time changed', 'body' => 'The time of the booking for ":subject" changed. See the new time.'],
+    ],
 ];

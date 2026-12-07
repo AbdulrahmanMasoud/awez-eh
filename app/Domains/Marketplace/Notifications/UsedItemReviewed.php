@@ -13,6 +13,12 @@ use App\Domains\Moderation\Notifications\ContentReviewed;
  */
 final class UsedItemReviewed extends ContentReviewed
 {
+    #[\Override]
+    public function route(): string
+    {
+        return "/used-items/{$this->contentId}";
+    }
+
     protected function kind(): string
     {
         return 'used_item';

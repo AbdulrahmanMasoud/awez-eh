@@ -4,30 +4,42 @@ declare(strict_types=1);
 
 namespace App\Domains\Requests\Notifications;
 
+use App\Domains\Notifications\Enums\NotificationGroup;
+use App\Domains\Notifications\Notifications\AppNotification;
 use App\Domains\Requests\Models\RequestReply;
-use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
  * Tells a request's owner that someone answered it (`request_replied`), in the owner's own
- * language. Database only; push comes in step 3.4. Sent once per reply, not when it is edited.
+ * language. Kept in the database and pushed (step 3.4). Sent once per reply, not when it is edited.
  */
-final class NewReplyToRequest extends Notification
+final class NewReplyToRequest extends AppNotification
 {
     public function __construct(public readonly string $requestId, public readonly string $replyId) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    #[\Override]
+    public function group(): NotificationGroup
     {
-        return ['database'];
+        return NotificationGroup::Requests;
+    }
+
+    #[\Override]
+    public function subjectId(): string
+    {
+        return $this->requestId;
+    }
+
+    #[\Override]
+    public function route(): string
+    {
+        return "/requests/{$this->requestId}";
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
-    public function toArray(object $notifiable): array
+    #[\Override]
+    protected function content(): array
     {
         $body = RequestReply::query()->whereKey($this->replyId)->value('body');
 

@@ -4,28 +4,40 @@ declare(strict_types=1);
 
 namespace App\Domains\Requests\Notifications;
 
-use Illuminate\Notifications\Notification;
+use App\Domains\Notifications\Enums\NotificationGroup;
+use App\Domains\Notifications\Notifications\AppNotification;
 
 /**
  * Tells a request's owner that an admin closed it, and why (`request_closed_by_admin`), in the
- * owner's own language. Database only; push comes in step 3.4.
+ * owner's own language. Kept in the database and pushed (step 3.4).
  */
-final class RequestClosedByAdmin extends Notification
+final class RequestClosedByAdmin extends AppNotification
 {
     public function __construct(public readonly string $requestId, public readonly string $reason) {}
 
-    /**
-     * @return list<string>
-     */
-    public function via(object $notifiable): array
+    #[\Override]
+    public function group(): NotificationGroup
     {
-        return ['database'];
+        return NotificationGroup::Requests;
+    }
+
+    #[\Override]
+    public function subjectId(): string
+    {
+        return $this->requestId;
+    }
+
+    #[\Override]
+    public function route(): string
+    {
+        return "/requests/{$this->requestId}";
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
-    public function toArray(object $notifiable): array
+    #[\Override]
+    protected function content(): array
     {
         return [
             'type' => 'request_closed_by_admin',

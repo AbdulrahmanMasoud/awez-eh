@@ -13,6 +13,12 @@ use App\Domains\Places\Models\Place;
  */
 final class PlaceReviewed extends ContentReviewed
 {
+    #[\Override]
+    public function route(): string
+    {
+        return "/places/{$this->contentId}";
+    }
+
     protected function kind(): string
     {
         return 'place';
