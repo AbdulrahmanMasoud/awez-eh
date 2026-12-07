@@ -199,7 +199,7 @@ return [
         'subject' => 'model',
         'manage' => [
             RoleResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
-            UserResource::class => ['viewAny', 'view', 'suspend', 'reactivate', 'updateRoles', 'revealPhone'],
+            UserResource::class => ['viewAny', 'view', 'suspend', 'reactivate', 'updateRoles', 'revealPhone', 'confirmPhone'],
             PropertyResource::class => ['viewAny', 'view', 'create', 'approve', 'reject', 'markBrokered', 'revealOwnerPhone'],
             ProviderResource::class => ['viewAny', 'view', 'approve', 'reject', 'verify'],
             PlaceResource::class => ['viewAny', 'view', 'create', 'update', 'approve', 'reject'],

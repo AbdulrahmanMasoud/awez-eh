@@ -215,7 +215,7 @@ it('answers 404 for what is not published, unless it is the owner\'s own', funct
 
     $this->getJson("/api/v1/properties/{$property->id}")->assertNotFound()->assertJsonPath('code', 'not_found');
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $this->getJson("/api/v1/properties/{$property->id}")->assertNotFound();
 
     Sanctum::actingAs($owner);
@@ -239,7 +239,7 @@ it('counts a view once a day per account or address, never the owner\'s', functi
     expect($property->refresh()->views_count)->toBe(1);
 
     $view('41.33.1.2');
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $view();
     $view();
     expect($property->refresh()->views_count)->toBe(3);
@@ -249,7 +249,7 @@ it('counts a view once a day per account or address, never the owner\'s', functi
     expect($property->refresh()->views_count)->toBe(3);
 
     Date::setTestNow('2026-11-28 09:00:00');
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
     $view();
     expect($property->refresh()->views_count)->toBe(4)
         // A view is not an edit.

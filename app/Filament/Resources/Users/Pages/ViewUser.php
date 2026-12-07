@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Domains\Identity\Actions\ConfirmPhoneAsAdmin;
 use App\Domains\Identity\Actions\ReactivateUser;
 use App\Domains\Identity\Actions\RecordPhoneReveal;
 use App\Domains\Identity\Actions\SuspendUser;
 use App\Domains\Identity\Actions\UpdateUserRoles;
 use App\Domains\Identity\Enums\AdminRole;
 use App\Domains\Identity\Exceptions\LastSuperAdmin;
+use App\Domains\Identity\Exceptions\PhoneTaken;
 use App\Domains\Identity\Models\User;
+use App\Exceptions\InvalidPhoneNumber;
 use App\Filament\Resources\Users\UserResource;
+use App\Support\PhoneNumber;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
@@ -44,6 +50,7 @@ final class ViewUser extends ViewRecord
     {
         return [
             $this->revealPhone(),
+            $this->confirmPhone(),
             $this->updateRoles(),
             $this->suspend(),
             $this->reactivate(),
@@ -139,6 +146,49 @@ final class ViewUser extends ViewRecord
                     ->title(__('admin.users.actions.revealed_phone', ['phone' => $phone?->national() ?? '—']))
                     ->persistent()
                     ->send();
+            });
+    }
+
+    /**
+     * For a resident the code does not reach: the admin checked the number another way and
+     * confirms it here, so the account can add listings and reach people.
+     */
+    private function confirmPhone(): Action
+    {
+        return Action::make('confirmPhone')
+            ->label(__('admin.users.actions.confirm_phone'))
+            ->icon(Heroicon::OutlinedDevicePhoneMobile)
+            ->color('gray')
+            ->authorize('confirmPhone')
+            ->modalDescription(__('admin.users.actions.confirm_phone_help'))
+            ->schema([
+                TextInput::make('phone')
+                    ->label(__('admin.users.fields.phone'))
+                    ->required()
+                    ->tel()
+                    // A number reads left to right inside Arabic text.
+                    ->extraInputAttributes(['dir' => 'ltr'])
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        try {
+                            PhoneNumber::from(is_string($value) ? $value : '');
+                        } catch (InvalidPhoneNumber $exception) {
+                            $fail((string) __($exception->translationKey));
+                        }
+                    }),
+                $this->reason(),
+            ])
+            ->action(function (array $data, ConfirmPhoneAsAdmin $confirmPhoneAsAdmin): void {
+                $phone = PhoneNumber::from(is_string($data['phone'] ?? null) ? $data['phone'] : '');
+
+                try {
+                    $confirmPhoneAsAdmin->handle($this->user(), $this->admin(), $phone, $this->reasonFrom($data));
+                } catch (PhoneTaken $exception) {
+                    Notification::make()->danger()->title(__($exception->translationKey))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('admin.users.actions.phone_confirmed'))->send();
             });
     }
 

@@ -31,7 +31,7 @@ final class ProviderFactory extends Factory
         $years = fake()->numberBetween(2, 30);
 
         return [
-            'user_id' => User::factory(),
+            'user_id' => User::factory()->withPhone(),
             'display_name' => 'الأسطى '.ArabicNames::craftsman($this->faker),
             'bio' => fake()->optional(0.85)->randomElement([
                 "خبرة {$years} سنة في مدينة السادات والمدن القريبة. شغل نضيف ومواعيد مظبوطة.",

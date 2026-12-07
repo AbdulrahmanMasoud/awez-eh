@@ -347,7 +347,7 @@ it('caches the options until a trade or a district changes', function (): void {
 it('gives a signed-in resident the craftsman\'s number and a WhatsApp link, logging nothing', function (): void {
     $owner = User::factory()->withPhone('01012345678')->create();
     $provider = craftsman(['user_id' => $owner->id]);
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $this->postJson("/api/v1/providers/{$provider->id}/contact")
         ->assertOk()
@@ -363,7 +363,7 @@ it('gives no number for a craftsman who is not published, has none, or to a gues
 
     $this->postJson("/api/v1/providers/{$published->id}/contact")->assertUnauthorized();
 
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     $this->postJson("/api/v1/providers/{$hidden->id}/contact")->assertNotFound();
     $this->postJson("/api/v1/providers/{$noPhone->id}/contact")->assertConflict()->assertJsonPath('code', 'contact_unavailable');
@@ -372,7 +372,7 @@ it('gives no number for a craftsman who is not published, has none, or to a gues
 it('counts the numbers a resident asks for across every kind of content: 30 an hour together', function (): void {
     $provider = craftsman(['user_id' => User::factory()->withPhone()->create()->id]);
     $property = Property::factory()->for(User::factory()->withPhone())->published()->create();
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->withPhone()->create());
 
     foreach (range(1, 15) as $ignored) {
         $this->postJson("/api/v1/providers/{$provider->id}/contact")->assertOk();

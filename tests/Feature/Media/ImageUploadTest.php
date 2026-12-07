@@ -14,7 +14,7 @@ use Tests\Support\Images;
 beforeEach(function (): void {
     Storage::fake('public');
     Storage::fake('local');
-    Sanctum::actingAs($this->user = User::factory()->create());
+    Sanctum::actingAs($this->user = User::factory()->withPhone()->create());
 });
 
 /**

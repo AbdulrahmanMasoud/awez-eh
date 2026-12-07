@@ -118,6 +118,9 @@ return [
             'roles_updated' => 'Roles updated.',
             'reveal_phone' => 'Show number',
             'revealed_phone' => 'Number: :phone',
+            'confirm_phone' => 'Confirm number',
+            'confirm_phone_help' => 'For an account the code does not reach. Check the number yourself first (a call, for example); the account can then add listings and reach people.',
+            'phone_confirmed' => 'The number is confirmed.',
         ],
     ],
 
@@ -178,6 +181,7 @@ return [
             'reactivated' => 'Reactivated an account',
             'roles_changed' => 'Changed roles',
             'phone_revealed' => 'Showed a number',
+            'phone_confirmed' => 'Confirmed a number by hand',
             'admin_created' => 'Created an admin',
             'admin_promoted' => 'Promoted to admin',
         ],

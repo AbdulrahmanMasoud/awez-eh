@@ -65,6 +65,14 @@ final class UserPolicy
         return $admin->mayAdminister('UpdateRoles:User') && $user->status !== UserStatus::Deleted;
     }
 
+    /**
+     * By hand, for an active account that has no confirmed number yet.
+     */
+    public function confirmPhone(User $admin, User $user): bool
+    {
+        return $admin->mayAdminister('ConfirmPhone:User') && $user->status === UserStatus::Active && $user->needsPhone();
+    }
+
     public function revealPhone(User $admin, User $user): bool
     {
         return $admin->mayAdminister('RevealPhone:User') && $user->phone !== null;

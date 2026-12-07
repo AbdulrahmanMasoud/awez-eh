@@ -87,6 +87,7 @@ use App\Http\Controllers\Api\V1\Services\StoreProviderController;
 use App\Http\Controllers\Api\V1\Services\SubmitOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\UpdateProviderController;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePhoneIsConfirmed;
 use Illuminate\Support\Facades\Route;
 
 // Laravel adds the `api` prefix and middleware group to this file.
@@ -137,7 +138,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::put('me/avatar', UpdateAvatarController::class)->middleware('throttle:uploads')->name('me.avatar.update');
         Route::delete('me/avatar', DeleteAvatarController::class)->name('me.avatar.destroy');
 
-        Route::post('uploads', StoreUploadController::class)->middleware('throttle:uploads')->name('uploads.store');
+        Route::post('uploads', StoreUploadController::class)->middleware([EnsurePhoneIsConfirmed::class, 'throttle:uploads'])->name('uploads.store');
         // Someone else's upload answers 404, as a missing one (PendingUploadPolicy).
         Route::get('uploads/{upload}', ShowUploadController::class)->name('uploads.show');
         Route::delete('uploads/{upload}', DeleteUploadController::class)->name('uploads.destroy');
@@ -151,7 +152,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('properties/{property}/sold', MarkSoldPropertyController::class)->name('properties.sold');
         Route::post('properties/{property}/rented', MarkRentedPropertyController::class)->name('properties.rented');
         Route::post('properties/{property}/archive', ArchivePropertyController::class)->name('properties.archive');
-        Route::post('properties/{property}/contact', ContactPropertyOwnerController::class)->middleware('throttle:contact')->name('properties.contact');
+        Route::post('properties/{property}/contact', ContactPropertyOwnerController::class)->middleware([EnsurePhoneIsConfirmed::class, 'throttle:contact'])->name('properties.contact');
 
         // The craftsman's profile is the token's own account's: these routes take no id.
         Route::get('me/provider', ShowOwnProviderController::class)->name('me.provider.show');
@@ -162,7 +163,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/provider/resume', ResumeOwnProviderController::class)->name('me.provider.resume');
         Route::post('me/provider/archive', ArchiveOwnProviderController::class)->name('me.provider.archive');
         Route::post('me/provider/verification', RequestProviderVerificationController::class)->middleware('throttle:uploads')->name('me.provider.verification');
-        Route::post('providers/{provider}/contact', ContactProviderController::class)->middleware('throttle:contact')->name('providers.contact');
+        Route::post('providers/{provider}/contact', ContactProviderController::class)->middleware([EnsurePhoneIsConfirmed::class, 'throttle:contact'])->name('providers.contact');
 
         Route::get('me/places', ListOwnPlacesController::class)->name('me.places');
         Route::get('me/place-claims', ListOwnPlaceClaimsController::class)->name('me.place-claims');
@@ -190,7 +191,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('used-items/{usedItem}/resume', ResumeUsedItemController::class)->name('used-items.resume');
         Route::post('used-items/{usedItem}/sold', MarkSoldUsedItemController::class)->name('used-items.sold');
         Route::post('used-items/{usedItem}/archive', ArchiveUsedItemController::class)->name('used-items.archive');
-        Route::post('used-items/{usedItem}/contact', ContactUsedItemSellerController::class)->middleware('throttle:contact')->name('used-items.contact');
+        Route::post('used-items/{usedItem}/contact', ContactUsedItemSellerController::class)->middleware([EnsurePhoneIsConfirmed::class, 'throttle:contact'])->name('used-items.contact');
 
         // Requests ("what do you want"). A request is read by its owner, by the accounts it was
         // matched to and, for the public areas, by every signed-in resident (ServiceRequestPolicy);
@@ -202,7 +203,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('requests/open', ListOpenRequestsController::class)->name('requests.open');
         Route::get('requests/{serviceRequest}', ShowRequestController::class)->name('requests.show');
         Route::post('requests/{serviceRequest}/close', CloseRequestController::class)->name('requests.close');
-        Route::post('requests/{serviceRequest}/replies', StoreReplyController::class)->name('requests.replies.store');
-        Route::patch('requests/{serviceRequest}/replies/{reply}', UpdateReplyController::class)->name('requests.replies.update');
+        Route::post('requests/{serviceRequest}/replies', StoreReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.store');
+        Route::patch('requests/{serviceRequest}/replies/{reply}', UpdateReplyController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('requests.replies.update');
     });
 });
