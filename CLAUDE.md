@@ -23,6 +23,7 @@ sail composer test:mutate   # mutation testing of money, commissions, the state 
 sail composer fmt           # pint + rector (writes)
 sail composer docs          # API docs (Scribe) at http://localhost:8020/docs, in local only
 sail npm ci && sail npm run build   # the admin panel's theme and its font (public/build); some tests read it
+sail artisan awez:check-production   # what production would refuse to start with (docs/DEPLOY.md)
 sail artisan migrate:fresh --seed
 ```
 
@@ -77,7 +78,7 @@ app/
 └── Support/               # cross-cutting helpers only (casts, normalizers, value objects)
 ```
 
-Domains (`docs/ARCHITECTURE.md` has their tables): Identity, Geography, RealEstate, Services, Places, Marketplace, Requests, Conversations, Bookings, Reviews, Favorites, Alerts, Notifications, Moderation, Commissions, Promotions, CityGuide, Media, Search.
+Domains (`docs/ARCHITECTURE.md` has their tables): Identity, Geography, RealEstate, Services, Places, Marketplace, Requests, Conversations, Bookings, Reviews, Favorites, Alerts, Notifications, Moderation, Commissions, Promotions, CityGuide, Media, Search, Web, Operations.
 
 Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support, other domains' Actions)**. Domain code never depends on `App\Http` or `App\Filament`. A domain writes only its own tables; to change another domain's data it calls that domain's Action. Reading through Eloquent relationships across domains is allowed.
 
@@ -102,6 +103,8 @@ Dependency direction: **Http / Filament / Jobs → Actions → (Models, Support,
 **Webhooks and WhatsApp.** A call from another service lives in `routes/webhooks.php` with no session and no account: its Form Request proves the signature on the raw body in constant time, the controller stores the event once (unique by the sender's own id) through an Action, queues a job with the row's id and answers 200. Nothing is parsed beyond what storing needs and nothing is sent from the request. Numbers are confirmed on WhatsApp by `HandleWhatsappEvent` only: the number that sends the code is the one confirmed, the outcome is written once and the reply is claimed on the row before `WhatsappClient` sends it (DECISIONS 162). Message bodies and whole numbers are never logged.
 
 **Public pages and the PWA.** The share pages (`/p|c|s|u/{id}`), the index pages, the home page, `sitemap.xml` and `robots.txt` live in `routes/pages.php`, outside the `web` group: no session, no cookie, Arabic, no JavaScript. They are drawn from `App\Domains\Web` (`PublishedListings` is the only query: published rows, never the owner), so nothing reaches a page that a guest cannot already read from the API; anything unpublished answers the friendly 404, for its owner too. The API answers cross-origin only to `config('awez.web.app_origins')`, without credentials (Bearer tokens, never cookies). A photo of a shareable collection (`shareCollections()`) gets a third conversion, `share`, the JPEG of link previews; `MediaConversions::ALL` stays the two WebP sizes the app waits for.
+
+**Production.** The image, the compose file and the runbook are `Dockerfile`, `compose.production.yaml` and `docs/DEPLOY.md`; deploying is the owner's button in Dokploy, never CI's (DECISIONS 164). A setting production must not start without is a sentence in `ProductionChecks` naming its environment variable. A new queue is added to `docker/start`'s worker (`tests/Unit/Deploy` compares them). Anything sent to Sentry passes `ScrubSentryEvent`. A change to an extension's function made in a migration is repeated in `awez:tune-database`, because a restored dump loses it. Backups and the restore drill live in `App\Domains\Operations`.
 
 **Urgent craftsman.** An urgent request is a booking with `is_urgent`, a `trade_id` and no craftsman until the resident accepts an offer (`RequestUrgentVisit`, `AcceptUrgentOffer`). `DispatchUrgentBooking` is the only code that asks craftsmen: idempotent under a row lock, the nearest available ones by `providers.current_location` in SQL, one `urgent_dispatches` row each. Every timing rule (the answer window, the rounds, giving up) lives in the pure, mutation-tested `UrgentRounds`; settings are in `UrgentSettings`. Availability is changed only through `SetProviderAvailability` (DECISIONS 161).
 

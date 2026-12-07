@@ -282,7 +282,7 @@ Tick a box only after its verification has been run and passed. A step without a
 
 ## Phase 4 — Launch
 
-- [ ] **4.0 Web readiness**: what the PWA needs from the backend, and public share pages.
+- [x] **4.0 Web readiness**: what the PWA needs from the backend, and public share pages. (task 020)
     - **Task 020.**
         - **CORS.** Only `/api/*` answers cross-origin, and only to the origins in `config('awez.web.app_origins')` (`AWEZ_WEB_APP_ORIGINS`, comma separated; none by default). Allowed request headers: `Authorization`, `Accept`, `Accept-Language`, `Content-Type`, `X-Request-Id`; exposed: `X-Request-Id`, `Retry-After`. No credentials: tokens are Bearer tokens, never cookies, so there is no CSRF surface.
         - **Google on the web.** The web client id is one more entry of `AWEZ_GOOGLE_CLIENT_IDS`; a token whose audience is the web client signs in. Apple on the web stays optional.
@@ -314,7 +314,20 @@ Tick a box only after its verification has been run and passed. A step without a
         - `sail composer check` green; signed payload fixtures in `tests/Fixtures/whatsapp`, `Http` faked.
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=1`, `migrate` again.
         - Real run: a fixture sent by `curl` with a valid signature to the local webhook confirms the number and writes the reply (log client); the same event again does nothing; a bad signature gets 403 and stores nothing.
-- [ ] **4.4 Production**: Dockerfile, deployment, backups, error tracking (Sentry), API docs published. Media on R2 (DECISIONS 99): the two buckets, the public one's domain and CORS, `MEDIA_DISK=r2` and `MEDIA_PRIVATE_DISK=r2_private`, one real upload checked end to end, and a queue worker that listens to `media`. The image has Imagick (HEIC only with libheif's HEVC plugin, OPEN_QUESTIONS 8) and PHP's upload limits above `MediaSettings`' file size.
+- [ ] **4.4 Production**: Dockerfile, deployment, backups, error tracking (Sentry), API docs published. Media on R2 (DECISIONS 99): the two buckets, the public one's domain and CORS, `MEDIA_DISK=r2` and `MEDIA_PRIVATE_DISK=r2_private`, one real upload checked end to end, and a queue worker that listens to `media`. The image has Imagick (HEIC only with libheif's HEVC plugin, OPEN_QUESTIONS 8) and PHP's upload limits above `MediaSettings`' file size. (task 021: everything prepared, **nothing deployed**)
+    - Acceptance:
+        - **The image** (`Dockerfile`): Ubuntu with PHP 8.5 from the packages Sail's runtime uses, and `pdo_pgsql`, `redis`, `imagick` (JPEG, PNG, WebP), `exif`, `intl`, `pcntl`, `bcmath`, opcache; Composer without the development packages; the panel's theme built in a Node stage; Nginx and PHP-FPM under supervisord as the unprivileged `www-data`; `pg_dump` and `pg_restore` of PostgreSQL 18; upload limits above `MediaSettings`' file size. `docker/start` picks the container's part: `release` (migrate, the reference data), `web`, `worker`, `scheduler`.
+        - **`/up`** answers 200 with `X-Revision` (the commit the image was built from) and is never cached.
+        - **The stack** (`compose.production.yaml`): `release`, `web`, `worker` (`default,media,notifications`: a test keeps the list equal to the queues the app uses), `scheduler`, PostGIS 18 created with a UTF-8 locale, Redis with an append-only file; named volumes; no host port (the proxy reaches `web`). `compose.production.build.yaml` builds the image locally in place of pulling it.
+        - **Production refuses to start** (`awez:check-production`, run by every part, and at boot of the web app) with `APP_DEBUG` on, an `APP_URL` that is not HTTPS, the fake sign-in, the `log` phone or push driver, no sign-in client id, or R2 disks without their keys. Each problem is named.
+        - **The proxy is trusted** on Docker's private networks only (`TRUSTED_PROXIES`), so the per-address limits and the logs see the visitor; behind Cloudflare's proxy the visitor is `CF-Connecting-IP`, accepted only from Cloudflare's published ranges.
+        - **Logs** go to `stderr` as one JSON object per line, redacted like every channel.
+        - **CI** (`.github/workflows/deploy.yml`): after `ci` passes on `main`, the image is built with the API docs and pushed to GHCR as `sha-<short sha>`, `main` and `latest`. **Deploying stays manual** in Dokploy.
+        - **Backups:** `awez:backup-database` every night: a custom-format `pg_dump` and a manifest (every table's rows counted in the dump's own snapshot, the size, the SHA-256) on the `backups` disk (R2 when `BACKUP_S3_*` is set, a volume otherwise, with a warning); the newest of each of the last 14 days and 8 weeks kept (a pure, tested rule). `awez:restore-drill` restores the latest dump into a throwaway database and compares every table with the manifest; `bin/restore-drill` runs it beside the stack and removes the throwaway database.
+        - **Sentry** (`sentry/sentry-laravel`): errors and a sample of slow requests, off without a DSN, the release set to the commit, no personal data sent (no default PII; phone numbers, emails, tokens and codes scrubbed from what is sent).
+        - **API docs:** generated in the deploy workflow and served read-only at `/docs` only when `AWEZ_API_DOCS` is on (off by default).
+        - **`docs/DEPLOY.md`:** the first deploy step by step, every later deploy, rollback, backups and the drill, R2 for media, and the checks after each deploy.
+    - Verify: `sail composer check` green; `docker build` locally; the stack started from `compose.production.yaml` on throwaway volumes: `/up` 200 with the revision, a photo's sizes made by the worker, the scheduler running; the restore drill's output on a dump of the development database; a production start refused for each bad setting. No server, DNS, Dokploy or real account is touched.
 
 ## Phase 5 — Growth (after launch)
 

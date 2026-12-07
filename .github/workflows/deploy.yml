@@ -1,0 +1,162 @@
+name: deploy
+
+# The production image (docs/DEPLOY.md, Every deploy). It is built once, here, from the commit
+# `ci` tested on main, with the API docs generated first, and pushed to GHCR. Nothing is deployed
+# from here: the owner presses Deploy in Dokploy, which pulls `latest` (DECISIONS 164). A run by
+# hand builds the chosen branch and pushes test-<short sha> only, to check the build.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# One build at a time, and none cut short: `latest` always ends as the newest commit's image.
+concurrency:
+  group: deploy-image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/abdulrahmanmasoud/awez-eh
+  # The docs' generation boots the app against these, as ci's tests do.
+  DB_HOST: 127.0.0.1
+  DB_PORT: 5432
+  DB_DATABASE: awez_eh
+  DB_USERNAME: sail
+  DB_PASSWORD: password
+  REDIS_HOST: 127.0.0.1
+  REDIS_PORT: 6379
+
+jobs:
+  build:
+    name: build and push the image
+    # ci passed on a push to main (never on a pull request), or a run by hand.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    services:
+      pgsql:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: awez_eh
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sail -d awez_eh"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      - name: Checkout the commit ci tested
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      # sha-<short sha> never moves; main is the newest build of main, latest what Dokploy pulls.
+      - name: Choose the tags
+        id: tags
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          revision="${COMMIT::7}"
+          if [ "$EVENT" = "workflow_run" ]; then
+            tag="sha-${revision}"
+            tags="${IMAGE}:${tag},${IMAGE}:main,${IMAGE}:latest"
+          else
+            tag="test-${revision}"
+            tags="${IMAGE}:${tag}"
+          fi
+          {
+            echo "commit=${COMMIT}"
+            echo "revision=${revision}"
+            echo "tag=${tag}"
+            echo "tags=${tags}"
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      # The API docs (Scribe) need the development packages and a migrated database, which the
+      # image has not: they are generated here and copied into it (resources/views/scribe,
+      # public/vendor/scribe, resources/api-docs). Served only while AWEZ_API_DOCS is on.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: pgsql, pdo_pgsql, redis, intl, bcmath, pcntl
+          tools: composer:v2
+          coverage: none
+
+      - name: Generate the API docs
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --ansi
+          php artisan migrate --force
+          composer docs
+          test -s resources/views/scribe/index.blade.php
+          test -s resources/api-docs/openapi.yaml
+          test -s resources/api-docs/collection.json
+          rm .env
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The server is x86-64 (docs/DEPLOY.md, Server checklist). The layer cache keeps the OS,
+      # PHP and Node packages' layers while their lock files are unchanged.
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: app
+          platforms: linux/amd64
+          build-args: |
+            APP_REVISION=${{ steps.tags.outputs.revision }}
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.tags.outputs.commit }}
+            org.opencontainers.image.created=${{ steps.tags.outputs.created }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+          push: true
+
+      # The download size is what a server without any of its layers pulls.
+      - name: Summary
+        env:
+          TAG: ${{ steps.tags.outputs.tag }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          bytes="$(docker buildx imagetools inspect "${IMAGE}:${TAG}" --format '{{json .Manifest}}' | jq '[.layers[].size] | add' || echo 0)"
+          {
+            echo "### Image pushed"
+            echo
+            echo "- Tag: \`${IMAGE}:${TAG}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo "- Download size: $((bytes / 1000000)) MB"
+            echo
+            echo "Nothing was deployed. To deploy it: Dokploy → the service → Deploy (docs/DEPLOY.md, Every deploy)."
+          } >> "$GITHUB_STEP_SUMMARY"

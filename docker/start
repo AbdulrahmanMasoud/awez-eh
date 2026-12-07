@@ -1,0 +1,42 @@
+#!/bin/sh
+# Every container of the production image starts here (docs/DEPLOY.md). The first argument is
+# the container's part: release, web, worker or scheduler. Anything else is run as a command.
+set -eu
+
+cd /var/www/html
+
+# Unsafe or missing settings stop every part, with their names (awez:check-production).
+prepare() {
+    php artisan awez:check-production
+    php artisan optimize
+}
+
+case "${1:-web}" in
+    release)
+        # Once per deploy, before the others start: the migrations, the reference data (cities,
+        # districts, trades, categories: only what is missing), and the function costs a
+        # restored database loses. All three are safe to run again.
+        php artisan awez:check-production
+        php artisan migrate --force
+        php artisan db:seed --class=ReferenceDataSeeder --force
+        exec php artisan awez:tune-database
+        ;;
+    web)
+        prepare
+        exec supervisord --configuration /etc/supervisor/supervisord.conf
+        ;;
+    worker)
+        # One process for the three queues, in this order: a burst of photo conversions never
+        # delays a notification for long, and tests/Unit/Deploy keeps the list equal to the
+        # queues the app uses. Restarted by Docker when it stops (a deploy, or --max-time).
+        prepare
+        exec php artisan queue:work --queue=default,notifications,media --tries=1 --timeout=80 --max-time=3600 --sleep=1
+        ;;
+    scheduler)
+        prepare
+        exec php artisan schedule:work
+        ;;
+    *)
+        exec "$@"
+        ;;
+esac

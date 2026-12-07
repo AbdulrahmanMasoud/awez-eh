@@ -17,6 +17,8 @@ use App\Domains\Marketplace\Models\UsedItem;
 use App\Domains\Media\Models\Media;
 use App\Domains\Media\Models\PendingUpload;
 use App\Domains\Media\Settings\MediaSettings;
+use App\Domains\Operations\Contracts\RestoreTarget;
+use App\Domains\Operations\Support\PostgresRestoreTarget;
 use App\Domains\Places\Models\Place;
 use App\Domains\Places\Models\PlaceCategory;
 use App\Domains\Places\Models\PlaceClaim;
@@ -29,8 +31,10 @@ use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Reviews\Models\Review;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\Trade;
+use App\Support\Deploy\ProductionChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\DevCommands;
@@ -42,6 +46,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use LogicException;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -53,6 +58,9 @@ final class AppServiceProvider extends ServiceProvider
     {
         // One per request: it remembers what the caller saved while a page is being built.
         $this->app->scoped(FavoritesOf::class);
+
+        // The restore drill's throwaway database (step 4.4).
+        $this->app->bind(RestoreTarget::class, PostgresRestoreTarget::class);
     }
 
     public function boot(): void
@@ -69,6 +77,7 @@ final class AppServiceProvider extends ServiceProvider
 
         if ($production) {
             URL::forceScheme('https');
+            $this->refuseUnsafeProduction();
         }
 
         $this->configureRateLimiting();
@@ -85,6 +94,24 @@ final class AppServiceProvider extends ServiceProvider
         // where photos' sizes are made (production's worker needs the same list).
         DevCommands::artisan('queue:listen --queue=default,'.Config::string('awez.media.queue').','.Config::string('awez.push.queue').' --tries=1 --timeout=0', 'queue');
         DevCommands::only('queue', 'logs');
+    }
+
+    /**
+     * The web app never serves residents with a setting that lets anyone in or leaves them
+     * unable to sign in (step 4.4). Commands still run, so `awez:check-production` can name the
+     * problems and Composer can discover packages while the image is built.
+     */
+    private function refuseUnsafeProduction(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $problems = new ProductionChecks($this->app->make(Repository::class))->problems();
+
+        if ($problems !== []) {
+            throw new LogicException('Production cannot start: '.implode(' ', $problems));
+        }
     }
 
     /**

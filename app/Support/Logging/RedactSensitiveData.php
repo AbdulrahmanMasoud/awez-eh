@@ -32,23 +32,28 @@ final class RedactSensitiveData implements ProcessorInterface
     public function __invoke(LogRecord $record): LogRecord
     {
         return $record->with(
-            message: $this->maskPhoneNumbers($record->message),
-            context: $this->redact($record->context),
-            extra: $this->redact($record->extra),
+            message: $this->text($record->message),
+            context: $this->values($record->context),
+            extra: $this->values($record->extra),
         );
     }
 
     /**
-     * @param  array<array-key, mixed>  $values
-     * @return array<array-key, mixed>
+     * Values under secret-looking keys replaced, and phone numbers masked in every text, at any
+     * depth. Also what leaves for Sentry passes through (ScrubSentryEvent).
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, mixed>  $values
+     * @return array<TKey, mixed>
      */
-    private function redact(array $values): array
+    public function values(array $values): array
     {
         foreach ($values as $key => $value) {
             $values[$key] = match (true) {
                 is_string($key) && preg_match(self::SECRET_KEY, $key) === 1 => self::REDACTED,
-                is_array($value) => $this->redact($value),
-                is_string($value) => $this->maskPhoneNumbers($value),
+                is_array($value) => $this->values($value),
+                is_string($value) => $this->text($value),
                 default => $value,
             };
         }
@@ -56,7 +61,7 @@ final class RedactSensitiveData implements ProcessorInterface
         return $values;
     }
 
-    private function maskPhoneNumbers(string $text): string
+    public function text(string $text): string
     {
         return preg_replace_callback(
             self::PHONE_IN_TEXT,

@@ -61,6 +61,9 @@ return [
             'url' => env('R2_PUBLIC_URL'),
             'endpoint' => env('R2_ENDPOINT'),
             'use_path_style_endpoint' => true,
+            // R2 refuses the CRC32 checksums the AWS SDK adds to uploads by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'visibility' => 'public',
             'throw' => true,
             'report' => false,
@@ -74,7 +77,33 @@ return [
             'bucket' => env('R2_PRIVATE_BUCKET'),
             'endpoint' => env('R2_ENDPOINT'),
             'use_path_style_endpoint' => true,
+            // R2 refuses the CRC32 checksums the AWS SDK adds to uploads by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        // The database backups (config/awez.php, backups): their own R2 bucket and token when
+        // BACKUP_S3_BUCKET is set, never public; otherwise storage/backups, a volume of the stack.
+        'backups' => filled(env('BACKUP_S3_BUCKET')) ? [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_ACCESS_KEY_ID'),
+            'secret' => env('BACKUP_S3_SECRET_ACCESS_KEY'),
+            'region' => env('BACKUP_S3_REGION', 'auto'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            // R2 refuses the CRC32 checksums the AWS SDK adds to uploads by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('backups'),
             'throw' => true,
             'report' => false,
         ],

@@ -32,6 +32,11 @@
         <env name="AWEZ_SUPPORT_WHATSAPP" value="201000000001" force="true"/>
         <env name="AWEZ_FEATURE_URGENT" value="true" force="true"/>
         <env name="AWEZ_APP_MIN_VERSION" value="1.0.0" force="true"/>
+        <env name="AWEZ_API_DOCS" value="false" force="true"/>
+        <env name="APP_REVISION" value="" force="true"/>
+        <env name="SENTRY_LARAVEL_DSN" value="" force="true"/>
+        <env name="BACKUP_S3_BUCKET" value="" force="true"/>
+        <env name="TRUSTED_PROXIES" value="10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

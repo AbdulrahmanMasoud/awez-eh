@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# The restore drill (docs/DEPLOY.md, Backups), in one command: the latest backup restored into a
+# throwaway PostgreSQL and every table and its rows compared with the backup's manifest. Run it
+# where the stack runs, from the directory of compose.production.yaml (on the server, Dokploy's
+# copy of the repository):
+#   bin/restore-drill
+#   COMPOSE_FILE=compose.production.yaml:compose.production.build.yaml COMPOSE_PROJECT_NAME=awez-prod bin/restore-drill   # a local production run
+# The stack's compose project is found from the running pgsql container started from this
+# directory's compose.production.yaml (Dokploy runs it as `-p <app name>`, and its .env does not
+# name it); COMPOSE_PROJECT_NAME overrides that. The throwaway PostgreSQL and its data are
+# removed afterwards, whatever the result.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.production.yaml}"
+
+if [ -z "${COMPOSE_PROJECT_NAME:-}" ]; then
+    here="$(pwd -P)"
+    projects="$(docker ps --filter 'label=com.docker.compose.service=pgsql' \
+        --format '{{.Label "com.docker.compose.project"}}{{"\t"}}{{.Label "com.docker.compose.project.working_dir"}}{{"\t"}}{{.Label "com.docker.compose.project.config_files"}}' \
+        | awk -F '\t' -v here="$here" '$2 == here && $3 ~ /compose\.production\.yaml/ { print $1 }' | sort -u)"
+
+    if [ -z "$projects" ]; then
+        echo "No running stack was started from ${here}/compose.production.yaml, so there is nothing to drill. Run this from the directory the stack runs from, or name its compose project with COMPOSE_PROJECT_NAME=<project>." >&2
+        exit 1
+    fi
+
+    if [ "$(printf '%s\n' "$projects" | wc -l)" -gt 1 ]; then
+        echo "Several running stacks were started from ${here}/compose.production.yaml: $(printf '%s' "$projects" | tr '\n' ' '). Name the one to drill with COMPOSE_PROJECT_NAME=<project>." >&2
+        exit 1
+    fi
+
+    export COMPOSE_PROJECT_NAME="$projects"
+fi
+
+echo "Drilling the stack ${COMPOSE_PROJECT_NAME}."
+
+compose() {
+    docker compose --profile drill "$@"
+}
+
+trap 'compose rm --stop --force -v restore-drill-db >/dev/null 2>&1 || true' EXIT
+
+started=$SECONDS
+compose run --rm restore-drill
+echo "The drill took $((SECONDS - started)) s, starting the throwaway PostgreSQL included."

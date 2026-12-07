@@ -38,7 +38,9 @@ return [
 
     // The base URL displayed in the docs.
     // If you're using `laravel` type, you can set this to a dynamic string, like '{{ config("app.tenant_url") }}' to get a dynamic base URL.
-    'base_url' => config('app.url'),
+    // Read when the page is shown, not when it is generated: the image's docs are generated in
+    // CI and name the server they are served from.
+    'base_url' => '{{ config("app.url") }}',
 
     // Routes to include in the docs
     'routes' => [
@@ -79,8 +81,9 @@ return [
     ],
 
     'laravel' => [
-        // /docs is served in local only: Scribe is a development package, and step 4.4 publishes the docs.
-        'add_routes' => env('APP_ENV') === 'local',
+        // Scribe adds no route: it is a development package. The generated page and files are
+        // served by ShowApiDocsController, here and in production, while AWEZ_API_DOCS is on.
+        'add_routes' => false,
 
         // URL path to use for the docs endpoint (if `add_routes` is true).
         // By default, `/docs` opens the HTML page, `/docs.postman` opens the Postman collection, and `/docs.openapi` the OpenAPI spec.
