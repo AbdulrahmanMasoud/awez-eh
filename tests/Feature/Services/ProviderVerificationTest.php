@@ -220,7 +220,7 @@ it('gives the badge on approval: who, when, the admin log, and the craftsman is 
 
     expect($note->type)->toBe(ProviderVerificationReviewed::class)
         ->and($note->notifiable_id)->toBe($this->owner->id)
-        ->and($note->data)->toEqual([
+        ->and($note->data)->toMatchArray([
             'type' => 'provider_verification_verified',
             'provider_id' => $this->provider->id,
             'title' => 'ملفك اتوثّق',

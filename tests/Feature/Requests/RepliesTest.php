@@ -55,7 +55,7 @@ it('stores a reply with its price as Money, counts it, and tells the owner once'
     $notification = $this->owner->notifications()->sole();
 
     expect($notification->type)->toBe(NewReplyToRequest::class)
-        ->and($notification->data)->toEqual([
+        ->and($notification->data)->toMatchArray([
             'type' => 'request_replied',
             'request_id' => $this->request->id,
             'reply_id' => $reply->id,

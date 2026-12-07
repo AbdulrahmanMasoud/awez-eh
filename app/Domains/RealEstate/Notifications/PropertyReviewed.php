@@ -13,6 +13,12 @@ use App\Domains\RealEstate\Models\Property;
  */
 final class PropertyReviewed extends ContentReviewed
 {
+    #[\Override]
+    public function route(): string
+    {
+        return "/properties/{$this->contentId}";
+    }
+
     protected function kind(): string
     {
         return 'property';

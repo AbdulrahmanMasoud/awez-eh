@@ -161,6 +161,21 @@ return [
     ],
 
     /*
+    | Push notifications (step 3.4). `log` writes what would be sent to the `push` log channel, with
+    | the token masked; `fcm` sends through Firebase Cloud Messaging and needs the project's service
+    | account: FIREBASE_CREDENTIALS is the path of its JSON file or the JSON itself, and
+    | FIREBASE_CREDENTIALS_BASE64 the same JSON in base64 (for hosts that take one-line values).
+    | Never committed, never logged.
+    */
+    'push' => [
+        'driver' => env('AWEZ_PUSH_DRIVER', 'log'),
+        'queue' => 'notifications',
+        'firebase_credentials' => env('FIREBASE_CREDENTIALS_BASE64') === null
+            ? env('FIREBASE_CREDENTIALS')
+            : json_decode((string) base64_decode((string) env('FIREBASE_CREDENTIALS_BASE64'), true), true),
+    ],
+
+    /*
     | Photos and documents (spatie/laravel-medialibrary). Every collection takes its disk from here,
     | so moving to Cloudflare R2 is `.env` only: MEDIA_DISK=r2 and MEDIA_PRIVATE_DISK=r2_private.
     | Public files are served by URL; private ones (agreements' documents) only through a signed URL

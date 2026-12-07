@@ -158,6 +158,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // What the `log` push driver would have sent (step 3.4): titles, bodies and routes, with the
+        // device token masked.
+        'push' => [
+            'driver' => 'single',
+            'path' => env('LOG_PUSH_PATH', storage_path('logs/push.log')),
+            'level' => 'info',
+            'replace_placeholders' => true,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],

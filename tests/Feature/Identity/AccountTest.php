@@ -29,6 +29,7 @@ it('answers GET me with the token\'s own account', function (): void {
             'district_id' => null,
             'is_advertiser' => false,
             'is_provider' => false,
+            'unread_notifications' => 0,
             'created_at' => '2026-11-25T14:05:09Z',
         ]]);
 });

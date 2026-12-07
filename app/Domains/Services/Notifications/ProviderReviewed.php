@@ -13,6 +13,12 @@ use App\Domains\Services\Models\Provider;
  */
 final class ProviderReviewed extends ContentReviewed
 {
+    #[\Override]
+    public function route(): string
+    {
+        return "/providers/{$this->contentId}";
+    }
+
     protected function kind(): string
     {
         return 'provider';

@@ -254,6 +254,18 @@ Tick a box only after its verification has been run and passed. A step without a
         - Real run on the worktree's stack: a completed demo visit reviewed, the craftsman's place in the list by rating changed, the answer, an edit, hide and restore with the counters read each time; the daily job twice; the `badge` filter.
 - [ ] **3.3 Urgent craftsman** ("in 30 minutes"): dispatch to the nearest three available, offers with arrival time, acceptance.
 - [ ] **3.4 Notifications** through FCM and the database; search alerts.
+    - **Push (task 017).** Search alerts stay for later.
+        - **One base class.** Every notification the code writes extends `AppNotification`: it goes to the database and to `PushChannel`, in the recipient's language, and its stored data carries `type`, `title`, `body`, `group`, `subject_id` and `route` (the screen the app opens) beside what it already carried.
+        - **Sending.** `PushChannel` dispatches `SendPush` with the notification's id, after commit, on the `notifications` queue. `SendPushNotification` claims the row (`notifications.pushed_at`, set once), so the same notification is pushed once however often the job runs; a failed send gives the claim back and the job tries again. A muted group or an account with no device writes no push; the database row is always written.
+        - **Drivers** (`AWEZ_PUSH_DRIVER`): `log` writes the title, the body, the route and the masked token to the `push` log; `fcm` sends through `laravel-notification-channels/fcm` with the Firebase service account from `.env`. A token FCM reports as unknown or invalid is deleted.
+        - **New notifications.** A booking asked for, moved or given a new time tells the other side (the system's moves tell both; a brokered viewing names the property and the platform, never the owner); a review tells the craftsman, its answer tells the resident.
+        - **Preferences.** `GET` and `PATCH /api/v1/me/notification-preferences`: push muted per group (`listings`, `requests`, `bookings`, `reviews`, `account`), kept in `notification_mutes`.
+        - **Reading.** `GET /api/v1/me/notifications` (cursor, newest first), `POST /api/v1/me/notifications/read` (some ids or all), `unread_notifications` in `GET /me`.
+        - `device_tokens.platform` accepts `web`.
+    - Verify:
+        - `sail composer check` green; a test for every notification class (both languages, the payload, the route, a muted group).
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=1`, `migrate` again.
+        - Real run with the `log` driver: a booking's moves and a matched request write the expected lines; a token the driver reports invalid is removed.
 - [ ] **3.5 City guide** content in Filament and its API.
 - [ ] **3.6 Real-time chat and booking status** with Reverb.
 

@@ -204,7 +204,7 @@ it('tells the owner of each review in their own language, with the reason', func
     expect($notes)->toHaveCount(3)
         ->and($notes->pluck('type')->unique()->all())->toBe([PropertyReviewed::class])
         // jsonb keeps its own key order.
-        ->and($notes->firstWhere('data.property_id', $approved->id)?->data)->toEqual([
+        ->and($notes->firstWhere('data.property_id', $approved->id)?->data)->toMatchArray([
             'type' => 'property_approve',
             'property_id' => $approved->id,
             'title' => 'إعلانك اتنشر',

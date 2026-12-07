@@ -194,6 +194,7 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'model_has_roles.role_id' => 'cascade',
         'news_items.city_id' => 'restrict',
         'news_items.created_by' => 'set null',
+        'notification_mutes.user_id' => 'cascade',
         'opening_hours.place_id' => 'cascade',
         'pending_uploads.user_id' => 'cascade',
         'phone_verifications.user_id' => 'cascade',
