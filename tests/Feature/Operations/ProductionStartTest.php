@@ -26,6 +26,9 @@ function productionEnvironment(): array
         'AWEZ_WHATSAPP_APP_SECRET' => 'app-secret',
         'AWEZ_WHATSAPP_VERIFY_TOKEN' => 'verify-token',
         'AWEZ_PUSH_DRIVER' => 'fcm',
+        // Not an account: only its presence is checked.
+        'FIREBASE_CREDENTIALS_BASE64' => base64_encode('{"project_id":"awez-test"}'),
+        'FIREBASE_CREDENTIALS' => '',
         'MEDIA_DISK' => 'public',
         'MEDIA_PRIVATE_DISK' => 'local',
         'LOG_CHANNEL' => 'null',
@@ -56,6 +59,8 @@ it('refuses a production start and names what to change', function (array $envir
     'the fake sign-in' => [['AWEZ_SIGN_IN_FAKE' => 'true'], 'AWEZ_SIGN_IN_FAKE'],
     'codes in a log' => [['AWEZ_PHONE_VERIFICATION_DRIVER' => 'log'], 'AWEZ_PHONE_VERIFICATION_DRIVER'],
     'pushes in a log' => [['AWEZ_PUSH_DRIVER' => 'log'], 'AWEZ_PUSH_DRIVER'],
+    'fcm without its account' => [['FIREBASE_CREDENTIALS_BASE64' => base64_encode('[]')], 'FIREBASE_CREDENTIALS_BASE64'],
+    'WhatsApp without its secret' => [['AWEZ_WHATSAPP_APP_SECRET' => ''], 'AWEZ_WHATSAPP_APP_SECRET'],
     'no sign-in client' => [['AWEZ_GOOGLE_CLIENT_IDS' => ''], 'AWEZ_GOOGLE_CLIENT_IDS'],
     'R2 without its keys' => [['MEDIA_DISK' => 'r2', 'R2_ACCESS_KEY_ID' => '', 'R2_BUCKET' => ''], 'R2_BUCKET'],
 ]);
