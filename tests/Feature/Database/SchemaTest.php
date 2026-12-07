@@ -163,6 +163,8 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'booking_events.actor_id' => 'restrict',
         'booking_events.booking_id' => 'restrict',
         'bookings.counterpart_id' => 'restrict',
+        // The booking outlives the reply it came from.
+        'bookings.request_reply_id' => 'set null',
         // Histories: a booking, its events, a lead and a commission entry keep their parents for good.
         'bookings.resident_id' => 'restrict',
         'commission_entries.lead_id' => 'restrict',
@@ -330,7 +332,7 @@ it('indexes what lists filter and sort by', function (string $table, array $expe
     'reports' => ['reports', ['user_id', 'reportable_type, reportable_id', 'status, created_at', 'resolved_by', "user_id, reportable_type, reportable_id unique where status::text = 'open'::text"]],
     'conversations' => ['conversations', ['subject_type, subject_id', 'resident_id, last_message_at', 'counterpart_id, last_message_at', "resident_id, subject_type, subject_id unique where status::text = 'open'::text"]],
     'messages' => ['messages', ['conversation_id, id', 'sender_id', 'location']],
-    'bookings' => ['bookings', ['bookable_type, bookable_id', 'resident_id', 'counterpart_id', 'status, scheduled_at', 'location']],
+    'bookings' => ['bookings', ['bookable_type, bookable_id', 'resident_id', 'counterpart_id', 'status, scheduled_at', 'location', 'request_reply_id', 'resident_id, status, id', 'counterpart_id, status, id', 'outcome_due_at where outcome_due_at IS NOT NULL']],
     'booking_events' => ['booking_events', ['booking_id, created_at', 'actor_id']],
     'reviews' => ['reviews', ['booking_id unique', 'reviewer_id', 'reviewable_type, reviewable_id', 'hidden_by']],
     'favorites' => ['favorites', ['user_id, favoritable_type, favoritable_id unique', 'favoritable_type, favoritable_id']],

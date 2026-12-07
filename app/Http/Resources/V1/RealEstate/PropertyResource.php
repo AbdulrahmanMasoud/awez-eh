@@ -75,13 +75,7 @@ final class PropertyResource extends JsonResource
         $owner = $property->user;
 
         if ($property->brokered || ! $owner instanceof User) {
-            return [
-                'is_platform' => true,
-                'name' => (string) __('real_estate.platform_name'),
-                'avatar_url' => null,
-                'member_since' => null,
-                'has_confirmed_phone' => true,
-            ];
+            return PublicProfileFields::platform();
         }
 
         return ['is_platform' => false, ...PublicProfileFields::of($owner)];

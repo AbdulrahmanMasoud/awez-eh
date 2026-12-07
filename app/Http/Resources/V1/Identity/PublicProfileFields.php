@@ -29,6 +29,23 @@ final class PublicProfileFields
         ];
     }
 
+    /**
+     * The platform as the other side: of a property it brokers, and of the viewings it runs.
+     * Nothing of the owner (invariant 2).
+     *
+     * @return array{is_platform: true, name: string, avatar_url: null, member_since: null, has_confirmed_phone: true}
+     */
+    public static function platform(): array
+    {
+        return [
+            'is_platform' => true,
+            'name' => (string) __('real_estate.platform_name'),
+            'avatar_url' => null,
+            'member_since' => null,
+            'has_confirmed_phone' => true,
+        ];
+    }
+
     /** The uploaded picture's small size, else the Google or Apple picture. */
     public static function avatarUrl(User $user): ?string
     {

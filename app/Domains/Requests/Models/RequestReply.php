@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Requests\Models;
 
+use App\Domains\Bookings\Models\Booking;
 use App\Domains\Identity\Models\User;
 use App\Domains\Moderation\Models\Concerns\Reportable;
 use App\Domains\Requests\Policies\RequestReplyPolicy;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An answer to a request, seen only by its author and the request's owner.
@@ -53,6 +55,16 @@ final class RequestReply extends Model
     public function isHidden(): bool
     {
         return $this->hidden_at !== null;
+    }
+
+    /**
+     * The visits booked from this reply.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
     }
 
     /**

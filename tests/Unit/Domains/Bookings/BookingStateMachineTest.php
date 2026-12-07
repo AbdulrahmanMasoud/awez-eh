@@ -24,6 +24,7 @@ function allowedBookingTransitions(): array
         ['requested', 'confirmed', $both, $counterpartOrPlatform],
         ['requested', 'declined', $both, [BookingActor::Counterpart, BookingActor::Platform, BookingActor::System]],
         ['requested', 'cancelled_by_resident', $both, [BookingActor::Resident]],
+        ['confirmed', 'requested', $both, [BookingActor::Resident]],
         ['confirmed', 'completed', ['property_viewing'], $counterpartOrPlatform],
         ['confirmed', 'on_the_way', ['service_visit'], [BookingActor::Counterpart]],
         ['confirmed', 'in_progress', ['service_visit'], [BookingActor::Counterpart]],

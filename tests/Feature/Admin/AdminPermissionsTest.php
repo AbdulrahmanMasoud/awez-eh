@@ -38,8 +38,8 @@ it('seeds the four roles with their permissions, again and again', function (): 
         ->and(Role::findByName('moderator')->permissions()->pluck('name')->sort()->values()->all())
         ->toBe([
             'Approve:Place', 'Approve:Property', 'Approve:Provider', 'Approve:UsedItem', 'Close:ServiceRequest', 'ConfirmPhone:User', 'Decide:PlaceClaim', 'Reactivate:User', 'Reject:Place',
-            'Reject:Property', 'Reject:Provider', 'Reject:UsedItem', 'Rematch:ServiceRequest', 'RevealPhone:User', 'Suspend:User', 'Verify:Provider', 'View:Place',
-            'View:PlaceClaim', 'View:Property', 'View:Provider', 'View:Reports', 'View:ReviewQueue', 'View:ServiceRequest', 'View:UsedItem', 'View:User', 'ViewAny:Place',
+            'Reject:Property', 'Reject:Provider', 'Reject:UsedItem', 'Rematch:ServiceRequest', 'RevealPhone:User', 'Suspend:User', 'Verify:Provider', 'View:Booking', 'View:Place',
+            'View:PlaceClaim', 'View:Property', 'View:Provider', 'View:Reports', 'View:ReviewQueue', 'View:ServiceRequest', 'View:UsedItem', 'View:User', 'ViewAny:Booking', 'ViewAny:Place',
             'ViewAny:PlaceClaim', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:ServiceRequest', 'ViewAny:UsedItem', 'ViewAny:User',
         ])
         ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:UsedItem')->pluck('name')->sort()->values()->all())->toBe(['View:UsedItem', 'ViewAny:UsedItem'])
@@ -49,8 +49,8 @@ it('seeds the four roles with their permissions, again and again', function (): 
         ->and(Role::findByName('sales')->permissions()->pluck('name')->sort()->values()->all())
         ->toBe([
             'AnswerAsPlatform:ServiceRequest', 'Create:Property', 'Create:PropertyAgreement', 'MarkBrokered:Property', 'RevealOwnerPhone:Property',
-            'View:Property', 'View:PropertyAgreement', 'View:User', 'ViewAny:Property', 'ViewAny:PropertyAgreement',
-            'ViewAny:User', 'ViewDocuments:PropertyAgreement', 'ViewRealEstate:ServiceRequest',
+            'RevealResidentPhone:Booking', 'RunBrokered:Booking', 'View:Property', 'View:PropertyAgreement', 'View:User', 'ViewAny:Lead', 'ViewAny:Property',
+            'ViewAny:PropertyAgreement', 'ViewAny:User', 'ViewBrokered:Booking', 'ViewDocuments:PropertyAgreement', 'ViewRealEstate:ServiceRequest',
         ]);
 });
 

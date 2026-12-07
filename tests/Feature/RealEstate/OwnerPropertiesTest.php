@@ -303,7 +303,7 @@ it('marks a paused property changed, so resuming it goes through review', functi
 });
 
 it('lets a rejected property be submitted again after any edit, the price included', function (): void {
-    $property = ownListing(ContentStatus::Rejected);
+    $property = ownListing(ContentStatus::Rejected, ['price' => Money::of(4000, 'EGP')]);
 
     $this->postJson("/api/v1/properties/{$property->id}/submit")
         ->assertConflict()

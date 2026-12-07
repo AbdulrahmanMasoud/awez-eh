@@ -49,6 +49,8 @@ final class BookingStateMachine
             // The system declines a request nobody answered before its time.
             new BookingTransition(BookingStatus::Requested, BookingStatus::Declined, $both, [BookingActor::Counterpart, BookingActor::Platform, BookingActor::System]),
             new BookingTransition(BookingStatus::Requested, BookingStatus::CancelledByResident, $both, $resident),
+            // The resident moved a confirmed booking to another time: the other side accepts again.
+            new BookingTransition(BookingStatus::Confirmed, BookingStatus::Requested, $both, $resident),
             new BookingTransition(BookingStatus::Confirmed, BookingStatus::Completed, $viewing, $counterpartOrPlatform),
             new BookingTransition(BookingStatus::Confirmed, BookingStatus::OnTheWay, $visit, $counterpart),
             // A craftsman who lives next door starts without being on the way.

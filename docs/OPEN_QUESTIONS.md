@@ -45,4 +45,5 @@ Questions waiting on the owner, and known issues not fixed yet.
     - Demo data: every demo place has an active offer, a demo request's text does not always fit its category, and its matches are all dated "now".
 31. Step 2.9 (DECISIONS 157), for the owner: account ids are now shown where blocking needs them; a reply is hidden only by a moderator (its single possible reporter is the request's owner); one permission covers reading and deciding البلاغات; `me/replies` was renamed `me/request-replies`. Approved?
 32. Known limit: `GET /search` totals and the suggestions do not leave out a blocked account's rows (DECISIONS 157). A listing's own page still opens for someone who blocked its owner.
-
+33. Step 3.1 (DECISIONS 158), for the owner: a booking shows no phone number to either side (they use "show number" on the listing, and the resident's number is not given to the owner or the craftsman at all). Should a confirmed booking show each side the other's number? Also: the resident moving a confirmed booking needs the other side's yes again, while the other side moving it does not need the resident's. Approved?
+34. Known limit: a viewing run by its owner that is a day past its time is flagged (`outcome_due_at`) but nobody is told until notifications come (step 3.4); the panel acts only on brokered viewings.

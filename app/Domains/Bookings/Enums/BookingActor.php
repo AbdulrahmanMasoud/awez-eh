@@ -14,4 +14,9 @@ enum BookingActor: string
     case Counterpart = 'counterpart';
     case Platform = 'platform';
     case System = 'system';
+
+    public function label(): string
+    {
+        return (string) __("bookings.actors.{$this->value}");
+    }
 }

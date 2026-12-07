@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Bookings\Settings\BookingsSettings;
 use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Settings\ModerationSettings;
@@ -28,6 +29,7 @@ return [
         MarketplaceSettings::class,
         RequestsSettings::class,
         ModerationSettings::class,
+        BookingsSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

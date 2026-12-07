@@ -49,4 +49,12 @@ return [
     'too_many_reports' => 'You sent as many reports as allowed today. Try again tomorrow.',
     'cannot_block' => 'This account cannot be blocked.',
     'too_many_favorites' => 'Your saved list is full. Remove something first.',
+    'booking_move_not_allowed' => 'The booking is not in a state that allows this now.',
+    'already_booked' => 'You already have a booking here that is not over. Follow it from your bookings.',
+    'too_many_open_bookings' => 'You have the most bookings allowed at once. Wait for one to end or cancel one.',
+    'bad_booking_time' => [
+        'past' => 'Choose a time that is still to come.',
+        'too_far' => 'That is too far ahead. Choose a nearer time.',
+        'outside_hours' => 'That is outside booking hours. Choose another hour.',
+    ],
 ];

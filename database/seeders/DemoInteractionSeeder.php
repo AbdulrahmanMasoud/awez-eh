@@ -280,7 +280,7 @@ final class DemoInteractionSeeder extends Seeder
             'created_at' => $at,
         ]);
 
-        $this->event($booking, null, BookingStatus::Requested, $resident->id, $at);
+        $this->event($booking, null, BookingStatus::Requested, BookingActor::Resident, $resident->id, $at);
         $status = BookingStatus::Requested;
 
         foreach ($path as [$next, $actor]) {
@@ -288,7 +288,7 @@ final class DemoInteractionSeeder extends Seeder
                 throw new LogicException("The demo path from {$status->value} to {$next->value} by {$actor->value} is not allowed.");
             }
 
-            $this->event($booking, $status, $next, $this->actorId($booking, $actor), $at = $at->addHours($this->faker->numberBetween(1, 30)));
+            $this->event($booking, $status, $next, $actor, $this->actorId($booking, $actor), $at = $at->addHours($this->faker->numberBetween(1, 30)));
             $status = $next;
         }
 
@@ -301,9 +301,9 @@ final class DemoInteractionSeeder extends Seeder
         return $booking;
     }
 
-    private function event(Booking $booking, ?BookingStatus $from, BookingStatus $to, ?string $actorId, CarbonImmutable $at): void
+    private function event(Booking $booking, ?BookingStatus $from, BookingStatus $to, BookingActor $role, ?string $actorId, CarbonImmutable $at): void
     {
-        BookingEvent::factory()->for($booking)->create(['from_status' => $from, 'to_status' => $to, 'actor_id' => $actorId, 'created_at' => $at]);
+        BookingEvent::factory()->for($booking)->create(['from_status' => $from, 'to_status' => $to, 'actor_role' => $role, 'actor_id' => $actorId, 'created_at' => $at]);
     }
 
     private function actorId(Booking $booking, BookingActor $actor): ?string

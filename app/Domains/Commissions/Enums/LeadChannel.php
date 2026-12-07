@@ -11,4 +11,9 @@ enum LeadChannel: string
 {
     case Chat = 'chat';
     case Viewing = 'viewing';
+
+    public function label(): string
+    {
+        return (string) __("bookings.lead_channels.{$this->value}");
+    }
 }

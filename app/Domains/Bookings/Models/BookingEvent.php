@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Bookings\Models;
 
+use App\Domains\Bookings\Enums\BookingActor;
+use App\Domains\Bookings\Enums\BookingEventKind;
 use App\Domains\Bookings\Enums\BookingStatus;
 use App\Domains\Identity\Models\User;
 use App\Support\Database\IsAppendOnly;
@@ -54,6 +56,10 @@ final class BookingEvent extends Model
         return [
             'from_status' => BookingStatus::class,
             'to_status' => BookingStatus::class,
+            'kind' => BookingEventKind::class,
+            'actor_role' => BookingActor::class,
+            'old_scheduled_at' => 'datetime',
+            'new_scheduled_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }

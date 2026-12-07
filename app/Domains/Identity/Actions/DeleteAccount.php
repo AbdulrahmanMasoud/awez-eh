@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Identity\Actions;
 
 use App\Domains\Alerts\Actions\DeleteAccountSearchAlerts;
+use App\Domains\Bookings\Actions\CancelAccountBookings;
 use App\Domains\Favorites\Actions\DeleteAccountFavorites;
 use App\Domains\Identity\Enums\UserStatus;
 use App\Domains\Identity\Models\User;
@@ -35,6 +36,7 @@ final readonly class DeleteAccount
         private WithdrawAccountPlaceClaims $placeClaims,
         private RemoveAccountUsedItems $usedItems,
         private RemoveAccountRequests $requests,
+        private CancelAccountBookings $bookings,
         private DeleteAccountFavorites $favorites,
         private DeleteAccountSearchAlerts $searchAlerts,
         private WithdrawAccountReports $reports,
@@ -65,6 +67,7 @@ final readonly class DeleteAccount
             $this->placeClaims->handle($user);
             $this->usedItems->handle($user);
             $this->requests->handle($user);
+            $this->bookings->handle($user);
             $this->favorites->handle($user);
             $this->searchAlerts->handle($user);
             $this->reports->handle($user);
