@@ -14,6 +14,8 @@ enum BookingNews: string
     case Declined = 'declined';
     /** The system declined it because nobody answered in time. */
     case Unanswered = 'unanswered';
+    /** No craftsman took an urgent request: the resident is pointed to writing a request. */
+    case UrgentUnanswered = 'urgent_unanswered';
     case OnTheWay = 'on_the_way';
     case Started = 'started';
     case Completed = 'completed';

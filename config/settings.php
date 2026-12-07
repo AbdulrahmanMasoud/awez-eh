@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Bookings\Settings\BookingsSettings;
+use App\Domains\Bookings\Settings\UrgentSettings;
 use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Settings\ModerationSettings;
@@ -31,6 +32,7 @@ return [
         RequestsSettings::class,
         ModerationSettings::class,
         BookingsSettings::class,
+        UrgentSettings::class,
         ReviewsSettings::class,
     ],
 

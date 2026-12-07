@@ -11,9 +11,12 @@ use App\Domains\Services\Actions\DeleteVerificationDocuments;
 use App\Domains\Services\Actions\ShowServicesOptions;
 use App\Domains\Services\Actions\SyncSearchTextOfTrade;
 use App\Domains\Services\Events\ProviderApproved;
+use App\Domains\Services\Events\ProviderArchived;
+use App\Domains\Services\Events\ProviderPaused;
 use App\Domains\Services\Events\ProviderRejected;
 use App\Domains\Services\Events\ProviderTakenDown;
 use App\Domains\Services\Events\ProviderVerificationDecided;
+use App\Domains\Services\Listeners\EndAvailabilityOfHiddenProvider;
 use App\Domains\Services\Listeners\NotifyOwnerOfReview;
 use App\Domains\Services\Listeners\NotifyProviderOfVerification;
 use App\Domains\Services\Listeners\RefreshBadgesOfAnsweredBooking;
@@ -48,6 +51,11 @@ final class ServicesServiceProvider extends ServiceProvider
 
         foreach ([ProviderApproved::class, ProviderRejected::class, ProviderTakenDown::class] as $event) {
             Event::listen($event, NotifyOwnerOfReview::class);
+        }
+
+        // A profile that leaves the public stops taking urgent jobs (step 4.2).
+        foreach ([ProviderPaused::class, ProviderArchived::class, ProviderTakenDown::class, ProviderRejected::class] as $event) {
+            Event::listen($event, EndAvailabilityOfHiddenProvider::class);
         }
 
         Event::listen(ProviderVerificationDecided::class, NotifyProviderOfVerification::class);

@@ -167,6 +167,7 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'bookings.request_reply_id' => 'set null',
         // Histories: a booking, its events, a lead and a commission entry keep their parents for good.
         'bookings.resident_id' => 'restrict',
+        'bookings.trade_id' => 'restrict',
         'commission_entries.lead_id' => 'restrict',
         'commission_entries.property_agreement_id' => 'restrict',
         'commission_entries.property_id' => 'restrict',
@@ -245,6 +246,8 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'search_alerts.user_id' => 'cascade',
         'sessions.user_id' => 'cascade',
         'social_accounts.user_id' => 'cascade',
+        'urgent_dispatches.booking_id' => 'restrict',
+        'urgent_dispatches.provider_id' => 'restrict',
         'used_items.city_id' => 'restrict',
         'used_items.district_id' => 'restrict',
         'used_items.reviewed_by' => 'set null',

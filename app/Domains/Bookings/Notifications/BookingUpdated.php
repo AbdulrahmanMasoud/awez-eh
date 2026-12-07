@@ -38,7 +38,8 @@ final class BookingUpdated extends AppNotification
     #[\Override]
     public function route(): string
     {
-        return "/bookings/{$this->bookingId}";
+        // Nobody took the urgent request: the app opens "what do you want" to write one.
+        return $this->news === BookingNews::UrgentUnanswered ? '/requests/new' : "/bookings/{$this->bookingId}";
     }
 
     /**

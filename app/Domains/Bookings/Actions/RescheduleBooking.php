@@ -43,7 +43,8 @@ final readonly class RescheduleBooking
             $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $from = $booking->status;
 
-            if (! $this->moves->mayReschedule($actor, $from) || $booking->scheduled_at->equalTo($at)) {
+            // An urgent request is for now: it has no time to move until a craftsman is chosen.
+            if ($booking->isUnassignedUrgent() || ! $this->moves->mayReschedule($actor, $from) || $booking->scheduled_at->equalTo($at)) {
                 throw new BookingMoveNotAllowed;
             }
 

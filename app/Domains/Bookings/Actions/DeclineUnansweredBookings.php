@@ -38,6 +38,8 @@ final readonly class DeclineUnansweredBookings
 
         Booking::query()
             ->where('status', BookingStatus::Requested)
+            // An urgent request with nobody chosen follows its own clock (DispatchUrgentBooking).
+            ->whereNotNull('bookable_id')
             ->where(fn (Builder $due) => $due
                 ->where('scheduled_at', '<=', $startsBefore)
                 // Since when it waits: the last step that left it asked for.

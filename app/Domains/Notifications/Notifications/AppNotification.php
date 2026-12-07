@@ -18,6 +18,9 @@ use Illuminate\Notifications\Notification;
  */
 abstract class AppNotification extends Notification
 {
+    /** The key, in a stored notification, that says its push ignores mutes. */
+    public const string IGNORES_MUTES = 'ignores_mutes';
+
     /**
      * @return list<string>
      */
@@ -36,7 +39,17 @@ abstract class AppNotification extends Notification
             'group' => $this->group()->value,
             'subject_id' => $this->subjectId(),
             'route' => $this->route(),
+            ...($this->ignoresMutes() ? [self::IGNORES_MUTES => '1'] : []),
         ];
+    }
+
+    /**
+     * Whether the push goes out even to an account that muted the group. False for nearly all:
+     * true only where the account itself asked to be reached now (an available craftsman).
+     */
+    public function ignoresMutes(): bool
+    {
+        return false;
     }
 
     abstract public function group(): NotificationGroup;

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Domains\Bookings\Jobs\DeclineStaleBookings;
 use App\Domains\Bookings\Jobs\FlagOverdueViewings;
+use App\Domains\Bookings\Jobs\SweepUrgent;
 use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
 use App\Domains\Requests\Jobs\ExpireRequests;
 use App\Domains\Search\Jobs\PruneSearchedTerms;
+use App\Domains\Services\Jobs\EndStaleAvailabilities;
 use App\Domains\Services\Jobs\RefreshBadges;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -25,6 +27,11 @@ Schedule::job(new ExpireRequests)->hourly();
 // as waiting for an outcome (step 3.1).
 Schedule::job(new DeclineStaleBookings)->everyFifteenMinutes();
 Schedule::job(new FlagOverdueViewings)->hourly();
+
+// Urgent requests ("a craftsman in 30 minutes", step 3.3): whatever a timed job missed is moved
+// on each minute, and availability nobody renewed turns itself off (step 4.2).
+Schedule::job(new SweepUrgent)->everyMinute();
+Schedule::job(new EndStaleAvailabilities)->everyTenMinutes();
 
 // The craftsmen's earned badges are worked out again every night (step 3.2).
 Schedule::job(new RefreshBadges)->dailyAt('04:00');

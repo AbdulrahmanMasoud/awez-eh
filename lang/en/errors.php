@@ -62,4 +62,13 @@ return [
     'review_window_closed' => 'The time to review this visit has passed.',
     'review_edit_closed' => 'The time to edit this review has passed.',
     'review_already_answered' => 'You already answered this review.',
+    'urgent_already_open' => 'You already have an urgent request running. Follow it or cancel it first.',
+    'too_many_urgent_requests' => 'You made as many urgent requests as allowed today. Write an ordinary request instead.',
+    'urgent_closed' => 'This urgent request is closed.',
+    'urgent_already_answered' => 'You already answered this request.',
+    'urgent_window_closed' => 'The time to answer this request has passed.',
+    'cannot_be_available' => [
+        'not_published' => 'Your profile must be published to take urgent jobs.',
+        'not_verified' => 'Your profile must be verified to take urgent jobs.',
+    ],
 ];

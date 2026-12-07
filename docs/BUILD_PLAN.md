@@ -253,6 +253,17 @@ Tick a box only after its verification has been run and passed. A step without a
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=2`, `migrate` again.
         - Real run on the worktree's stack: a completed demo visit reviewed, the craftsman's place in the list by rating changed, the answer, an edit, hide and restore with the counters read each time; the daily job twice; the `badge` filter.
 - [ ] **3.3 Urgent craftsman** ("in 30 minutes"): dispatch to the nearest three available, offers with arrival time, acceptance.
+    - **Task 018**, with step 4.2.
+        - **The request.** `POST /api/v1/urgent` (`trade_id`, a pin, a note, up to 3 photos): a booking with `is_urgent`, no craftsman yet (`bookable_id` and `counterpart_id` empty, `trade_id` set), status `requested`. One open urgent request per resident and `urgent.requests_per_day` a day. The hours of ordinary bookings do not apply.
+        - **Dispatch.** `DispatchUrgentBooking` (queued, idempotent, by booking id and round) asks the nearest `providers_per_round` (3) available craftsmen of the trade whose service radius reaches the pin, by distance from where they are now, in SQL; never one already asked, one across a block, or the resident's own profile. Each is an `urgent_dispatches` row (unique per booking and craftsman) and an urgent push that muting does not stop.
+        - **Answers.** `POST /api/v1/urgent/{booking}/offer` (minutes to arrive, 10 to 90, and a price or none for "after inspection") or `/decline`, inside `offer_window_seconds` (180) of being asked, by the server's clock: an answer at the end of the window or later is refused. `UrgentRounds` (pure, mutation-tested) decides the window and the rounds.
+        - **Rounds.** When a round's window ends with no offer on the booking, the next nearest are asked, up to `max_rounds` (3). With nobody left or no offer after the last round the system declines the booking and the resident is told, with the suggestion to write a request. A request nobody was chosen for is declined `expire_minutes` (30) after it was made.
+        - **Choosing.** `GET /api/v1/urgent/{booking}` shows the resident the offers as they come (arrival time, price, rating, badges, distance rounded to 100 m). `POST /api/v1/urgent/{booking}/accept/{provider}`: in one transaction the craftsman becomes the booking's counterpart and it is `confirmed`; the chosen one and the others who were asked are told. From there the booking is an ordinary visit. The resident cancels through the booking's own `cancel`.
+        - **The panel.** المستعجل under النشاط: urgent requests with their rounds and offers, the live ones and the ones nobody took, by trade; the dashboard counts the craftsmen available now, by trade. إعدادات المستعجل for super admins.
+    - Verify:
+        - `sail composer check` green; mutation score 100 for `UrgentRounds`.
+        - Tests move the clock; races: two acceptances, an offer at the window's end, a craftsman who stops being available mid-round.
+        - Real run with the log push driver: five available plumbers at different distances, one out of radius, one blocked; round one asks the right three; one declines, one offers; the resident accepts and the others are told; a second request nobody answers runs three rounds and fails.
 - [ ] **3.4 Notifications** through FCM and the database; search alerts.
     - **Push (task 017).** Search alerts stay for later.
         - **One base class.** Every notification the code writes extends `AppNotification`: it goes to the database and to `PushChannel`, in the recipient's language, and its stored data carries `type`, `title`, `body`, `group`, `subject_id` and `route` (the screen the app opens) beside what it already carried.
@@ -273,6 +284,10 @@ Tick a box only after its verification has been run and passed. A step without a
 
 - [ ] **4.1 Advertiser statistics** (views, calls, messages) and featured listings.
 - [ ] **4.2 Craftsman mode** (availability, accepting urgent jobs).
+    - **Task 018.**
+        - `PUT /api/v1/me/provider/availability` (`available`, and a pin when turning it on): for a published profile whose account has a confirmed number and, while `urgent.require_verified` is on, a verified craftsman. Where they are now is kept apart from the profile's own location (`current_location`, `current_location_at`); sending it again renews it.
+        - Availability turns itself off `availability_hours` (8) after it was last renewed, by a scheduled idempotent job, and the craftsman is told.
+        - `GET /api/v1/me/provider/urgent` lists the urgent jobs waiting for this craftsman's answer; `GET /api/v1/me/provider/urgent-stats` counts the offers received, answered and accepted, and the average time to answer.
 - [ ] **4.3 Commissions** in Filament: agreements, leads per listing, commission entries.
 - [ ] **4.3b Phone confirmation by WhatsApp**: the resident sends a pre-filled code to our WhatsApp number; the webhook confirms the number (ADR 0003).
 - [ ] **4.4 Production**: Dockerfile, deployment, backups, error tracking (Sentry), API docs published. Media on R2 (DECISIONS 99): the two buckets, the public one's domain and CORS, `MEDIA_DISK=r2` and `MEDIA_PRIVATE_DISK=r2_private`, one real upload checked end to end, and a queue worker that listens to `media`. The image has Imagick (HEIC only with libheif's HEVC plugin, OPEN_QUESTIONS 8) and PHP's upload limits above `MediaSettings`' file size.

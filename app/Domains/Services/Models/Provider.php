@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Models;
 
+use App\Domains\Bookings\Models\UrgentDispatch;
 use App\Domains\Geography\Models\City;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\Concerns\HidesBlockedAccounts;
@@ -173,6 +174,16 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
     }
 
     /**
+     * The urgent requests this craftsman was asked about.
+     *
+     * @return HasMany<UrgentDispatch, $this>
+     */
+    public function urgentDispatches(): HasMany
+    {
+        return $this->hasMany(UrgentDispatch::class);
+    }
+
+    /**
      * @return MorphMany<Review, $this>
      */
     public function reviews(): MorphMany
@@ -219,6 +230,9 @@ final class Provider extends Model implements HasMediaCollections, LimitsSearch,
             'verification_requested_at' => 'datetime',
             'verification_decided_at' => 'datetime',
             'is_available' => 'boolean',
+            'current_location' => PointCast::class,
+            'current_location_at' => 'datetime',
+            'available_since' => 'datetime',
             'rating_sum' => 'integer',
             'rating_count' => 'integer',
             'jobs_done' => 'integer',

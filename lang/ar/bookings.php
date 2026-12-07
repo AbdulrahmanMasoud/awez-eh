@@ -6,6 +6,7 @@ return [
     'attributes' => [
         'scheduled_at' => 'الميعاد', 'note' => 'الملاحظة', 'address_note' => 'العنوان', 'lat' => 'خط العرض', 'lng' => 'خط الطول',
         'estimated_price' => 'السعر المتوقع', 'request_reply_id' => 'الرد على الطلب', 'reason' => 'السبب', 'status' => 'الحالة',
+        'trade_id' => 'الحرفة', 'photos' => 'الصور', 'photos.*' => 'الصورة', 'eta_minutes' => 'وقت الوصول', 'price' => 'السعر',
     ],
     'statuses' => [
         'requested' => 'مستني رد',
@@ -47,6 +48,19 @@ return [
         'cancelled_by_resident' => ['title' => 'الحجز اتلغى', 'body' => 'الساكن لغى الحجز على «:subject».'],
         'cancelled_by_counterpart' => ['title' => 'الحجز اتلغى', 'body' => 'الحجز على «:subject» اتلغى.'],
         'no_show' => ['title' => 'ميعاد فات', 'body' => 'اتسجل إنك ماحضرتش ميعاد «:subject».'],
+        'urgent_unanswered' => ['title' => 'مفيش صنايعي متاح دلوقتي', 'body' => 'محدش قدر ياخد طلبك المستعجل. اكتب طلبك في «عاوز إيه» والصنايعية هيردوا عليك.'],
         'rescheduled' => ['title' => 'ميعاد الحجز اتغير', 'body' => 'ميعاد الحجز على «:subject» اتغير. شوف الميعاد الجديد.'],
+    ],
+
+    // "A craftsman in 30 minutes" (step 3.3).
+    'urgent' => [
+        'answers' => ['offer' => 'عرض', 'decline' => 'رفض', 'timeout' => 'مردّش'],
+        'notifications' => [
+            'asked' => ['title' => 'طلب مستعجل قريب منك', 'body' => 'فيه ساكن محتاج :trade دلوقتي. رد خلال دقايق.'],
+            'offered' => ['title' => 'جالك عرض', 'body' => 'فيه :trade بعت عرض على طلبك المستعجل. شوفه واختار.'],
+            'accepted' => ['title' => 'الساكن اختارك', 'body' => 'عرضك على الطلب المستعجل اتقبل. اتحرك دلوقتي.'],
+            'taken' => ['title' => 'الطلب اتاخد', 'body' => 'الساكن اختار صنايعي تاني للطلب المستعجل.'],
+            'withdrawn' => ['title' => 'الطلب المستعجل اتقفل', 'body' => 'الطلب المستعجل مبقاش محتاج حد.'],
+        ],
     ],
 ];

@@ -48,6 +48,10 @@ final class TellBookingSides
             return;
         }
 
+        if ($news === BookingNews::Unanswered && $booking->isUnassignedUrgent()) {
+            $news = BookingNews::UrgentUnanswered;
+        }
+
         $sides = match ($actor) {
             BookingActor::Resident => [$booking->counterpart],
             BookingActor::Counterpart, BookingActor::Platform => [$booking->resident],

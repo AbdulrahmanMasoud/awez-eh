@@ -60,15 +60,18 @@ final class BookingResource extends JsonResource
             'role' => $role?->value,
             'subject' => $this->subject(),
             'resident' => $resident instanceof User ? PublicProfileFields::of($resident) : null,
-            'counterpart' => $counterpart instanceof User
-                ? ['is_platform' => false, ...PublicProfileFields::of($counterpart)]
-                : PublicProfileFields::platform(),
+            // Nobody yet for an urgent request no craftsman took; the platform for a viewing it runs.
+            'counterpart' => match (true) {
+                $counterpart instanceof User => ['is_platform' => false, ...PublicProfileFields::of($counterpart)],
+                $booking->isUnassignedUrgent() => null,
+                default => PublicProfileFields::platform(),
+            },
             'note' => $booking->note,
             'estimated_price' => $price instanceof Money ? ['amount' => (string) $price->getAmount(), 'currency' => $price->getCurrency()->getCurrencyCode()] : null,
             'is_urgent' => $booking->is_urgent,
             'request_reply_id' => $booking->request_reply_id,
             ...$this->address($role),
-            'allowed_actions' => $role instanceof BookingActor ? resolve(BookingMoves::class)->allowedTo($role, $booking->kind, $booking->status) : [],
+            'allowed_actions' => $this->allowedActions($role),
             // A completed visit the resident has not reviewed yet (the days it may be reviewed in are WriteReview's to check).
             'review' => $review instanceof Review ? ['id' => $review->id, 'rating' => $review->rating] : null,
             'can_review' => $role === BookingActor::Resident && $booking->kind === BookingKind::ServiceVisit && $booking->status === BookingStatus::Completed && ! $review instanceof Review,
@@ -78,6 +81,23 @@ final class BookingResource extends JsonResource
                 ? ['timeline' => $booking->timeline->map(fn (BookingEvent $event): array => $this->step($event))->values()->all()]
                 : []),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function allowedActions(?BookingActor $role): array
+    {
+        $booking = $this->resource;
+
+        if (! $role instanceof BookingActor) {
+            return [];
+        }
+
+        $allowed = resolve(BookingMoves::class)->allowedTo($role, $booking->kind, $booking->status);
+
+        // An urgent request is for now: it has no time to move until a craftsman is chosen.
+        return $booking->isUnassignedUrgent() ? array_values(array_diff($allowed, [BookingMoves::RESCHEDULE])) : $allowed;
     }
 
     /**

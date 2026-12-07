@@ -3,11 +3,18 @@
 declare(strict_types=1);
 
 use App\Domains\Bookings\Enums\BookingMove;
+use App\Http\Controllers\Api\V1\Bookings\AcceptUrgentOfferController;
+use App\Http\Controllers\Api\V1\Bookings\DeclineUrgentRequestController;
 use App\Http\Controllers\Api\V1\Bookings\ListIncomingBookingsController;
 use App\Http\Controllers\Api\V1\Bookings\ListOwnBookingsController;
+use App\Http\Controllers\Api\V1\Bookings\ListUrgentJobsController;
 use App\Http\Controllers\Api\V1\Bookings\MoveBookingController;
+use App\Http\Controllers\Api\V1\Bookings\OfferOnUrgentRequestController;
 use App\Http\Controllers\Api\V1\Bookings\RescheduleBookingController;
 use App\Http\Controllers\Api\V1\Bookings\ShowBookingController;
+use App\Http\Controllers\Api\V1\Bookings\ShowUrgentRequestController;
+use App\Http\Controllers\Api\V1\Bookings\ShowUrgentStatsController;
+use App\Http\Controllers\Api\V1\Bookings\StoreUrgentRequestController;
 use App\Http\Controllers\Api\V1\Bookings\StoreViewingController;
 use App\Http\Controllers\Api\V1\Bookings\StoreVisitController;
 use App\Http\Controllers\Api\V1\Favorites\AddFavoriteController;
@@ -104,6 +111,7 @@ use App\Http\Controllers\Api\V1\Services\ListProvidersController;
 use App\Http\Controllers\Api\V1\Services\PauseOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\RequestProviderVerificationController;
 use App\Http\Controllers\Api\V1\Services\ResumeOwnProviderController;
+use App\Http\Controllers\Api\V1\Services\SetOwnProviderAvailabilityController;
 use App\Http\Controllers\Api\V1\Services\ShowOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowServicesOptionsController;
@@ -191,6 +199,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('me/provider/pause', PauseOwnProviderController::class)->name('me.provider.pause');
         Route::post('me/provider/resume', ResumeOwnProviderController::class)->name('me.provider.resume');
         Route::post('me/provider/archive', ArchiveOwnProviderController::class)->name('me.provider.archive');
+        // Craftsman mode (step 4.2): available for urgent jobs, the ones asked of this craftsman, their record.
+        Route::put('me/provider/availability', SetOwnProviderAvailabilityController::class)->name('me.provider.availability');
+        Route::get('me/provider/urgent', ListUrgentJobsController::class)->name('me.provider.urgent');
+        Route::get('me/provider/urgent-stats', ShowUrgentStatsController::class)->name('me.provider.urgent-stats');
         Route::post('me/provider/verification', RequestProviderVerificationController::class)->middleware('throttle:uploads')->name('me.provider.verification');
         Route::post('providers/{provider}/contact', ContactProviderController::class)->middleware([EnsurePhoneIsConfirmed::class, 'throttle:contact'])->name('providers.contact');
 
@@ -248,6 +260,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('reviews/{review}/reply', ReplyToReviewController::class)->name('reviews.reply');
         Route::post('bookings/{booking}/reschedule', RescheduleBookingController::class)->name('bookings.reschedule');
         Route::post('bookings/{booking}/{move}', MoveBookingController::class)->whereIn('move', BookingMove::values())->name('bookings.move');
+
+        // "A craftsman in 30 minutes" (step 3.3): an urgent request is followed and decided by the
+        // resident who made it (BookingPolicy::chooseCraftsman) and answered by the craftsmen
+        // asked about it (UrgentDispatchPolicy); it is withdrawn through the booking's own cancel.
+        Route::post('urgent', StoreUrgentRequestController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('urgent.store');
+        Route::get('urgent/{booking}', ShowUrgentRequestController::class)->name('urgent.show');
+        Route::post('urgent/{booking}/offer', OfferOnUrgentRequestController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('urgent.offer');
+        Route::post('urgent/{booking}/decline', DeclineUrgentRequestController::class)->name('urgent.decline');
+        Route::post('urgent/{booking}/accept/{provider}', AcceptUrgentOfferController::class)->name('urgent.accept');
 
         // Reports: what the caller can see and is not their own (ReportContent answers 404 otherwise).
         Route::post('reports', StoreReportController::class)->middleware(EnsurePhoneIsConfirmed::class)->name('reports.store');
