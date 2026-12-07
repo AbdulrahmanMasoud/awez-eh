@@ -50,6 +50,17 @@ final class BookingPolicy
     }
 
     /**
+     * Following an urgent request and choosing among its offers: the resident who made it. To
+     * anyone else, the craftsmen asked included, this side of it does not exist.
+     */
+    public function chooseCraftsman(User $user, Booking $booking): Response
+    {
+        return ! AdminArea::isActive() && $booking->is_urgent && $booking->resident_id === $user->id
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
      * Nobody deletes a booking: its events are history.
      */
     public function delete(User $user, Booking $booking): bool

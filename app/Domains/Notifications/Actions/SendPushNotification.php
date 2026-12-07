@@ -9,6 +9,7 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Notifications\Contracts\PushDriver;
 use App\Domains\Notifications\Data\PushMessage;
 use App\Domains\Notifications\Enums\NotificationGroup;
+use App\Domains\Notifications\Notifications\AppNotification;
 use App\Domains\Notifications\Support\NotificationPreferences;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Date;
@@ -45,7 +46,11 @@ final readonly class SendPushNotification
         $message = $this->message($notification);
         $group = NotificationGroup::tryFrom($this->text($notification, 'group'));
 
-        if (! $message instanceof PushMessage || ($group instanceof NotificationGroup && $this->preferences->muted($user, $group))) {
+        $muted = $group instanceof NotificationGroup
+            && $this->text($notification, AppNotification::IGNORES_MUTES) !== '1'
+            && $this->preferences->muted($user, $group);
+
+        if (! $message instanceof PushMessage || $muted) {
             return false;
         }
 

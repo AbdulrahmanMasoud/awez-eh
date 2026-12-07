@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Bookings\Enums\BookingNews;
+use App\Domains\Bookings\Enums\UrgentNews;
 use App\Domains\Bookings\Models\Booking;
 use App\Domains\Bookings\Notifications\BookingUpdated;
+use App\Domains\Bookings\Notifications\UrgentUpdate;
 use App\Domains\Identity\Models\DeviceToken;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Models\UsedItem;
@@ -34,6 +36,7 @@ use App\Domains\Reviews\Notifications\ReviewReceived;
 use App\Domains\Reviews\Notifications\ReviewReplyReceived;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Models\Provider;
+use App\Domains\Services\Notifications\AvailabilityEnded;
 use App\Domains\Services\Notifications\ProviderReviewed;
 use App\Domains\Services\Notifications\ProviderVerificationReviewed;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +76,14 @@ function notificationCase(string $name): array
         'report reviewed' => [new ReportReviewed($id), 'report_reviewed', 'account', "/reports/{$id}", 'moderation.notifications.report_reviewed.title'],
         'review received' => [new ReviewReceived($id, $p = (string) Str::uuid7(), 4), 'review_received', 'reviews', "/providers/{$p}/reviews", 'reviews.notifications.received.title'],
         'review answered' => [new ReviewReplyReceived($id, $b = (string) Str::uuid7(), 'أحمد السباك'), 'review_answered', 'reviews', "/bookings/{$b}", 'reviews.notifications.answered.title'],
+        'urgent offered' => [new UrgentUpdate($b = Booking::factory()->urgent()->create()->id, UrgentNews::Offered), 'urgent_offered', 'bookings', "/urgent/{$b}", 'bookings.urgent.notifications.offered.title'],
+        'urgent accepted' => [new UrgentUpdate($b = Booking::factory()->urgent()->create()->id, UrgentNews::Accepted), 'urgent_accepted', 'bookings', "/bookings/{$b}", 'bookings.urgent.notifications.accepted.title'],
+        'urgent taken' => [new UrgentUpdate(Booking::factory()->urgent()->create()->id, UrgentNews::Taken), 'urgent_taken', 'bookings', '/me/provider/urgent', 'bookings.urgent.notifications.taken.title'],
+        'urgent withdrawn' => [new UrgentUpdate(Booking::factory()->urgent()->create()->id, UrgentNews::Withdrawn), 'urgent_withdrawn', 'bookings', '/me/provider/urgent', 'bookings.urgent.notifications.withdrawn.title'],
+        'urgent asked' => [new UrgentUpdate($b = Booking::factory()->urgent()->create()->id, UrgentNews::Asked), 'urgent_asked', 'bookings', "/me/provider/urgent/{$b}", 'bookings.urgent.notifications.asked.title'],
+        'availability ended' => [new AvailabilityEnded($id, 8), 'provider_availability_ended', 'bookings', '/me/provider', 'services.availability_notifications.ended.title'],
+        // Nobody took the urgent request: the app opens the screen to write an ordinary one.
+        'urgent_unanswered' => [new BookingUpdated(Booking::factory()->create()->id, BookingNews::UrgentUnanswered), 'booking_urgent_unanswered', 'bookings', '/requests/new', 'bookings.notifications.urgent_unanswered.title'],
         default => [new BookingUpdated($b = Booking::factory()->create()->id, BookingNews::from($name)), "booking_{$name}", 'bookings', "/bookings/{$b}", "bookings.notifications.{$name}.title"],
     };
 }
@@ -80,7 +91,7 @@ function notificationCase(string $name): array
 dataset('notifications', [
     'property approved', 'property rejected', 'property taken down', 'provider approved', 'place approved', 'used item approved',
     'verification decided', 'claim decided', 'request matched', 'reply received', 'request closed', 'report reviewed',
-    'review received', 'review answered',
+    'review received', 'review answered', 'urgent offered', 'urgent accepted', 'urgent taken', 'urgent withdrawn', 'availability ended',
     ...array_map(static fn (BookingNews $news): string => $news->value, BookingNews::cases()),
 ]);
 
@@ -112,6 +123,18 @@ it('is kept in the database and pushed once, in the account\'s language, with th
         ->and($message->body)->toBe($stored->data['body'])
         ->and($message->payload())->toBe(['kind' => $type, 'id' => $notification->subjectId(), 'route' => $route, 'notification_id' => $stored->id]);
 })->with('notifications')->with(['ar', 'en']);
+
+it('pushes an urgent job to a craftsman even with bookings muted, with its type and route', function (): void {
+    $user = withDevice(User::factory()->create());
+    [$notification, $type, $group, $route] = notificationCase('urgent asked');
+    NotificationMute::factory()->for($user)->create(['group' => $group]);
+
+    $user->notify($notification);
+
+    expect($user->notifications()->sole()->data)->toMatchArray(['type' => $type, 'group' => $group, 'route' => $route])
+        ->and($this->push->sent)->toHaveCount(1)
+        ->and($this->push->sent[0]['message']->payload()['route'])->toBe($route);
+});
 
 it('writes the notification and pushes nothing when its group is muted', function (string $name): void {
     $user = withDevice(User::factory()->create());

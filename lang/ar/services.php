@@ -31,13 +31,17 @@ return [
         'rejected' => ['title' => 'طلب التوثيق اترفض', 'body' => 'شوف السبب وابعت الطلب تاني بصور أوضح.'],
     ],
 
+    'availability_notifications' => [
+        'ended' => ['title' => 'وضع «متاح دلوقتي» اتقفل', 'body' => 'عدّى :hours ساعة من غير تجديد. افتحه تاني لو لسه متاح.|عدّت :hours ساعات من غير تجديد. افتحه تاني لو لسه متاح.'],
+    ],
+
     'validation' => [
         'image_required' => 'ابعت صورة :attribute.',
         'price_range' => 'السعر الأعلى لازم يكون أكبر من أو يساوي السعر الأقل.',
     ],
 
     'attributes' => [
-        'display_name' => 'الاسم', 'bio' => 'النبذة', 'trade_ids' => 'الحرف', 'trade_ids.*' => 'الحرفة',
+        'available' => 'متاح دلوقتي', 'display_name' => 'الاسم', 'bio' => 'النبذة', 'trade_ids' => 'الحرف', 'trade_ids.*' => 'الحرفة',
         'primary_trade_id' => 'الحرفة الأساسية', 'prices' => 'قائمة الأسعار', 'prices.*.label' => 'اسم الخدمة',
         'prices.*.price_from' => 'السعر', 'prices.*.price_to' => 'السعر الأعلى', 'prices.*.unit' => 'وحدة السعر',
         'district_id' => 'المنطقة', 'lat' => 'خط العرض', 'lng' => 'خط الطول', 'service_radius_km' => 'نطاق الشغل',

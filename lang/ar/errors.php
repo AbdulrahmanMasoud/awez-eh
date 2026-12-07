@@ -62,4 +62,13 @@ return [
     'review_window_closed' => 'وقت تقييم الزيارة دي عدّى.',
     'review_edit_closed' => 'وقت تعديل التقييم عدّى.',
     'review_already_answered' => 'رديت على التقييم ده قبل كده.',
+    'urgent_already_open' => 'عندك طلب مستعجل شغال دلوقتي. تابعه أو الغيه الأول.',
+    'too_many_urgent_requests' => 'طلبت أقصى عدد طلبات مستعجلة النهارده. اكتب طلب عادي في «عاوز إيه».',
+    'urgent_closed' => 'الطلب المستعجل ده اتقفل.',
+    'urgent_already_answered' => 'رديت على الطلب ده قبل كده.',
+    'urgent_window_closed' => 'وقت الرد على الطلب ده خلص.',
+    'cannot_be_available' => [
+        'not_published' => 'ملفك لازم يكون منشور عشان تستقبل طلبات مستعجلة.',
+        'not_verified' => 'الملف لازم يكون موثّق عشان تستقبل طلبات مستعجلة.',
+    ],
 ];

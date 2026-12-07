@@ -10,6 +10,8 @@ use App\Domains\Bookings\Models\Booking;
 use App\Domains\Identity\Models\User;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\Services\Models\Provider;
+use App\Domains\Services\Models\Trade;
+use App\Support\Geo\Point;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
@@ -63,6 +65,21 @@ final class BookingFactory extends Factory
             'bookable_type' => $bookable->getMorphClass(),
             'bookable_id' => $bookable->getKey(),
             'counterpart_id' => $viewing && $bookable->brokered ? null : $bookable->getAttribute('user_id'),
+        ]);
+    }
+
+    /** An urgent request nobody took yet: a trade, a pin and no craftsman. */
+    public function urgent(?Trade $trade = null, ?Point $at = null): static
+    {
+        return $this->state([
+            'kind' => BookingKind::ServiceVisit,
+            'bookable_type' => new Provider()->getMorphClass(),
+            'bookable_id' => null,
+            'counterpart_id' => null,
+            'trade_id' => $trade instanceof Trade ? $trade->id : Trade::factory(),
+            'location' => $at ?? new Point(30.3705, 30.5085),
+            'scheduled_at' => CarbonImmutable::now(),
+            'is_urgent' => true,
         ]);
     }
 

@@ -31,13 +31,17 @@ return [
         'rejected' => ['title' => 'Your verification was refused', 'body' => 'See why, and send the request again with clearer photos.'],
     ],
 
+    'availability_notifications' => [
+        'ended' => ['title' => '"Available now" was turned off', 'body' => ':hours hour passed without renewing it. Turn it on again if you are still available.|:hours hours passed without renewing it. Turn it on again if you are still available.'],
+    ],
+
     'validation' => [
         'image_required' => 'Send a photo of the :attribute.',
         'price_range' => 'The higher price must be at least the lower price.',
     ],
 
     'attributes' => [
-        'display_name' => 'name', 'bio' => 'bio', 'trade_ids' => 'trades', 'trade_ids.*' => 'trade',
+        'available' => 'available now', 'display_name' => 'name', 'bio' => 'bio', 'trade_ids' => 'trades', 'trade_ids.*' => 'trade',
         'primary_trade_id' => 'primary trade', 'prices' => 'price list', 'prices.*.label' => 'service name',
         'prices.*.price_from' => 'price', 'prices.*.price_to' => 'higher price', 'prices.*.unit' => 'price unit',
         'district_id' => 'district', 'lat' => 'latitude', 'lng' => 'longitude', 'service_radius_km' => 'service radius',

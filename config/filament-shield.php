@@ -13,6 +13,7 @@ use App\Filament\Resources\Reviews\ReviewResource;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Resources\UsedItems\UsedItemResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Widgets\AvailableCraftsmen;
 use App\Filament\Widgets\LeadsChart;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\PendingReview;
@@ -262,6 +263,8 @@ return [
             UnansweredRequests::class,
             // Shows to the admins who may read the leads.
             LeadsChart::class,
+            // Shows to the admins who read المستعجل.
+            AvailableCraftsmen::class,
         ],
     ],
 

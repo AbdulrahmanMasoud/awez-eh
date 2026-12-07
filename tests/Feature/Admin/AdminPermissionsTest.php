@@ -39,7 +39,7 @@ it('seeds the four roles with their permissions, again and again', function (): 
         ->toBe([
             'Approve:Place', 'Approve:Property', 'Approve:Provider', 'Approve:UsedItem', 'Close:ServiceRequest', 'ConfirmPhone:User', 'Decide:PlaceClaim', 'Hide:Review', 'Reactivate:User', 'Reject:Place',
             'Reject:Property', 'Reject:Provider', 'Reject:UsedItem', 'Rematch:ServiceRequest', 'RevealPhone:User', 'Suspend:User', 'Verify:Provider', 'View:Booking', 'View:Place',
-            'View:PlaceClaim', 'View:Property', 'View:Provider', 'View:Reports', 'View:ReviewQueue', 'View:ServiceRequest', 'View:UsedItem', 'View:User', 'ViewAny:Booking', 'ViewAny:Place',
+            'View:PlaceClaim', 'View:Property', 'View:Provider', 'View:Reports', 'View:ReviewQueue', 'View:ServiceRequest', 'View:UrgentRequests', 'View:UsedItem', 'View:User', 'ViewAny:Booking', 'ViewAny:Place',
             'ViewAny:PlaceClaim', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:Review', 'ViewAny:ServiceRequest', 'ViewAny:UsedItem', 'ViewAny:User',
         ])
         ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:UsedItem')->pluck('name')->sort()->values()->all())->toBe(['View:UsedItem', 'ViewAny:UsedItem'])

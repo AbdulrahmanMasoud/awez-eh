@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Services\Models;
 
+use App\Domains\Bookings\Models\Booking;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Services\Policies\TradePolicy;
 use App\Support\Database\LogsAdminChanges;
@@ -47,6 +48,16 @@ final class Trade extends Model
     public function serviceRequests(): HasMany
     {
         return $this->hasMany(ServiceRequest::class);
+    }
+
+    /**
+     * The urgent requests made for this trade.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function urgentBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
     }
 
     /**

@@ -6,6 +6,7 @@ return [
     'attributes' => [
         'scheduled_at' => 'time', 'note' => 'note', 'address_note' => 'address', 'lat' => 'latitude', 'lng' => 'longitude',
         'estimated_price' => 'expected price', 'request_reply_id' => 'reply to the request', 'reason' => 'reason', 'status' => 'status',
+        'trade_id' => 'trade', 'photos' => 'photos', 'photos.*' => 'photo', 'eta_minutes' => 'time to arrive', 'price' => 'price',
     ],
     'statuses' => [
         'requested' => 'Waiting for an answer',
@@ -47,6 +48,19 @@ return [
         'cancelled_by_resident' => ['title' => 'Booking cancelled', 'body' => 'The resident cancelled the booking for ":subject".'],
         'cancelled_by_counterpart' => ['title' => 'Booking cancelled', 'body' => 'The booking for ":subject" was cancelled.'],
         'no_show' => ['title' => 'Missed appointment', 'body' => 'It was recorded that you did not come to the appointment for ":subject".'],
+        'urgent_unanswered' => ['title' => 'No craftsman is free right now', 'body' => 'Nobody could take your urgent request. Write it as a request and craftsmen will answer you.'],
         'rescheduled' => ['title' => 'Booking time changed', 'body' => 'The time of the booking for ":subject" changed. See the new time.'],
+    ],
+
+    // "A craftsman in 30 minutes" (step 3.3).
+    'urgent' => [
+        'answers' => ['offer' => 'Offer', 'decline' => 'Declined', 'timeout' => 'No answer'],
+        'notifications' => [
+            'asked' => ['title' => 'An urgent job near you', 'body' => 'A resident needs a :trade now. Answer within minutes.'],
+            'offered' => ['title' => 'You have an offer', 'body' => 'A :trade made an offer on your urgent request. See it and choose.'],
+            'accepted' => ['title' => 'The resident chose you', 'body' => 'Your offer on the urgent request was accepted. Go now.'],
+            'taken' => ['title' => 'The job was taken', 'body' => 'The resident chose another craftsman for the urgent request.'],
+            'withdrawn' => ['title' => 'The urgent request is closed', 'body' => 'The urgent request no longer needs anyone.'],
+        ],
     ],
 ];

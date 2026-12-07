@@ -83,6 +83,12 @@ final class AdminPermissions
     /** إعدادات الحجوزات: booking hours, limits and when an unanswered booking is declined (BookingsSettings, page BookingSettings). */
     public const string BOOKING_SETTINGS = 'View:BookingSettings';
 
+    /** المستعجل: the urgent requests with their rounds and offers, read only (page UrgentRequests). */
+    public const string URGENT_REQUESTS = 'View:UrgentRequests';
+
+    /** إعدادات المستعجل: availability, rounds, the answer window and limits (UrgentSettings, page UrgentRequestSettings). */
+    public const string URGENT_SETTINGS = 'View:UrgentRequestSettings';
+
     /** المراجعة: the queue of everything waiting for review. */
     public const string REVIEW_QUEUE = 'View:ReviewQueue';
 
@@ -154,6 +160,8 @@ final class AdminPermissions
             self::REPORT_SETTINGS,
             self::BOOKING_SETTINGS,
             self::REVIEW_SETTINGS,
+            self::URGENT_REQUESTS,
+            self::URGENT_SETTINGS,
         ];
     }
 
@@ -182,6 +190,8 @@ final class AdminPermissions
                 ...self::of('Review', self::REVIEW_ABILITIES),
                 self::REVIEW_QUEUE,
                 self::REPORTS,
+                // Where urgent requests fail tells which craftsmen to bring in and verify.
+                self::URGENT_REQUESTS,
             ],
             AdminRole::DataEntry => [
                 ...self::referenceData(),
