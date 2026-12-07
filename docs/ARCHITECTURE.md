@@ -34,7 +34,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 | Domain | Tables |
 | --- | --- |
-| Identity | `users`, `user_blocks`, `social_accounts`, `phone_verifications`, `device_tokens`, `personal_access_tokens`, `roles`, `permissions` (and their pivots), `activity_log` |
+| Identity | `users`, `user_blocks`, `social_accounts`, `phone_verifications`, `whatsapp_events`, `device_tokens`, `personal_access_tokens`, `roles`, `permissions` (and their pivots), `activity_log` |
 | Geography | `cities`, `districts` |
 | RealEstate | `properties`, `property_agreements` |
 | Services | `trades`, `providers`, `provider_trades`, `provider_prices` |
@@ -58,7 +58,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 - **Sign-in** is with Google or Apple (ADR 0003). The app gets an ID token natively; the API verifies it against the provider's published keys (`IdentityTokenVerifier`) and finds the user by `social_accounts (provider, subject)`, else by a verified email, else creates one. No passwords and no paid SMS.
 - **Tokens:** each device gets a Sanctum personal access token named after it; signing in again on the same device replaces it. A device's push token (`device_tokens`) belongs to its access token and goes with it. Tokens are revoked on sign-out and on account deletion.
-- **The phone number** is confirmed separately, through `PhoneVerifier`: a `log` driver during development (the code goes to its own log channel) and, from step 4.3b, a code the resident sends us on WhatsApp. `phone_verifications` holds the hashed codes and is what the rate limits count. `users.phone` holds only a confirmed number.
+- **The phone number** is confirmed separately, through `PhoneVerifier`: a `log` driver during development (the code goes to its own log channel) and `whatsapp_inbound` for real residents: the app opens a chat with our WhatsApp number with a ready message holding a one-time code, the signed webhook (`POST /webhooks/whatsapp`) stores the message in `whatsapp_events`, and a job confirms the number it came from and answers in the chat through `WhatsappClient`. `phone_verifications` holds the hashed codes and is what the rate limits count. `users.phone` holds only a confirmed number.
 - **Statuses:** an account is `active`, `suspended` (refused on every signed-in route) or `deleted`.
 - **Deleting an account anonymizes it** (DECISIONS 72): the row stays, because conversations, bookings, reviews and leads point at it. Its sign-in links, tokens and personal data go, and each domain archives or deletes its own content through its own Action (brokered properties are archived and kept).
 - **Roles:** every user is a resident; a user is also an advertiser (owns listings or places) and a provider (has a craftsman profile) by what they own, not by a column. Admins sign in to the Filament panel at `/admin` with email, password and a required authenticator app, and hold admin roles (`super_admin`, `moderator`, `data_entry`, `sales`) through `spatie/laravel-permission`, named the way Filament Shield names permissions. An admin permission counts only inside the panel: through the API an admin is a resident (DECISIONS 86). Admins are made with `awez:create-admin`.

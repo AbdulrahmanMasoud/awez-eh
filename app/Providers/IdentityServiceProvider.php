@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domains\Identity\Contracts\PhoneVerifier;
+use App\Domains\Identity\Contracts\WhatsappClient;
 use App\Domains\Identity\Drivers\AppleIdentityTokenVerifier;
+use App\Domains\Identity\Drivers\CloudWhatsappClient;
 use App\Domains\Identity\Drivers\GoogleIdentityTokenVerifier;
 use App\Domains\Identity\Drivers\IdentityTokenVerifiers;
 use App\Domains\Identity\Drivers\IdTokenDecoder;
 use App\Domains\Identity\Drivers\JsonWebKeys;
 use App\Domains\Identity\Drivers\LogPhoneVerifier;
+use App\Domains\Identity\Drivers\LogWhatsappClient;
 use App\Domains\Identity\Drivers\PhoneCodeIssuer;
+use App\Domains\Identity\Drivers\WhatsappPhoneVerifier;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
+use App\Domains\Identity\Enums\WhatsappClientDriver;
 use App\Domains\Identity\Policies\RolePolicy;
 use App\Domains\Identity\Support\PhoneCodeHasher;
+use App\Domains\Identity\Support\WhatsappCode;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Log\LogManager;
@@ -80,8 +86,23 @@ final class IdentityServiceProvider extends ServiceProvider
                     $app->make(PhoneCodeIssuer::class),
                     $app->make(LogManager::class)->channel('phone_verification'),
                 ),
-                PhoneVerificationDriver::WhatsappInbound => throw new LogicException('The whatsapp_inbound phone verification driver comes with step 4.3b.'),
+                PhoneVerificationDriver::WhatsappInbound => new WhatsappPhoneVerifier(
+                    $app->make(PhoneCodeIssuer::class),
+                    $this->whatsappSetting('number', 'AWEZ_WHATSAPP_NUMBER'),
+                ),
             };
+        });
+
+        $this->app->bind(WhatsappCode::class, fn (): WhatsappCode => new WhatsappCode(Config::integer('awez.phone_verification.code_length')));
+
+        $this->app->bind(fn (Application $app): WhatsappClient => match (WhatsappClientDriver::from(Config::string('awez.whatsapp.client'))) {
+            WhatsappClientDriver::Log => new LogWhatsappClient($app->make(LogManager::class)->channel('whatsapp')),
+            WhatsappClientDriver::Cloud => new CloudWhatsappClient(
+                $app->make(HttpFactory::class),
+                rtrim(Config::string('awez.whatsapp.graph_url'), '/'),
+                $this->whatsappSetting('phone_number_id', 'AWEZ_WHATSAPP_PHONE_NUMBER_ID'),
+                $this->whatsappSetting('access_token', 'AWEZ_WHATSAPP_ACCESS_TOKEN'),
+            ),
         });
     }
 
@@ -92,6 +113,7 @@ final class IdentityServiceProvider extends ServiceProvider
 
         if (! $this->app->runningInConsole()) {
             $this->refuseDevelopmentDrivers();
+            $this->requireWhatsappSettings();
         }
     }
 
@@ -112,6 +134,32 @@ final class IdentityServiceProvider extends ServiceProvider
         if (Config::string('awez.phone_verification.driver') === PhoneVerificationDriver::Log->value) {
             throw new LogicException('The log phone verification driver is for local and testing only; set AWEZ_PHONE_VERIFICATION_DRIVER.');
         }
+    }
+
+    /**
+     * Confirmation on WhatsApp cannot work half set up: without our number there is no link, and
+     * without the app secret and the verify token the webhook refuses every delivery.
+     */
+    public function requireWhatsappSettings(): void
+    {
+        if (Config::string('awez.phone_verification.driver') !== PhoneVerificationDriver::WhatsappInbound->value) {
+            return;
+        }
+
+        $this->whatsappSetting('number', 'AWEZ_WHATSAPP_NUMBER');
+        $this->whatsappSetting('app_secret', 'AWEZ_WHATSAPP_APP_SECRET');
+        $this->whatsappSetting('verify_token', 'AWEZ_WHATSAPP_VERIFY_TOKEN');
+    }
+
+    private function whatsappSetting(string $key, string $environmentName): string
+    {
+        $value = Config::get("awez.whatsapp.{$key}");
+
+        if (! is_string($value) || $value === '') {
+            throw new LogicException("WhatsApp is not set up: {$environmentName} is missing.");
+        }
+
+        return $value;
     }
 
     /**

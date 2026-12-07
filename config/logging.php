@@ -160,6 +160,13 @@ return [
 
         // What the `log` push driver would have sent (step 3.4): titles, bodies and routes, with the
         // device token masked.
+        'whatsapp' => [
+            'driver' => 'single',
+            'path' => env('LOG_WHATSAPP_PATH', storage_path('logs/whatsapp.log')),
+            'level' => 'info',
+            'replace_placeholders' => true,
+        ],
+
         'push' => [
             'driver' => 'single',
             'path' => env('LOG_PUSH_PATH', storage_path('logs/push.log')),
