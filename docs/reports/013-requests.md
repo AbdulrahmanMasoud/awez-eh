@@ -219,6 +219,16 @@ The author reviewed the diff against the brief and `CLAUDE.md`'s invariants. It 
     - "Laravel practices we follow": one paragraph added, **Requests**: text in a request or a reply passes `NoContactDetails`; who is told is decided only by `MatchRequest` and stored in `request_matches`; a request of a matched area is read only by its owner and its matched accounts and never appears in `GET /search`.
 - **Not checked:** the panel in a real browser. The matching of craftsmen at a large scale. Push notifications (step 3.4); the notifications are database rows only, and there is no endpoint to list them yet.
 
+### Second review (the run's reviewer, before merging)
+
+An independent read of the diff: the routes, the two policies, the two resources and `PublicProfileFields`, `ContactFilter`, `CreateRequest`, `ReplyToRequest`, `ShowRequest`, `MatchRequest` and its job, the public feed and its search, and the migration.
+
+- **No defect found in the code.** Who reads a request is decided in one place (`ServiceRequestPolicy::reads`), every route of a request goes through it, and a non-matched account gets 404. The resources carry a name, a picture and a published profile or place: no id, email or number. Limits are counted under a lock on the account, a reply under a lock on the request. The matching is one insert-select with PostGIS and tells each row once.
+- **Found, recorded, not fixed here: requests widen the gap in suggested search terms** that the review of task 012 left open. A request's body is not reviewed and its words become words search knows, so a resident can make any word known and then have a searched term with it offered to everyone. Requests never appear in `/search` (tested), so no request is shown; only the term. OPEN_QUESTIONS 29 has the ways to close it; it needs the owner's choice.
+- **Checked before merging: the migration deletes duplicate replies** (the newest of one account to one request stays). The main checkout's dev database was read first: 48 replies, no duplicate pair, no wrong `replies_count`, so the migration deletes nothing there.
+- For the owner to know: `MatchRequest` reads `providers`, `places`, `properties` and `users` in SQL from the Requests domain (it writes only `request_matches`); the rule allows reading across domains "through Eloquent relationships", and this is SQL for invariant 5's sake. Decision 146 narrows DECISIONS 46, as the brief asks.
+- Not done in this review: the panel in a browser; a second real run (the author's is in this report).
+
 ## Not done and follow-ups
 
 - **No list of "requests I replied to"**, and a replier loses a closed request (decision 1).
