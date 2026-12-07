@@ -71,6 +71,8 @@ final class ProviderResource extends JsonResource
                 'count' => $provider->rating_count,
             ],
             'jobs_done' => $provider->jobs_done,
+            // `verified`, `quick_reply`, `many_jobs`, `top_rated`: earned, never set by hand.
+            'badges' => $provider->badgeNames(),
             'avatar' => $avatar instanceof Media ? MediaResource::fields($avatar) : null,
             'work_photos' => MediaResource::listOf($provider, Provider::WORK),
             'member_since' => $provider->user?->created_at?->toDateString(),

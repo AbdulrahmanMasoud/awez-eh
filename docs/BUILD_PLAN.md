@@ -225,7 +225,7 @@ Tick a box only after its verification has been run and passed. A step without a
 
 ## Phase 3 — Interaction and trust
 
-- [ ] **3.1 Bookings** with their state machine and events timeline; viewings of brokered properties create leads. Rescheduling is not a status: it edits `scheduled_at` and records its own booking event (DECISIONS 60). (Task 015.)
+- [x] **3.1 Bookings** with their state machine and events timeline; viewings of brokered properties create leads. Rescheduling is not a status: it edits `scheduled_at` and records its own booking event (DECISIONS 60). (Task 015.)
     - Acceptance:
         - **Booking a viewing.** `POST /api/v1/properties/{property}/viewings` (`scheduled_at`, optional `note`): signed in with a confirmed number, a published property that is not the caller's own (409 `action_not_allowed`) and with no block between the two (404). The owner is the counterpart. For a brokered property the counterpart is nobody: the platform runs it in the panel, and a `leads` row (channel `viewing`, source the booking) is written **in the same transaction** (a test fails the lead's insert and finds no booking).
         - **Booking a visit.** `POST /api/v1/providers/{provider}/bookings` (`scheduled_at`, `address_note` and/or a pin, `note`, optional `estimated_price`, optional `request_reply_id`, which must be this craftsman's shown reply to a request of the caller). The address and the pin are exact and read by the two parties only; the craftsman reads them only from the moment they confirm.
@@ -240,7 +240,18 @@ Tick a box only after its verification has been run and passed. A step without a
         - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=2`, `migrate` again.
         - Real run on the worktree's stack: a brokered viewing with its lead, confirmed and completed by sales; an owner's viewing confirmed; a visit confirm → on-the-way → start → complete with `jobs_done` + 1; a new time each way; the auto-decline job with the clock moved.
         - A test searches every booking answer of a brokered viewing for the owner's number, id, email and name.
-- [ ] **3.2 Reviews** after a finished booking only; badges (verified, quick reply, jobs done).
+- [ ] **3.2 Reviews** after a finished booking only; badges (verified, quick reply, jobs done, top rated). (Task 016.)
+    - Acceptance:
+        - **Writing.** `POST /api/v1/bookings/{booking}/review` (`rating` 1 to 5, optional `comment`): the booking's resident, once, for a completed visit of a craftsman, within `review_within_days` (14) of its completion (`bookings.completed_at`). Otherwise 409 `not_reviewable`, `already_reviewed` or `review_window_closed`; 404 to anyone who is not a party. Viewings are not reviewed. A comment passes the contact filter. The craftsman's `rating_sum` and `rating_count` move in the same transaction.
+        - **Editing and answering.** `PATCH /api/v1/reviews/{review}` by its writer within `edit_within_hours` (48), the counters following by the difference; `POST /api/v1/reviews/{review}/reply` by the craftsman it is about, once (409 `review_already_answered`).
+        - **Reading.** `GET /api/v1/providers/{provider}/reviews`: public, cursor, newest first, without hidden reviews; the reviewer is a first name and an initial, never an id. A booking answers `review` and `can_review`.
+        - **Hiding.** A review can be reported (never hidden by reports alone). A moderator hides or restores it with a reason, logged; a hidden review leaves the counters and the list and comes back on restore, each once.
+        - **Badges**, earned by rule (`BadgeRules`, pure, thresholds in `ReviewsSettings`): `quick_reply` (median time to confirm or decline over the latest 20 bookings under 30 minutes, once 5 were answered), `many_jobs` (20 completed jobs), `top_rated` (average 4.5 over 10 reviews); `verified` is step 2.3's. Kept on the craftsman (`providers.badges`), refreshed when a number behind one changes and by a daily idempotent job. `badges` in the craftsman's resource; `GET /api/v1/providers?badge=`.
+        - **The panel.** التقييمات under النشاط for moderators (filters: rating, hidden, reported; hide and restore with a reason); the craftsman's page shows the rating, the badges, the median answer time and the latest reviews; إعدادات التقييمات for super admins.
+    - Verify:
+        - `sail composer check` green; mutation score 100 for `BadgeRules`, `ReviewerName` and `ReviewText`.
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback --step=2`, `migrate` again.
+        - Real run on the worktree's stack: a completed demo visit reviewed, the craftsman's place in the list by rating changed, the answer, an edit, hide and restore with the counters read each time; the daily job twice; the `badge` filter.
 - [ ] **3.3 Urgent craftsman** ("in 30 minutes"): dispatch to the nearest three available, offers with arrival time, acceptance.
 - [ ] **3.4 Notifications** through FCM and the database; search alerts.
 - [ ] **3.5 City guide** content in Filament and its API.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domains\Bookings\Events\BookingMoved;
 use App\Domains\Geography\Models\District;
 use App\Domains\Moderation\Contracts\DeletesDecidedDocuments;
 use App\Domains\Services\Actions\DeleteVerificationDocuments;
@@ -15,6 +16,7 @@ use App\Domains\Services\Events\ProviderTakenDown;
 use App\Domains\Services\Events\ProviderVerificationDecided;
 use App\Domains\Services\Listeners\NotifyOwnerOfReview;
 use App\Domains\Services\Listeners\NotifyProviderOfVerification;
+use App\Domains\Services\Listeners\RefreshBadgesOfAnsweredBooking;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\Trade;
 use App\Domains\Services\Support\ProviderRating;
@@ -49,6 +51,8 @@ final class ServicesServiceProvider extends ServiceProvider
         }
 
         Event::listen(ProviderVerificationDecided::class, NotifyProviderOfVerification::class);
+        // The time a craftsman takes to answer bookings is behind a badge (step 3.2).
+        Event::listen(BookingMoved::class, RefreshBadgesOfAnsweredBooking::class);
 
         Trade::saved(ShowServicesOptions::forget(...));
         // Craftsmen are searched by their trades' names.

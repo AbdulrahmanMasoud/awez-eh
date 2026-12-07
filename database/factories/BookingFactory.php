@@ -37,6 +37,8 @@ final class BookingFactory extends Factory
             'estimated_price' => null,
             'is_urgent' => false,
             'status' => BookingStatus::Requested,
+            // A completed booking says when (the CHECK on the table).
+            'completed_at' => fn (array $attributes): ?CarbonImmutable => in_array($attributes['status'], [BookingStatus::Completed, BookingStatus::Completed->value], true) ? CarbonImmutable::now() : null,
         ];
     }
 

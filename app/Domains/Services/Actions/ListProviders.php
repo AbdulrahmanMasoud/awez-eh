@@ -9,6 +9,7 @@ use App\Domains\Identity\Support\Blocks;
 use App\Domains\Search\Actions\SearchForList;
 use App\Domains\Search\Enums\SearchArea;
 use App\Domains\Services\Data\ProviderFilters;
+use App\Domains\Services\Enums\ProviderBadge;
 use App\Domains\Services\Enums\ProviderSort;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Models\Provider;
@@ -80,6 +81,9 @@ final readonly class ListProviders
             ->when($filters->districtId, fn (Builder $query) => $query->where('district_id', $filters->districtId))
             ->when($filters->verified === true, fn (Builder $query) => $query->where('verification', ProviderVerification::Verified))
             ->when($filters->verified === false, fn (Builder $query) => $query->where('verification', '!=', ProviderVerification::Verified))
+            ->when($filters->badge === ProviderBadge::Verified, fn (Builder $query) => $query->where('verification', ProviderVerification::Verified))
+            // An earned badge: kept on the row by RefreshProviderBadges, found through the GIN index.
+            ->when($filters->badge instanceof ProviderBadge && $filters->badge !== ProviderBadge::Verified, fn (Builder $query) => $query->whereJsonContains('badges', $filters->badge?->value))
             ->when($filters->near, fn (Builder $query, Point $near) => $query->reaching($near));
     }
 

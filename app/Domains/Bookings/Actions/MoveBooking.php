@@ -15,6 +15,7 @@ use App\Domains\Bookings\Support\BookingStateMachine;
 use App\Domains\Identity\Models\User;
 use App\Domains\Services\Actions\CountCompletedJob;
 use App\Domains\Services\Models\Provider;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +51,12 @@ final readonly class MoveBooking
             }
 
             // Whatever was waiting for an outcome has one now.
-            $booking->forceFill(['status' => $to, 'outcome_due_at' => null])->save();
+            $booking->forceFill([
+                'status' => $to,
+                'outcome_due_at' => null,
+                // Opens the days a review may be written in (step 3.2).
+                'completed_at' => $to === BookingStatus::Completed ? Date::now() : null,
+            ])->save();
             $this->recordBookingEvent->status($booking, $from, $to, $actor, $by, $note === null || trim($note) === '' ? null : trim($note));
 
             if ($to === BookingStatus::Completed && $booking->kind === BookingKind::ServiceVisit) {

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Providers;
 
+use App\Domains\Reviews\Models\Review;
 use App\Domains\Services\Enums\PriceUnit;
+use App\Domains\Services\Enums\ProviderBadge;
 use App\Domains\Services\Enums\ProviderVerification;
 use App\Domains\Services\Models\Provider;
 use App\Domains\Services\Models\ProviderPrice;
@@ -39,6 +41,8 @@ use UnitEnum;
 final class ProviderResource extends Resource
 {
     private const int METERS_PER_KILOMETER = 1000;
+
+    private const int SECONDS_PER_MINUTE = 60;
 
     #[\Override]
     protected static ?string $model = Provider::class;
@@ -111,6 +115,12 @@ final class ProviderResource extends Resource
                     ->extraAttributes(['dir' => 'ltr'])
                     ->placeholder(__('admin.providers.no_reviews')),
                 TextEntry::make('jobs_done')->label(__('admin.providers.fields.jobs_done'))->numeric(),
+                TextEntry::make('badges')->label(__('admin.providers.fields.badges'))->badge()->color('success')
+                    ->state(fn (Provider $record): array => array_map(static fn (string $badge): string => ProviderBadge::from($badge)->label(), $record->badgeNames()))
+                    ->placeholder('—'),
+                TextEntry::make('answer_seconds_median')->label(__('admin.providers.fields.answer_time'))
+                    ->formatStateUsing(fn (int $state): string => (string) __('admin.providers.minutes', ['count' => intdiv($state, self::SECONDS_PER_MINUTE)]))
+                    ->placeholder('—'),
                 TextEntry::make('bio')->label(__('admin.providers.fields.bio'))->placeholder('—')->columnSpanFull(),
             ]),
             Section::make(__('admin.providers.sections.prices'))->schema([
@@ -123,6 +133,19 @@ final class ProviderResource extends Resource
                     ])
                     ->columns(3)
                     ->placeholder(__('admin.providers.no_prices')),
+            ]),
+            Section::make(__('admin.providers.sections.reviews'))->schema([
+                RepeatableEntry::make('latestReviews')
+                    ->hiddenLabel()
+                    ->schema([
+                        TextEntry::make('rating')->hiddenLabel()->badge()->color(fn (int $state): string => $state >= 4 ? 'success' : ($state === 3 ? 'gray' : 'danger')),
+                        TextEntry::make('reviewer.name')->hiddenLabel(),
+                        TextEntry::make('comment')->hiddenLabel()->placeholder('—')
+                            ->helperText(fn (Review $record): ?string => $record->is_hidden ? (string) __('admin.reviews.fields.is_hidden') : null),
+                        TextEntry::make('created_at')->hiddenLabel()->dateTime(timezone: $zone)->extraAttributes(['dir' => 'ltr']),
+                    ])
+                    ->columns(4)
+                    ->placeholder(__('admin.providers.no_reviews')),
             ]),
             Section::make(__('admin.providers.sections.location'))->columns(2)->schema([
                 TextEntry::make('latitude')->label(__('admin.fields.latitude'))->state(fn (Provider $record): ?float => $record->location?->latitude),

@@ -45,8 +45,10 @@ it('takes no user id on any account route', function (): void {
     // which BookingPolicy guards (tests/Feature/Bookings/BookingOwnershipTest.php). `favorites/{type}/{id}` names a public
     // item to save in the caller's own list, and `blocks/{user}` the account the caller blocks:
     // neither reads or changes another account's rows (tests/Feature/Favorites, BlocksTest).
+    // `reviews/{review}` is a review the policy opens to its writer (edit) or the craftsman it is
+    // about (answer) only (tests/Feature/Reviews).
     expect($routes)->not->toBeEmpty()
-        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['booking', 'id', 'move', 'place', 'placeItem', 'placeOffer', 'property', 'provider', 'reply', 'serviceRequest', 'type', 'upload', 'usedItem', 'user']);
+        ->and($routes->filter(fn (RoutingRoute $route): bool => $route->parameterNames() !== [])->map(fn (RoutingRoute $route): array => $route->parameterNames())->flatten()->unique()->sort()->values()->all())->toBe(['booking', 'id', 'move', 'place', 'placeItem', 'placeOffer', 'property', 'provider', 'reply', 'review', 'serviceRequest', 'type', 'upload', 'usedItem', 'user']);
 });
 
 it('answers me for the token\'s user whatever else the request names', function (): void {

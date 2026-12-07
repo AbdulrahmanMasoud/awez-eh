@@ -8,6 +8,7 @@ use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
 use App\Domains\Requests\Jobs\ExpireRequests;
 use App\Domains\Search\Jobs\PruneSearchedTerms;
+use App\Domains\Services\Jobs\RefreshBadges;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -24,6 +25,9 @@ Schedule::job(new ExpireRequests)->hourly();
 // as waiting for an outcome (step 3.1).
 Schedule::job(new DeclineStaleBookings)->everyFifteenMinutes();
 Schedule::job(new FlagOverdueViewings)->hourly();
+
+// The craftsmen's earned badges are worked out again every night (step 3.2).
+Schedule::job(new RefreshBadges)->dailyAt('04:00');
 
 // The images of national IDs and the proof of claims of places go 30 days after their decision
 // (DECISIONS 122 and 130).

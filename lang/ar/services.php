@@ -46,4 +46,10 @@ return [
         'verified' => 'موثّق', 'sort' => 'الترتيب', 'id_front' => 'وش البطاقة', 'id_back' => 'ضهر البطاقة',
         'holding_id' => 'وإنت ماسك البطاقة',
     ],
+    'badges' => [
+        'verified' => 'موثّق',
+        'quick_reply' => 'بيرد بسرعة',
+        'many_jobs' => 'شغلانات كتير',
+        'top_rated' => 'تقييم عالي',
+    ],
 ];

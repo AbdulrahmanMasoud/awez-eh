@@ -626,3 +626,18 @@ Decisions marked **Review, approved by the owner (entry 156)** were taken while 
     - **Deleting an account ends its open bookings**: cancelled as the resident; declined or cancelled as the owner or the craftsman. A visit in progress is left: only the craftsman on site ends it. The rows stay (DECISIONS 72).
     - **Permissions:** moderators read every booking (`ViewAny`, `View`); the sales team reads brokered viewings only (`ViewBrokered`), runs them (`RunBrokered`) and may see the resident's number (`RevealResidentPhone`); `ViewAny:Lead` for sales and super admins; `View:BookingSettings` for super admins. Nobody in the panel moves a booking that has a counterpart.
     - **The leads chart counts weeks from Saturday on Cairo's clock**, in Cairo's days (a week with a clock change is not 168 hours), and leaves out corrections and the leads they void.
+
+159. **Step 3.2: reviews and badges** (task 016). **Review.**
+    - **Only a completed visit of a craftsman is reviewed**, as the brief says: a viewing is not, in this version. The table already accepts `property`.
+    - **The days to review count from the moment the visit was completed**, kept in a new column `bookings.completed_at` (filled from the timeline for the bookings that existed), with a `CHECK` that it is set exactly when the status is `completed`.
+    - **A review's words pass the contact filter** (no phone numbers, no links), like a request's: it is public and nobody reads it first. The brief does not ask for it. Alternative: no filter, and reports handle it.
+    - **Reports alone never hide a review.** A moderator does. A review comes from a real booking, and three accounts hiding it would let a craftsman's friends bury every bad one. Alternative: hide at three reports, as for requests.
+    - **A hidden review is out of the stars and the list; its writer still reads it, marked hidden, and may still edit it inside the hours.** The stars do not move while it is hidden; on restore it counts with what it says then. The craftsman cannot answer a hidden review.
+    - **The craftsman's answer is not edited or deleted**, and an edit of the review after the answer leaves the answer as it was. Alternative: an edit removes the answer. Not done: 48 hours is short.
+    - **The reviewer is a first name and an initial** ("منى إ."), with no picture and no account id. So a resident cannot block a reviewer from a review; they report the review.
+    - **Editing is `PATCH /api/v1/reviews/{review}`**: the brief names no address for it.
+    - **Quick reply needs at least 5 answered bookings** (`quick_reply_min_answers`, a setting): the brief gives no minimum, and one fast answer would earn the badge. A booking the system declined because nobody answered counts with its whole wait; one the resident cancelled first does not count; only the first answer of a booking counts.
+    - **Earned badges are kept on the craftsman** (`providers.badges`, with the median answer time), refreshed when a number behind one changes (a booking answered, a job completed, a review written, edited, hidden or restored) and by a job every night, since the thresholds are settings. A changed setting shows the next morning. `verified` is read from its own column, never cached.
+    - **All eight values are on one page, إعدادات التقييمات** (`ReviewsSettings`), though badges belong to craftsmen: one page for the owner instead of two.
+    - **Permissions:** `ViewAny:Review` and `Hide:Review` for moderators and super admins; `View:ReviewSettings` for super admins.
+    - **The demo profiles' made-up stars stay**, and each demo review that shows is added on top, so a demo craftsman's count is larger than the reviews listed under them.

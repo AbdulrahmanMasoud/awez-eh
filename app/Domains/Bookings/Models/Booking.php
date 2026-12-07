@@ -129,6 +129,7 @@ final class Booking extends Model
             'is_urgent' => 'boolean',
             'status' => BookingStatus::class,
             'outcome_due_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 }

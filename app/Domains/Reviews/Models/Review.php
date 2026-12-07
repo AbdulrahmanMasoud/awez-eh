@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * A rating from 1 to 5 after a booking, one per booking. That the booking was completed is checked
- * by the Action in step 3.2.
+ * A rating from 1 to 5 after a completed visit, one per booking, written through WriteReview. The
+ * craftsman answers it once; a moderator may hide it, which takes it out of the craftsman's stars.
  */
 #[Fillable(['rating', 'comment'])]
 #[UseFactory(ReviewFactory::class)]
@@ -79,6 +79,7 @@ final class Review extends Model
             'replied_at' => 'datetime',
             'is_hidden' => 'boolean',
             'hidden_at' => 'datetime',
+            'edited_at' => 'datetime',
         ];
     }
 }

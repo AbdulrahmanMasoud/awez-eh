@@ -37,10 +37,10 @@ it('seeds the four roles with their permissions, again and again', function (): 
         ->and(Role::findByName('super_admin')->permissions()->count())->toBe(count(AdminPermissions::all()))
         ->and(Role::findByName('moderator')->permissions()->pluck('name')->sort()->values()->all())
         ->toBe([
-            'Approve:Place', 'Approve:Property', 'Approve:Provider', 'Approve:UsedItem', 'Close:ServiceRequest', 'ConfirmPhone:User', 'Decide:PlaceClaim', 'Reactivate:User', 'Reject:Place',
+            'Approve:Place', 'Approve:Property', 'Approve:Provider', 'Approve:UsedItem', 'Close:ServiceRequest', 'ConfirmPhone:User', 'Decide:PlaceClaim', 'Hide:Review', 'Reactivate:User', 'Reject:Place',
             'Reject:Property', 'Reject:Provider', 'Reject:UsedItem', 'Rematch:ServiceRequest', 'RevealPhone:User', 'Suspend:User', 'Verify:Provider', 'View:Booking', 'View:Place',
             'View:PlaceClaim', 'View:Property', 'View:Provider', 'View:Reports', 'View:ReviewQueue', 'View:ServiceRequest', 'View:UsedItem', 'View:User', 'ViewAny:Booking', 'ViewAny:Place',
-            'ViewAny:PlaceClaim', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:ServiceRequest', 'ViewAny:UsedItem', 'ViewAny:User',
+            'ViewAny:PlaceClaim', 'ViewAny:Property', 'ViewAny:Provider', 'ViewAny:Review', 'ViewAny:ServiceRequest', 'ViewAny:UsedItem', 'ViewAny:User',
         ])
         ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:UsedItem')->pluck('name')->sort()->values()->all())->toBe(['View:UsedItem', 'ViewAny:UsedItem'])
         ->and(Role::findByName('data_entry')->permissions()->where('name', 'like', '%:Place%')->pluck('name')->sort()->values()->all())
