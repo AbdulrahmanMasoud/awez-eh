@@ -21,3 +21,7 @@ Schedule::job(new DeleteDecidedDocuments)->dailyAt('03:30');
 
 // What people searched for is kept 180 days (step 2.6).
 Schedule::job(new PruneSearchedTerms)->dailyAt('03:45');
+
+// The search texts and the words search knows are put right once a week: whatever a missed
+// hook left behind, and the words no row holds any more (step 2.6). It writes only what differs.
+Schedule::command('awez:refill-search-text')->weeklyOn(0, '04:15');

@@ -21,10 +21,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use UnitEnum;
 
@@ -40,6 +38,13 @@ final class SearchedTerms extends Page implements HasTable
 
     /** How many weeks back the week filter offers. */
     private const int WEEKS_OFFERED = 12;
+
+    private const string FOUND_NOTHING = 'nothing';
+
+    private const string FOUND_SOMETHING = 'something';
+
+    /** The Saturday that begins a day's week (PostgreSQL counts Sunday as day 0). */
+    private const string WEEK_START = '(searched_on - ((extract(dow from searched_on)::int + 1) % 7))';
 
     /** What the last search of the term in the week found. */
     private const string LAST_RESULTS = '(array_agg(results_count order by searched_on desc, updated_at desc))[1]';
@@ -83,33 +88,14 @@ final class SearchedTerms extends Page implements HasTable
         return $schema->components([EmbeddedTable::make()]);
     }
 
-    /**
-     * A row is a term in an area, not a row of the table: its key is the two together.
-     *
-     * @param  Model|array<string, mixed>  $record
-     */
-    public function getTableRecordKey(Model|array $record): string
-    {
-        $term = $record instanceof SearchedTerm ? $record->term : '';
-        $area = $record instanceof SearchedTerm ? $record->area->value : '';
-
-        return $area.'|'.$term;
-    }
-
     public function table(Table $table): Table
     {
         return $table
-            ->query(SearchedTerm::query()
-                ->select(['term', 'area'])
-                ->selectRaw('sum(count) as searches')
-                ->selectRaw(self::LAST_RESULTS.' as last_results')
-                ->selectRaw('max(searched_on) as last_searched_on')
-                ->groupBy('term', 'area'))
-            // Nothing found first, then the most searched. The rows are groups: there is no key to sort by.
-            ->defaultKeySort(false)
+            ->query($this->termsByWeek())
+            // Nothing found first, then the most searched.
             ->defaultSort(fn (Builder $query): Builder => $query
-                ->orderByRaw('('.self::LAST_RESULTS.' = 0) desc')
-                ->orderByRaw('sum(count) desc')
+                ->orderByRaw('(last_results = 0) desc')
+                ->orderByDesc('searches')
                 ->orderBy('term')
                 ->orderBy('area'))
             ->columns([
@@ -136,25 +122,47 @@ final class SearchedTerms extends Page implements HasTable
                     ->options(fn (): array => $this->weeks())
                     ->default($this->weekStart(Date::now())->toDateString())
                     ->selectablePlaceholder(false)
-                    ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        is_string($data['value'] ?? null) ? $data['value'] : null,
-                        fn (Builder $query, string $start): Builder => $query->whereBetween('searched_on', [$start, Date::parse($start)->addDays(CarbonInterface::DAYS_PER_WEEK - 1)->toDateString()]),
-                    )),
+                    ->attribute('week_start'),
                 SelectFilter::make('area')
                     ->label(__('admin.searched_terms.fields.area'))
                     ->options(fn (): array => array_column(array_map(
                         fn (SearchArea $area): array => [$area->value, $this->areaLabel($area)],
                         SearchArea::cases(),
                     ), 1, 0)),
-                TernaryFilter::make('found')
+                SelectFilter::make('found')
                     ->label(__('admin.searched_terms.fields.results'))
-                    ->trueLabel(__('admin.searched_terms.found_something'))
-                    ->falseLabel(__('admin.searched_terms.nothing_found'))
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->havingRaw(self::LAST_RESULTS.' > 0'),
-                        false: fn (Builder $query): Builder => $query->havingRaw(self::LAST_RESULTS.' = 0'),
-                    ),
+                    ->options([
+                        self::FOUND_NOTHING => __('admin.searched_terms.nothing_found'),
+                        self::FOUND_SOMETHING => __('admin.searched_terms.found_something'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        self::FOUND_NOTHING => $query->where('last_results', 0),
+                        self::FOUND_SOMETHING => $query->where('last_results', '>', 0),
+                        default => $query,
+                    }),
             ]);
+    }
+
+    /**
+     * One row per term, area and week: how often it was searched, what its last search found, and
+     * when. A plain table to the page, so its filters and its order are ordinary ones. Any of the
+     * group's ids names the row.
+     *
+     * @return Builder<SearchedTerm>
+     */
+    private function termsByWeek(): Builder
+    {
+        $weeks = SearchedTerm::query()
+            ->select(['term', 'area'])
+            ->selectRaw('min(id::text) as id')
+            ->selectRaw(self::WEEK_START.' as week_start')
+            ->selectRaw('sum(count) as searches')
+            ->selectRaw(self::LAST_RESULTS.' as last_results')
+            ->selectRaw('max(searched_on) as last_searched_on')
+            ->groupBy('term', 'area')
+            ->groupByRaw(self::WEEK_START);
+
+        return SearchedTerm::query()->fromSub($weeks, 'search_terms');
     }
 
     /**

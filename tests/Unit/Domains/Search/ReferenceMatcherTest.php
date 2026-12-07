@@ -43,6 +43,7 @@ it('finds a name by a whole word, by its beginning, without its article, or by a
     'the better match first' => ['الحي الثاني', ['الحي الثاني', 'الحي الأول']],
     'any word is enough' => ['سباك شاطر', ['سباك']],
     'an unrelated word finds nothing' => ['بيتزا', []],
+    'a word that only begins like a far shorter or longer one finds nothing' => ['نجاريين', []],
     'nothing typed finds nothing' => ['', []],
 ]);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Search\Support;
 
+use App\Support\Search\SearchVocabulary;
 use App\Support\Text\TrigramSimilarity;
 
 /**
@@ -98,8 +99,20 @@ final readonly class ReferenceMatcher
         return match (true) {
             $typed === $word, $typedBare === $bare => self::EXACT,
             str_starts_with($word, $typed), str_starts_with($bare, $typedBare) => self::PREFIX,
-            default => TrigramSimilarity::between($typedBare, $bare),
+            default => $this->spelledAlike($typedBare, $bare),
         };
+    }
+
+    /**
+     * The words' similarity, or none when their lengths are far apart and they are not half
+     * alike: the rule search itself applies to the words it knows (SearchVocabulary).
+     */
+    private function spelledAlike(string $typed, string $word): float
+    {
+        $similarity = TrigramSimilarity::between($typed, $word);
+        $far = abs(mb_strlen($typed) - mb_strlen($word)) >= SearchVocabulary::FAR_LENGTHS;
+
+        return $far && $similarity < SearchVocabulary::FAR_LENGTHS_THRESHOLD ? 0.0 : $similarity;
     }
 
     /** The word without its article, unless the article is all there is. */

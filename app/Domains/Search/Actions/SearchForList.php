@@ -32,7 +32,7 @@ final readonly class SearchForList
         $hits = $this->textSearch->hits($model, $search->term, Config::integer('awez.search.max_hits'), $filters);
 
         if ($search->firstPage) {
-            $this->recordSearch->handle($area, $search->term, $hits->total);
+            $this->recordSearch->handle($area, $search->term, $hits->total, $search->searcher);
         }
 
         return $hits;

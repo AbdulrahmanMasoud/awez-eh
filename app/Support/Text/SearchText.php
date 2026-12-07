@@ -11,9 +11,9 @@ namespace App\Support\Text;
  * begins like it (DECISIONS 39).
  *
  * Arabic writes the article and a few particles onto the word (`للإيجار`, `الشقة`, `بالتقسيط`),
- * and a word with them is little like the word alone once a letter is also mistyped. So a stored
- * text holds such a word twice, as written and bare, and a term holds it bare: `ايجار` then
- * meets `ايجار`, and a typo of it still does. A lone `و` ("and") written onto a word is left:
+ * and a word with them is little like the word alone once a letter is also mistyped, while every
+ * word with the article looks a little like every other. So a stored text and a term both hold
+ * such a word bare: `ايجار` then meets `ايجار`, and a typo of it still does. A lone `و` ("and") written onto a word is left:
  * too many words begin with that letter (`واسعة`, `ورشة`) to cut it safely.
  *
  * Pure: the same input always gives the same output.
@@ -60,21 +60,21 @@ final class SearchText
         return $words === false ? [] : $words;
     }
 
-    /** What a `search_text` column holds for the texts: each word, and its bare form when it has one. */
+    /**
+     * The words search compares: bare (without the article), each once, where it first comes.
+     * Words are compared one by one, so a word said twice adds nothing.
+     *
+     * @return list<string>
+     */
+    public static function compared(string ...$texts): array
+    {
+        return array_values(array_unique(array_map(self::bare(...), self::words(...$texts))));
+    }
+
+    /** What a `search_text` column holds for the texts: the words search compares, parted by single spaces. */
     public static function of(string ...$texts): string
     {
-        $stored = [];
-
-        foreach (self::words(...$texts) as $word) {
-            $stored[] = $word;
-            $bare = self::bare($word);
-
-            if ($bare !== $word) {
-                $stored[] = $bare;
-            }
-        }
-
-        return implode(' ', $stored);
+        return implode(' ', self::compared(...$texts));
     }
 
     /**

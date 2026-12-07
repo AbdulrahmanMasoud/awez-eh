@@ -79,7 +79,7 @@ it('leaves short words out of the term, so they match nothing by themselves', fu
     searchedProperty('شقة قريبة من الجامعة في السادات');
     $house = searchedProperty('منزل مستقل بحديقة');
 
-    expect(Property::query()->whereKeyNot($house->id)->value('search_text'))->toBe('شقه قريبه الجامعه جامعه السادات سادات وصف')
+    expect(Property::query()->whereKeyNot($house->id)->value('search_text'))->toBe('شقه قريبه جامعه سادات وصف')
         ->and(foundTitles('منزل'))->toBe(['منزل مستقل بحديقة'])
         ->and(foundTitles('فيللا'))->toBe([])
         ->and(foundTitles('من'))->toBe([])

@@ -91,6 +91,8 @@ return [
     */
     'search' => [
         'similarity_threshold' => 0.25,
+        // How many known words a typed word may stand for: itself and its nearest spellings.
+        'word_forms' => 10,
         // The best matches a list with `q` pages through; a term that matches more is too broad to page.
         'max_hits' => 500,
         // GET /api/v1/search: how many of each kind.

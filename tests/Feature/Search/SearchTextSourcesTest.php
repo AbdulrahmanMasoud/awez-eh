@@ -48,7 +48,7 @@ it('searches a craftsman by the names of their trades, in both languages', funct
     ])->assertCreated()->json('data.id');
 
     $provider = Provider::query()->findOrFail($id);
-    expect($provider->search_text)->toBe('الاسطي اسطي محمود شغل نضيف سباك plumber');
+    expect($provider->search_text)->toBe('اسطي محمود شغل نضيف سباك plumber');
 
     // Changing the trades changes the text, and nothing else of the row.
     $updatedAt = $provider->updated_at;
@@ -56,12 +56,12 @@ it('searches a craftsman by the names of their trades, in both languages', funct
     app(SetProviderTrades::class)->handle($provider, [$electrician->id], $electrician->id);
 
     $provider->refresh();
-    expect($provider->search_text)->toBe('الاسطي اسطي محمود شغل نضيف كهربايي electrician')
+    expect($provider->search_text)->toBe('اسطي محمود شغل نضيف كهربايي electrician')
         ->and($provider->updated_at->equalTo($updatedAt))->toBeTrue();
 
     // The name and the bio change: the trades stay in the text.
     $provider->update(['bio' => 'خبرة طويلة']);
-    expect($provider->refresh()->search_text)->toBe('الاسطي اسطي محمود خبره طويله كهربايي electrician');
+    expect($provider->refresh()->search_text)->toBe('اسطي محمود خبره طويله كهربايي electrician');
 });
 
 it('follows a trade an admin renames', function (): void {
@@ -87,9 +87,9 @@ it('searches a place by its category, the category above it, and its items', fun
     $pharmacies = PlaceCategory::factory()->create(['name_ar' => 'صيدليات', 'name_en' => 'Pharmacies']);
     $place = Place::factory()->published()->create(['name' => 'أبو علي', 'description' => null, 'place_category_id' => $grills->id]);
 
-    expect($place->refresh()->search_text)->toBe('ابو علي')
-        ->and($place->syncSearchText())->toBeTrue()
-        ->and($place->search_text)->toBe('ابو علي مشويات grills مطاعم restaurants');
+    // The category is known when the place is created, so its names are in the text from the start.
+    expect($place->refresh()->search_text)->toBe('ابو علي مشويات grills مطاعم restaurants')
+        ->and($place->syncSearchText())->toBeFalse();
 
     $item = PlaceItem::factory()->for($place)->create(['name' => 'كفتة مشوية', 'sort_order' => 1]);
     PlaceItem::factory()->for($place)->create(['name' => 'بيتزا مارجريتا', 'sort_order' => 2]);
@@ -142,8 +142,8 @@ it('follows a category of places an admin renames, for its places and its subcat
 
     $restaurants->update(['name_ar' => 'مطاعم وكافيهات']);
 
-    expect($direct->refresh()->search_text)->toBe('كشري التحرير تحرير مطاعم وكافيهات restaurants')
-        ->and($child->refresh()->search_text)->toBe('حاتي الريف ريف مشويات grills مطاعم وكافيهات restaurants')
+    expect($direct->refresh()->search_text)->toBe('كشري تحرير مطاعم وكافيهات restaurants')
+        ->and($child->refresh()->search_text)->toBe('حاتي ريف مشويات grills مطاعم وكافيهات restaurants')
         ->and($other->refresh()->search_text)->toBe($otherText);
 });
 
@@ -176,7 +176,7 @@ it('refills every searchable row by the current rule, and changes nothing the se
         ->and($first[Provider::class])->toBe(['rows' => 1, 'changed' => 1])
         ->and($first[UsedItem::class])->toBe(['rows' => 1, 'changed' => 1])
         ->and(array_keys($first))->toBe(SearchableModels::ALL)
-        ->and($property->refresh()->search_text)->toBe('شقه الحي الثاني ثاني قريبه الجامعه جامعه')
+        ->and($property->refresh()->search_text)->toBe('شقه الحي ثاني قريبه جامعه')
         ->and($provider->refresh()->search_text)->toBe('محمود سباك plumber')
         ->and($item->refresh()->search_text)->toBe('غساله توشيبا حاله ممتازه')
         // The text follows; the row's own date does not move.

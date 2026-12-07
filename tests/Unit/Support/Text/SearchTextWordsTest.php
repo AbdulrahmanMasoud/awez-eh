@@ -25,14 +25,17 @@ it('joins several texts as one', function (): void {
         ->and(SearchText::words('مطعم الشبراوي', 'كشري'))->toBe(['مطعم', 'الشبراوي', 'كشري']);
 });
 
-it('stores a word that carries the article twice: as written, then bare', function (string $text, string $searchText): void {
+it('stores each word once, bare: without the article written onto it', function (string $text, string $searchText): void {
     expect(SearchText::of($text))->toBe($searchText);
 })->with([
-    'the article' => ['الشقة واسعة', 'الشقه شقه واسعه'],
-    'the article after ل' => ['شقة للإيجار', 'شقه للايجار ايجار'],
-    'the article after و, ب, ف and ك' => ['والمطبخ بالتقسيط فالسعر كالجديد', 'والمطبخ مطبخ بالتقسيط تقسيط فالسعر سعر كالجديد جديد'],
+    'the article' => ['الشقة واسعة', 'شقه واسعه'],
+    'the article after ل' => ['شقة للإيجار', 'شقه ايجار'],
+    'the article after و, ب, ف and ك' => ['والمطبخ بالتقسيط فالسعر كالجديد', 'مطبخ تقسيط سعر جديد'],
     'not when under three letters would be left' => ['الحي للبي', 'الحي للبي'],
-    'a word without it stays once' => ['شقة بحري', 'شقه بحري'],
+    'a word without it stays as it is' => ['شقة بحري', 'شقه بحري'],
+    'a word said twice is kept once, where it first comes' => ['شقة واسعة جدا شقة بحري واسعة', 'شقه واسعه جدا بحري'],
+    'so is a word said with and without the article' => ['إيجار شقة للإيجار الشقة', 'ايجار شقه'],
+    'numbers are words like any other' => ['140 متر 140', '140 متر'],
     'a lone and written onto a word is left: many words begin with that letter' => ['كهرباء وسباكة ورشة واسعة', 'كهرباء وسباكه ورشه واسعه'],
 ]);
 

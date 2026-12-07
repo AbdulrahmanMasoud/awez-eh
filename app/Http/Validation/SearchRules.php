@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Validation;
 
+use App\Domains\Identity\Models\User;
 use App\Support\Search\ListSearch;
 use App\Support\Search\SearchTerm;
 use Illuminate\Http\Request;
@@ -44,7 +45,18 @@ final class SearchRules
     public static function search(Request $request): ?ListSearch
     {
         return $request->filled('q')
-            ? new ListSearch(SearchTerm::from($request->string('q')->value()), ! $request->filled('cursor'))
+            ? new ListSearch(SearchTerm::from($request->string('q')->value()), ! $request->filled('cursor'), self::searcher($request))
             : null;
+    }
+
+    /**
+     * Who searches, for counting a term once a day per searcher: the token's account, or the
+     * address of a guest. It names a cache key, hashed, for a day; it is never stored.
+     */
+    public static function searcher(Request $request): string
+    {
+        $user = $request->user('sanctum');
+
+        return $user instanceof User ? "user:{$user->id}" : 'ip:'.$request->ip();
     }
 }

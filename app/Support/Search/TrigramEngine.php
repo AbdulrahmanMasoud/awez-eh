@@ -15,17 +15,20 @@ use Laravel\Scout\Engines\Engine;
 
 /**
  * The Scout engine `pgtrgm`: typo-tolerant search in PostgreSQL itself, over a model's
- * normalized `search_text` column and its GIN trigram index (DECISIONS 38 and 39). There is no
- * index to keep beside the table, so update, delete and flush do nothing.
+ * normalized `search_text` column and its GIN trigram index (DECISIONS 38, 39 and step 2.6).
+ * There is no index to keep beside the table, so update, delete and flush do nothing.
  *
- * - Each word of the term is compared with the text's words (`strict_word_similarity`). A row
- *   matches a word when they are at least as similar as the threshold; `%>>` asks that, and the
- *   index answers it.
+ * - Each word of the term stands for the known words like it (SearchVocabulary): itself and its
+ *   nearest spellings, at least as similar as the threshold by pg_trgm's measure. A row matches
+ *   a word of the term when its text holds one of those words. The comparison is made with the
+ *   few thousand words search knows, never with each row's text.
+ * - The rows that hold them are found by a pattern the trigram index answers.
  * - The rows found are those that match the most words of the term: all of them when any row
  *   does, else the next best. A resident who adds a word narrows the search, and a word nobody
  *   wrote does not empty it.
- * - They are ranked by the sum of the words' similarities, then by any order the query callback
- *   or the Scout builder set (a model's own default order), then the newest first.
+ * - They are ranked by the sum, over the term's words, of the similarity of the nearest word the
+ *   row holds, then by any order the query callback or the Scout builder set (a model's own
+ *   default order), then the newest first.
  * - Scout's `where`, `whereIn`, `whereNotIn` and query callback are applied in the same query,
  *   as Scout's own database engine applies them, and so is the model's LimitsSearch.
  *
@@ -36,17 +39,25 @@ final class TrigramEngine extends Engine
     public const string COLUMN = 'search_text';
 
     /**
-     * For one row: the sum of the words' similarities with its text, and how many of the words
-     * match it. Computed once a row, whatever uses them, since a subquery with an aggregate is
-     * not written into the query around it. Bindings: the threshold, then the words as an array.
+     * For one row: over the term's words, the sum of the best similarity among the forms the row
+     * holds, and how many of the term's words it holds a form of. A text's words are parted by
+     * single spaces, and carry no LIKE wildcard: they are letters and digits (SearchText).
+     * Bindings: three arrays of the same length, the forms' term words, words and similarities.
      */
-    private const string WORDS_SQL = 'select coalesce(sum(similarity), 0) as search_rank, count(*) filter (where similarity >= ?) as search_matched'
-        .' from (select strict_word_similarity(word, search_text) as similarity from unnest(?::text[]) as word) as compared';
+    private const string HELD_SQL = 'select coalesce(sum(best), 0) as search_rank, count(*) as search_matched'
+        .' from (select max(form.similarity) as best'
+        .' from unnest(?::text[], ?::text[], ?::real[]) as form(term, word, similarity)'
+        ." where (' ' || search_text || ' ') like ('% ' || form.word || ' %')"
+        .' group by form.term) as held';
 
-    /** pg_trgm's setting behind `%>>`, set for the search's own transaction only. */
-    private const string THRESHOLD_SETTING = 'pg_trgm.strict_word_similarity_threshold';
+    /** The row holds one of the words: a pattern the trigram index answers. */
+    private const string HOLDS_SQL = self::COLUMN.' ~ ?';
 
-    public function __construct(private readonly float $threshold) {}
+    public function __construct(
+        private readonly SearchVocabulary $vocabulary,
+        private readonly float $threshold,
+        private readonly int $wordForms,
+    ) {}
 
     /**
      * @param  EloquentCollection<int, Model>  $models
@@ -170,16 +181,22 @@ final class TrigramEngine extends Engine
             return ['keys' => [], 'total' => 0];
         }
 
-        $query = $this->ranked($builder, $words);
-
-        if ($limit !== null) {
-            $query->limit($limit)->offset($offset);
-        }
-
         $connection = $builder->model->getConnection();
 
-        $rows = $connection->transaction(function () use ($connection, $query): Collection {
-            $connection->select('select set_config(?, ?, true)', [self::THRESHOLD_SETTING, (string) $this->threshold]);
+        $rows = $connection->transaction(function () use ($connection, $builder, $words, $limit, $offset): Collection {
+            $connection->select('select set_config(?, ?, true)', [SearchVocabulary::THRESHOLD_SETTING, (string) $this->threshold]);
+            $forms = $this->vocabulary->forms($words, $this->wordForms);
+
+            // No known word is like any of the term's words: no row can hold one.
+            if ($forms === []) {
+                return new Collection;
+            }
+
+            $query = $this->ranked($builder, $forms);
+
+            if ($limit !== null) {
+                $query->limit($limit)->offset($offset);
+            }
 
             return $query->get();
         });
@@ -207,28 +224,34 @@ final class TrigramEngine extends Engine
      * rows match as many, in the search's order.
      *
      * @param  Builder<Model>  $builder
-     * @param  list<string>  $words
+     * @param  array<string, array<string, float>>  $forms  The known words each word of the term stands for, with their similarity.
      */
-    private function ranked(Builder $builder, array $words): QueryBuilder
+    private function ranked(Builder $builder, array $forms): QueryBuilder
     {
         $model = $builder->model;
         $query = $this->searchable($builder);
+        $terms = [];
+        $words = [];
+        $similarities = [];
 
-        // The index answers each word; a row needs one of them.
-        $query->where(function (EloquentBuilder $any) use ($words): void {
-            foreach ($words as $word) {
-                $any->orWhereRaw(self::COLUMN.' %>> ?', [$word]);
+        foreach ($forms as $term => $known) {
+            foreach ($known as $word => $similarity) {
+                $terms[] = (string) $term;
+                $words[] = (string) $word;
+                $similarities[] = $similarity;
             }
-        });
+        }
+
+        // One pattern for all the words: a row needs to hold one of them, between spaces or at an end.
+        $query->whereRaw(self::HOLDS_SQL, ['(^| )('.implode('|', array_unique($words)).')( |$)']);
 
         $key = $model->qualifyColumn($this->keyName($model));
         $base = $query->toBase();
         $ordered = $base->orders ?? [];
 
-        // Words are letters and digits only (SearchText), so they need no quoting in the array.
         $base
-            ->joinLateral(self::WORDS_SQL, 'search_words')
-            ->addBinding([$this->threshold, '{'.implode(',', $words).'}'], 'join')
+            ->joinLateral(self::HELD_SQL, 'search_words')
+            ->addBinding([SearchVocabulary::array($terms), SearchVocabulary::array($words), '{'.implode(',', $similarities).'}'], 'join')
             ->select(["{$key} as search_key"])
             ->selectRaw('search_words.search_matched as search_matched')
             ->selectRaw('max(search_words.search_matched) over () as search_best')

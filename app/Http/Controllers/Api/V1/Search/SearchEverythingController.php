@@ -8,6 +8,7 @@ use App\Domains\Search\Actions\SearchEverything;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Search\SearchEverythingRequest;
 use App\Http\Resources\V1\Search\SearchResultsResource;
+use App\Http\Validation\SearchRules;
 use Carbon\CarbonImmutable;
 
 /**
@@ -34,6 +35,6 @@ final class SearchEverythingController extends Controller
      */
     public function __invoke(SearchEverythingRequest $request, SearchEverything $searchEverything): SearchResultsResource
     {
-        return new SearchResultsResource($searchEverything->handle($request->term(), CarbonImmutable::now()));
+        return new SearchResultsResource($searchEverything->handle($request->term(), CarbonImmutable::now(), SearchRules::searcher($request)));
     }
 }

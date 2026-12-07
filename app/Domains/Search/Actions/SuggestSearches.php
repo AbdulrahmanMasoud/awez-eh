@@ -47,8 +47,21 @@ final readonly class SuggestSearches
             ...$this->referenceNames->trades(),
             ...$this->referenceNames->placeCategories(),
             ...$this->referenceNames->districts(),
-            ...$this->topTerms(),
         ];
+
+        // A term that only repeats a name is not offered beside it.
+        $named = [];
+
+        foreach ($names as $name) {
+            $named[implode(' ', SearchText::allWords($name->nameAr))] = true;
+            $named[implode(' ', SearchText::allWords($name->nameEn))] = true;
+        }
+
+        foreach ($this->topTerms() as $term) {
+            if (! isset($named[$term->nameAr])) {
+                $names[] = $term;
+            }
+        }
 
         $matcher = new ReferenceMatcher(Config::float('awez.search.similarity_threshold'));
 
@@ -64,7 +77,7 @@ final readonly class SuggestSearches
         $terms = Cache::remember(
             self::TERMS_CACHE_KEY,
             Config::integer('awez.search.terms.suggest_cached_minutes') * self::SECONDS_PER_MINUTE,
-            fn (): array => array_values(SearchedTerm::query()
+            fn (): array => SearchedTerm::query()
                 ->where('searched_on', '>=', Date::now()->subDays(Config::integer('awez.search.terms.suggest_days'))->toDateString())
                 ->where('results_count', '>', 0)
                 ->groupBy('term')
@@ -73,8 +86,9 @@ final readonly class SuggestSearches
                 ->orderBy('term')
                 ->limit(Config::integer('awez.search.terms.suggest_limit'))
                 ->pluck('term')
-                ->filter(is_string(...))
-                ->all()),
+                ->map(static fn (mixed $term): string => is_string($term) ? $term : '')
+                ->values()
+                ->all(),
         );
 
         return array_map(

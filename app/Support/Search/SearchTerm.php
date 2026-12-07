@@ -26,7 +26,7 @@ final readonly class SearchTerm
 
     public static function from(string $typed): self
     {
-        return new self(array_slice(array_values(array_unique(array_map(SearchText::bare(...), SearchText::words($typed)))), 0, self::MAX_WORDS));
+        return new self(array_slice(SearchText::compared($typed), 0, self::MAX_WORDS));
     }
 
     public function isEmpty(): bool

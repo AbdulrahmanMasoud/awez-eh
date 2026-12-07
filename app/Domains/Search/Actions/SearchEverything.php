@@ -35,7 +35,7 @@ final readonly class SearchEverything
         private RecordSearch $recordSearch,
     ) {}
 
-    public function handle(SearchTerm $term, CarbonImmutable $now): SearchResults
+    public function handle(SearchTerm $term, CarbonImmutable $now, ?string $searcher = null): SearchResults
     {
         if ($term->isEmpty()) {
             return SearchResults::nothing($term);
@@ -61,7 +61,7 @@ final readonly class SearchEverything
             usedItems: $this->searchUsedItems->handle($term, $limit),
         );
 
-        $this->recordSearch->handle(SearchArea::All, $term, $results->contentTotal());
+        $this->recordSearch->handle(SearchArea::All, $term, $results->contentTotal(), $searcher);
 
         return $results;
     }

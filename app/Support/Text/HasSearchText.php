@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Text;
 
+use App\Support\Search\SearchVocabulary;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
  * Keeps a `search_text` column with the model's searchable words: its searchable attributes and
  * what it says of its relations (a craftsman's trades, a place's items), normalized and without
- * short words (invariant 6, SearchText). Search matches against this column, never the raw text.
+ * short words (invariant 6, SearchText). Search matches against this column, never the raw text,
+ * and knows its words (SearchVocabulary).
  *
  * @phpstan-require-extends Model
  */
@@ -24,8 +26,9 @@ trait HasSearchText
     abstract protected function searchableAttributes(): array;
 
     /**
-     * Text from the model's relations that residents search it by, read from the database.
-     * Whoever changes those relations calls syncSearchText().
+     * Text from the model's relations that residents search it by, read from the database, for a
+     * new model too (a place knows its category before it is saved). Whoever changes those
+     * relations afterwards calls syncSearchText().
      *
      * @return list<string>
      */
@@ -61,6 +64,7 @@ trait HasSearchText
         $this->newQueryWithoutScopes()->whereKey($this->getKey())->toBase()->update(['search_text' => $text]);
         $this->setAttribute('search_text', $text);
         $this->syncOriginalAttribute('search_text');
+        new SearchVocabulary()->remember($text);
 
         return true;
     }
@@ -72,7 +76,14 @@ trait HasSearchText
                 return;
             }
 
-            $model->setAttribute('search_text', $model->searchText());
+            $text = $model->searchText();
+            $model->setAttribute('search_text', $text);
+
+            // Search finds rows by the words it knows: a new text's words are made known, in the
+            // save's own transaction when it has one.
+            if ($model->isDirty('search_text')) {
+                new SearchVocabulary()->remember($text);
+            }
         });
     }
 
@@ -88,6 +99,6 @@ trait HasSearchText
             };
         }, $this->searchableAttributes());
 
-        return SearchText::of(...$texts, ...($this->exists ? $this->searchableRelatedTexts() : []));
+        return SearchText::of(...$texts, ...$this->searchableRelatedTexts());
     }
 }
