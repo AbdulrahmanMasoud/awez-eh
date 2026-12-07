@@ -40,7 +40,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 | Services | `trades`, `providers`, `provider_trades`, `provider_prices` |
 | Places | `place_categories`, `places`, `place_items`, `place_offers`, `opening_hours`, `place_claims` |
 | Marketplace | `used_items` |
-| Requests | `requests`, `request_replies` |
+| Requests | `requests`, `request_replies`, `request_matches` |
 | Conversations | `conversations`, `messages` |
 | Bookings | `bookings`, `booking_events` |
 | Reviews | `reviews` |
@@ -76,7 +76,7 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 
 ## 6. Content lifecycle
 
-`draft → pending_review → published → (paused | sold/rented | rejected | archived)`. Transitions are Actions in the owning domain; each writes an activity log entry. Only `published` rows are visible in public endpoints. Properties, providers, places and used items are moderated this way; requests are public as soon as they are written, while open and not expired, and reports handle abuse.
+`draft → pending_review → published → (paused | sold/rented | rejected | archived)`. Transitions are Actions in the owning domain; each writes an activity log entry. Only `published` rows are visible in public endpoints. Properties, providers, places and used items are moderated this way; requests are not reviewed: they show as soon as they are written, while open and not expired, to the accounts they are matched to (or to every signed-in resident, for the public areas); a text filter, limits and reports handle abuse (DECISIONS 146 to 149).
 
 - **One machine, each domain's Actions** (ADR 0008): `ContentStatusMachine` decides every move for every kind. The owner submits, pauses, resumes, marks sold or rented (by the content's deal) and archives. A moderator approves, rejects and takes down, with a reason the owner reads in a database notification. A paused listing edited while paused, and a rejected one, go through review again. The domain's own Actions apply the move, log it (`admin` or `content` log) and dispatch an event after commit.
 - **Edits:** each domain names the fields that keep published content public (`ContentEditPolicy`): a property's price; a craftsman's price list and service radius. Any other change, or a new photo, sends it back to `pending_review` and off the public lists until approved; removing or reordering photos never does (DECISIONS 108 and 120).
@@ -89,6 +89,14 @@ Added only when measured need appears (`docs/BUILD_PLAN.md`, Phase 6): Horizon, 
 - Public: `GET /providers` (filters by trade, district, verified, and "reaches this point" by each craftsman's own radius; sorts by a Bayesian rating, the nearest, jobs done, the newest), `GET /providers/{id}`, `POST /providers/{id}/contact`, `GET /services/options` (cached until a trade or a district changes).
 - Verification is apart from moderation: `POST /me/provider/verification` with the ID's images, decided by a moderator on the craftsman's page in the panel; the public profile shows only `verified`.
 - The panel: الصنايعية (status tabs, a tab of verification requests, the craftsman's page) and the kind in المراجعة.
+
+### Requests in the API
+
+- A resident writes a request (`POST /requests`: an area, a trade or a category of places, text, an optional budget, a district or a pin, up to 3 photos). It is not reviewed. A text filter (`ContactFilter`) refuses phone numbers and links; settings limit open requests per account and new ones a day (`RequestsSettings`). It expires after 7 days (an hourly job, `ExpireRequests`).
+- **Matching** (`MatchRequest`, run by the queued job `MatchRequestToAdvertisers` after the request is committed): one `INSERT ... SELECT` into `request_matches`, measured by PostGIS. Services: published craftsmen of the trade whose own radius reaches the point. Places: owners of published places of the category in the district or within the settings' distance. Real estate: owners of published, non-brokered properties there, of the purpose the text names. Marketplace and other: nobody; they are a public feed. Each match is told once (`notified_at` is claimed before the notification is written).
+- **Who reads a request** (`ServiceRequestPolicy`): its owner always; while it is open, the accounts it was matched to, or every signed-in resident for the public areas. Anyone else gets 404. Feeds: `GET /me/requests`, `GET /requests/for-me` (my matches, marks them seen), `GET /requests/open` (the public areas, with `q`). Requests are not in `GET /search`.
+- **Replies** are private: one per account per request (`POST`, then `PATCH` while the request is open); the owner sees all, a replier only their own. A reply links to its writer's craftsman profile and places. No request or reply answer carries a phone number.
+- The panel: الطلبات under النشاط (close with a reason, match again wider, and, for the sales team, real-estate requests answered as the platform), طلبات من غير رد on the dashboard, إعدادات الطلبات.
 
 ### Places in the API
 
