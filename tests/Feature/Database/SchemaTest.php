@@ -88,58 +88,67 @@ it('keys every model table by a UUID primary key', function (string $model): voi
     expect($primaryKey)->toBe([['column_name' => 'id', 'type' => 'uuid']]);
 })->with(fn (): array => modelClasses());
 
-it('stores every enum as a string the database checks against the enum', function (string $model): void {
-    $instance = new $model;
-    $table = $instance->getTable();
-    $enums = array_filter($instance->getCasts(), enum_exists(...));
+// Both tests below walk every model inside the test, where the app is booted: a dataset would
+// build the models while tests are collected, and a searchable model's boot needs the app (Scout).
+it('stores every enum as a string the database checks against the enum', function (): void {
+    $checked = 0;
 
-    foreach ($enums as $column => $enum) {
-        $definition = DB::scalar(
-            'select pg_get_constraintdef(oid) from pg_constraint where conrelid = ?::regclass and conname = ?',
-            [$table, "{$table}_{$column}_check"],
-        );
+    foreach (modelClasses() as $model) {
+        $instance = new $model;
+        $table = $instance->getTable();
 
-        expect($definition)->toBeString("{$table}.{$column} has no CHECK constraint");
+        foreach (array_filter($instance->getCasts(), enum_exists(...)) as $column => $enum) {
+            $definition = DB::scalar(
+                'select pg_get_constraintdef(oid) from pg_constraint where conrelid = ?::regclass and conname = ?',
+                [$table, "{$table}_{$column}_check"],
+            );
 
-        preg_match_all("/'([^']+)'::character varying/", (string) $definition, $matches);
-        $allowed = $matches[1];
-        $values = array_map(fn (BackedEnum $case): string|int => $case->value, $enum::cases());
-        sort($allowed);
-        sort($values);
+            expect($definition)->toBeString("{$table}.{$column} has no CHECK constraint");
 
-        expect($allowed)->toBe($values, "{$table}.{$column} allows other values than {$enum}");
-    }
-})->with(fn (): array => array_values(array_filter(
-    modelClasses(),
-    fn (string $model): bool => array_filter(new $model()->getCasts(), enum_exists(...)) !== [],
-)));
+            preg_match_all("/'([^']+)'::character varying/", (string) $definition, $matches);
+            $allowed = $matches[1];
+            $values = array_map(fn (BackedEnum $case): string|int => $case->value, $enum::cases());
+            sort($allowed);
+            sort($values);
 
-it('stores money as bigint minor units beside a three-letter currency', function (string $model): void {
-    $instance = new $model;
-    $table = $instance->getTable();
-
-    foreach ($instance->getCasts() as $column => $cast) {
-        if (! Str::startsWith($cast, MoneyCast::class)) {
-            continue;
+            expect($allowed)->toBe($values, "{$table}.{$column} allows other values than {$enum}");
+            $checked++;
         }
-
-        $currency = Str::contains($cast, ':') ? explode(',', Str::after($cast, ':'))[0] : 'currency';
-        $types = catalog(
-            'select column_name, format_type(atttypid, atttypmod) as type from information_schema.columns c
-             join pg_attribute a on a.attrelid = ?::regclass and a.attname = c.column_name
-             where c.table_schema = ? and c.table_name = ? and c.column_name in (?, ?) order by column_name = ? desc',
-            [$table, 'public', $table, $column, $currency, $column],
-        );
-
-        expect($types)->toBe([
-            ['column_name' => $column, 'type' => 'bigint'],
-            ['column_name' => $currency, 'type' => 'character(3)'],
-        ]);
     }
-})->with(fn (): array => array_values(array_filter(
-    modelClasses(),
-    fn (string $model): bool => array_filter(new $model()->getCasts(), fn (string $cast): bool => Str::startsWith($cast, MoneyCast::class)) !== [],
-)));
+
+    expect($checked)->toBeGreaterThan(30);
+});
+
+it('stores money as bigint minor units beside a three-letter currency', function (): void {
+    $checked = 0;
+
+    foreach (modelClasses() as $model) {
+        $instance = new $model;
+        $table = $instance->getTable();
+
+        foreach ($instance->getCasts() as $column => $cast) {
+            if (! Str::startsWith($cast, MoneyCast::class)) {
+                continue;
+            }
+
+            $currency = Str::contains($cast, ':') ? explode(',', Str::after($cast, ':'))[0] : 'currency';
+            $types = catalog(
+                'select column_name, format_type(atttypid, atttypmod) as type from information_schema.columns c
+                 join pg_attribute a on a.attrelid = ?::regclass and a.attname = c.column_name
+                 where c.table_schema = ? and c.table_name = ? and c.column_name in (?, ?) order by column_name = ? desc',
+                [$table, 'public', $table, $column, $currency, $column],
+            );
+
+            expect($types)->toBe([
+                ['column_name' => $column, 'type' => 'bigint'],
+                ['column_name' => $currency, 'type' => 'character(3)'],
+            ], "{$table}.{$column}");
+            $checked++;
+        }
+    }
+
+    expect($checked)->toBeGreaterThan(8);
+});
 
 it('gives every foreign key the delete rule its data needs', function (): void {
     $rules = catalog(<<<'SQL'
@@ -215,6 +224,8 @@ it('gives every foreign key the delete rule its data needs', function (): void {
         'providers.verification_decided_by' => 'set null',
         'reports.resolved_by' => 'set null',
         'reports.user_id' => 'cascade',
+        'request_matches.request_id' => 'cascade',
+        'request_matches.user_id' => 'cascade',
         'request_replies.request_id' => 'cascade',
         'request_replies.user_id' => 'cascade',
         'requests.city_id' => 'restrict',
@@ -305,8 +316,15 @@ it('indexes what lists filter and sort by', function (string $table, array $expe
     ]],
     'opening_hours' => ['opening_hours', ['place_id, weekday']],
     'used_items' => ['used_items', ['user_id', 'category', 'condition', 'city_id', 'district_id', 'price', 'location', 'search_text']],
-    'requests' => ['requests', ['user_id', 'area', 'trade_id', 'place_category_id', 'city_id', 'district_id', 'status, expires_at', 'location', 'search_text']],
-    'request_replies' => ['request_replies', ['request_id', 'user_id']],
+    'requests' => ['requests', [
+        'user_id', 'area', 'trade_id', 'place_category_id', 'city_id', 'district_id', 'status, expires_at', 'location', 'search_text',
+        // GET /requests/open and GET /me/requests read newest first (step 2.7).
+        "id where status::text = 'open'::text", 'user_id, id',
+    ]],
+    // One reply per account per request (step 2.7).
+    'request_replies' => ['request_replies', ['request_id', 'user_id', 'request_id, user_id unique']],
+    // One match per request and account; GET /requests/for-me reads an account's matches newest first.
+    'request_matches' => ['request_matches', ['request_id, user_id unique', 'user_id, id']],
     'reports' => ['reports', ['user_id', 'reportable_type, reportable_id', 'status, created_at', 'resolved_by', "user_id, reportable_type, reportable_id unique where status::text = 'open'::text"]],
     'conversations' => ['conversations', ['subject_type, subject_id', 'resident_id, last_message_at', 'counterpart_id, last_message_at', "resident_id, subject_type, subject_id unique where status::text = 'open'::text"]],
     'messages' => ['messages', ['conversation_id, id', 'sender_id', 'location']],

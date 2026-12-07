@@ -6,10 +6,11 @@ namespace App\Domains\Requests\Policies;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Requests\Models\RequestReply;
+use Illuminate\Auth\Access\Response;
 
 /**
- * What a resident may do with a reply to a request through the API. Admins act in Filament, under its
- * own rules (step 1.5).
+ * What a resident may do with a reply to a request through the API. Admins read replies on a
+ * request's page in Filament, under the request's own rules.
  */
 final class RequestReplyPolicy
 {
@@ -23,9 +24,17 @@ final class RequestReplyPolicy
             || ($reply->request !== null && $reply->request->user()->is($user));
     }
 
-    public function update(User $user, RequestReply $reply): bool
+    /**
+     * The author's only. The request's owner, who reads it, is refused; to anyone else it does
+     * not exist.
+     */
+    public function update(User $user, RequestReply $reply): Response
     {
-        return $reply->user()->is($user);
+        if ($reply->user()->is($user)) {
+            return Response::allow();
+        }
+
+        return $reply->request?->isOwnedBy($user) === true ? Response::deny() : Response::denyAsNotFound();
     }
 
     public function delete(User $user, RequestReply $reply): bool

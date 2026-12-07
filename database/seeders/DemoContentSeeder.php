@@ -17,7 +17,9 @@ use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\RealEstate\Enums\PropertyPurpose;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
+use App\Domains\Requests\Actions\MatchRequest;
 use App\Domains\Requests\Enums\RequestArea;
+use App\Domains\Requests\Enums\RequestStatus;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Services\Enums\PriceUnit;
@@ -174,7 +176,7 @@ final class DemoContentSeeder extends Seeder
         $providers = $this->seedProviders();
         $places = $this->seedPlaces();
         $usedItems = $this->seedUsedItems();
-        [$requests, $replies] = $this->seedRequests($providers);
+        [$requests, $replies] = $this->seedRequests();
 
         $this->seedReports([$properties, $providers, $places, $usedItems, $requests, $replies]);
     }
@@ -392,14 +394,18 @@ final class DemoContentSeeder extends Seeder
     }
 
     /**
-     * @param  Collection<int, Provider>  $providers
+     * Requests in every area, as the app leaves them: a request of a matched area is matched for
+     * real (MatchRequest, which tells each account matched), and answered by some of the accounts
+     * it was matched to; a request of a public area by other residents. One in five waits without
+     * a reply since the morning, for the dashboard. A few are closed or expired afterwards.
+     *
      * @return array{Collection<int, ServiceRequest>, Collection<int, RequestReply>}
      */
-    private function seedRequests(Collection $providers): array
+    private function seedRequests(): array
     {
         $trades = Trade::query()->get();
         $placeCategories = PlaceCategory::query()->whereIn('slug', array_keys(self::PLACES_BY_CATEGORY))->get();
-        $craftsmen = User::query()->whereIn('id', $providers->pluck('user_id'))->get();
+        $matchRequest = resolve(MatchRequest::class);
         $requests = [];
         $replies = [];
 
@@ -411,29 +417,36 @@ final class DemoContentSeeder extends Seeder
 
         foreach ($areas as $index => $area) {
             $owner = $this->residents->random();
-            $factory = ServiceRequest::factory()->recycle($this->city)->for($owner);
-            $factory = match (true) {
-                $index % 10 === 3 => $factory->closed(),
-                $index % 10 === 7 => $factory->expired(),
-                default => $factory,
-            };
+            $unanswered = $index % 5 === 4;
 
-            $request = $factory->create([
+            $request = ServiceRequest::factory()->recycle($this->city)->for($owner)->create([
                 'area' => $area,
                 'trade_id' => $area === RequestArea::Services ? $trades->random()->id : null,
                 'place_category_id' => $area === RequestArea::Places ? $placeCategories->random()->id : null,
-                'district_id' => $this->faker->boolean(70) ? $this->districts->random()->id : null,
+                // A request of a matched area says where: that is who it is matched by.
+                'district_id' => $area->isPublic() && $this->faker->boolean(30) ? null : $this->districts->random()->id,
+                'created_at' => $unanswered ? now()->subHours($this->faker->numberBetween(2, 20)) : now()->subMinutes($this->faker->numberBetween(5, 50)),
             ]);
 
-            // Craftsmen answer service requests; other residents answer the rest.
-            $repliers = ($area === RequestArea::Services ? $craftsmen : $this->residents->where('id', '!=', $owner->id))
-                ->random($this->faker->numberBetween(1, 4));
+            $matchRequest->handle($request->id);
+
+            $candidates = $area->isPublic()
+                ? $this->residents->where('id', '!=', $owner->id)
+                : User::query()->whereIn('id', $request->matches()->select('user_id'))->get();
+            $repliers = $unanswered ? $candidates->take(0) : $candidates->shuffle()->take($this->faker->numberBetween(1, 3));
 
             foreach ($repliers as $replier) {
                 $replies[] = RequestReply::factory()->for($request, 'request')->for($replier)->create();
             }
 
-            $request->forceFill(['replies_count' => $repliers->count()])->save();
+            $request->forceFill([
+                'replies_count' => $repliers->count(),
+                ...match (true) {
+                    $index % 10 === 3 => ['status' => RequestStatus::Closed, 'closed_at' => now()],
+                    $index % 10 === 7 => ['status' => RequestStatus::Expired, 'expires_at' => now()->subDays($this->faker->numberBetween(1, 10))],
+                    default => [],
+                },
+            ])->save();
             $requests[] = $request;
         }
 

@@ -29,6 +29,7 @@ use App\Domains\Places\Models\PlaceClaim;
 use App\Domains\Promotions\Models\FeaturedPlacement;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
+use App\Domains\Requests\Models\RequestMatch;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Reviews\Models\Review;
@@ -390,6 +391,16 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     public function requestReplies(): HasMany
     {
         return $this->hasMany(RequestReply::class);
+    }
+
+    /**
+     * Requests of others shown to this account because it can answer them.
+     *
+     * @return HasMany<RequestMatch, $this>
+     */
+    public function requestMatches(): HasMany
+    {
+        return $this->hasMany(RequestMatch::class);
     }
 
     /**

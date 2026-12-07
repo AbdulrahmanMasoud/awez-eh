@@ -12,4 +12,9 @@ enum RequestStatus: string
     case Open = 'open';
     case Closed = 'closed';
     case Expired = 'expired';
+
+    public function label(): string
+    {
+        return (string) __("requests.statuses.{$this->value}");
+    }
 }

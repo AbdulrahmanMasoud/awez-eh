@@ -63,6 +63,14 @@ use App\Http\Controllers\Api\V1\RealEstate\ShowRealEstateOptionsController;
 use App\Http\Controllers\Api\V1\RealEstate\StorePropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\SubmitPropertyController;
 use App\Http\Controllers\Api\V1\RealEstate\UpdatePropertyController;
+use App\Http\Controllers\Api\V1\Requests\CloseRequestController;
+use App\Http\Controllers\Api\V1\Requests\ListOpenRequestsController;
+use App\Http\Controllers\Api\V1\Requests\ListOwnRequestsController;
+use App\Http\Controllers\Api\V1\Requests\ListRequestsForMeController;
+use App\Http\Controllers\Api\V1\Requests\ShowRequestController;
+use App\Http\Controllers\Api\V1\Requests\StoreReplyController;
+use App\Http\Controllers\Api\V1\Requests\StoreRequestController;
+use App\Http\Controllers\Api\V1\Requests\UpdateReplyController;
 use App\Http\Controllers\Api\V1\Search\SearchEverythingController;
 use App\Http\Controllers\Api\V1\Search\SuggestSearchesController;
 use App\Http\Controllers\Api\V1\Services\ArchiveOwnProviderController;
@@ -114,8 +122,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
     // Every route here answers for the token's own account. The ids they take are checked by
     // their policies: the account's own uploads (PendingUploadPolicy), properties (PropertyPolicy),
-    // craftsmen (ProviderPolicy), places (PlacePolicy; an item or an offer is found inside its place)
-    // and used items (UsedItemPolicy).
+    // craftsmen (ProviderPolicy), places (PlacePolicy; an item or an offer is found inside its place),
+    // used items (UsedItemPolicy), requests (ServiceRequestPolicy) and replies (RequestReplyPolicy).
     Route::middleware(['auth:sanctum', EnsureAccountIsActive::class])->group(function (): void {
         Route::post('auth/sign-out', SignOutController::class)->name('auth.sign-out');
 
@@ -182,5 +190,17 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::post('used-items/{usedItem}/sold', MarkSoldUsedItemController::class)->name('used-items.sold');
         Route::post('used-items/{usedItem}/archive', ArchiveUsedItemController::class)->name('used-items.archive');
         Route::post('used-items/{usedItem}/contact', ContactUsedItemSellerController::class)->middleware('throttle:contact')->name('used-items.contact');
+
+        // Requests ("what do you want"). A request is read by its owner, by the accounts it was
+        // matched to and, for the public areas, by every signed-in resident (ServiceRequestPolicy);
+        // a reply by its author and the request's owner only (RequestReplyPolicy).
+        Route::get('me/requests', ListOwnRequestsController::class)->name('me.requests');
+        Route::post('requests', StoreRequestController::class)->name('requests.store');
+        Route::get('requests/for-me', ListRequestsForMeController::class)->name('requests.for-me');
+        Route::get('requests/open', ListOpenRequestsController::class)->name('requests.open');
+        Route::get('requests/{serviceRequest}', ShowRequestController::class)->name('requests.show');
+        Route::post('requests/{serviceRequest}/close', CloseRequestController::class)->name('requests.close');
+        Route::post('requests/{serviceRequest}/replies', StoreReplyController::class)->name('requests.replies.store');
+        Route::patch('requests/{serviceRequest}/replies/{reply}', UpdateReplyController::class)->name('requests.replies.update');
     });
 });

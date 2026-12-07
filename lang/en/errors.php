@@ -40,4 +40,8 @@ return [
     'opening_hours_overlap' => 'Two shifts of the opening hours overlap. Check the hours.',
     'too_many_active_offers' => 'The place has reached its limit of active offers. Wait for one to end or delete one.',
     'too_many_items' => 'The place has reached its limit of items.',
+    'too_many_open_requests' => 'You have as many open requests as allowed. Close an old one first.',
+    'too_many_new_requests' => 'You wrote as many requests as allowed today. Try again tomorrow.',
+    'request_not_open' => 'This request was closed or has expired.',
+    'already_replied' => 'You already replied to this request. Edit your reply.',
 ];

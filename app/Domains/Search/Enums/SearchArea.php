@@ -14,4 +14,6 @@ enum SearchArea: string
     case Providers = 'providers';
     case Places = 'places';
     case UsedItems = 'used_items';
+    /** The public feed of open requests (GET /requests/open): never in the search of everything. */
+    case Requests = 'requests';
 }

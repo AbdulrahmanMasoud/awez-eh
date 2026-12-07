@@ -75,7 +75,7 @@ final class ServiceRequestFactory extends Factory
 
     public function closed(): static
     {
-        return $this->state(['status' => RequestStatus::Closed]);
+        return $this->state(fn (): array => ['status' => RequestStatus::Closed, 'closed_at' => CarbonImmutable::now()]);
     }
 
     public function expired(): static

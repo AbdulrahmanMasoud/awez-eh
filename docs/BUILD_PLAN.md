@@ -187,6 +187,26 @@ Tick a box only after its verification has been run and passed. A step without a
         - Real run on the worktree's stack: each list with `q` and a filter, `/search`, `/search/suggest`, the admin page per role.
         - In the report: `EXPLAIN (ANALYZE)` per searched table on a scaled copy of the data (20,000 properties, 5,000 places), with a filter and with `near`, before and after the cost migration; the median time of `/search` and `/search/suggest` over 20 calls; a table of 20 real Arabic queries with what came first.
 - [ ] **2.7 Requests.** Create a request, matching advertisers see it, replies, views count.
+    - Acceptance:
+        - **Writing a request:** `POST /api/v1/requests` with `area`, `trade_id` (services only), `place_category_id` (places only), `body`, an optional `budget` (Money), a district or a pin (at least one), and up to 3 photos through `AttachUploads`. It needs a confirmed phone. It is open at once (not reviewed; reports handle abuse) and expires after `RequestsSettings::expires_after_days` (7).
+        - **Limits** (`RequestsSettings`, its admin page behind `View:RequestSettings`, saved through `UpdateRequestsSettings`): 3 open requests per account and 5 new ones in 24 hours, counted under a lock on the account.
+        - **The text filter:** a `body` (of a request or a reply) holding a phone number (ASCII or Eastern Arabic digits, spaced or dashed) or a link is refused with a clear Arabic message. A budget or an area written in digits is not a phone number.
+        - **The owner's side:** `GET /api/v1/me/requests` (every status), `GET /api/v1/requests/{id}` with every reply, `POST /api/v1/requests/{id}/close`. Only the owner closes.
+        - **Matching** (`MatchRequest`, run by the queued `MatchRequestToAdvertisers`, which takes the request's id): services go to published craftsmen of that trade whose service radius reaches the request's point (its pin, else its district's centre); places to owners of published places in that category or its children, in that district or within `RequestsSettings::match_radius_km` (5); real estate to owners of published, non-brokered properties there, of the purpose the body names if it names one, and to the sales team in the panel; marketplace and other requests go to nobody and are a public feed. Every distance is PostGIS's, in one `INSERT ... SELECT` per request, never a PHP loop.
+        - **`request_matches`** (request, user, why, matched at, notified at, seen at), unique per request and user. Each match is told once by a database notification: the job claims a match (`notified_at`) before it notifies, so a second run tells nobody twice.
+        - **`GET /api/v1/requests/for-me`:** the open requests matched to the account, newest first; reading them marks them seen, and `views_count` counts each matched user once.
+        - **`GET /api/v1/requests/open`:** the public feed (marketplace and other), for signed-in residents, with `area` and `q` (through Scout, among the feed's rows only). Requests stay out of `GET /api/v1/search`.
+        - **Who may read a request:** its owner always; while it is open, the accounts it was matched to, and any signed-in resident for the public areas. Anyone else gets 404, a services request's details included.
+        - **Replies:** `POST /api/v1/requests/{id}/replies` (`body`, an optional `offered_price` as Money) from an account that may read the request and does not own it; one reply per account per request (a unique index), `PATCH /api/v1/requests/{id}/replies/{reply}` until the request closes. The same text filter. `replies_count` is kept by the Action. The owner is notified of each new reply.
+        - **Replies are private** (DECISIONS 46): the owner sees all of them; a replier sees only their own. A reply shows the replier's name and their published craftsman's profile or place, never a phone number, an email or an account id.
+        - **Expiry:** an hourly job marks open requests past `expires_at` as expired; running it twice changes nothing more.
+        - **The panel:** الطلبات under النشاط (filters: area, status, district, has replies; a request's page with its matches and replies; "close" with a required reason, logged in the `admin` log, the owner told why); the sales team sees real-estate requests only and answers as the platform's account; the dashboard's طلبات من غير رد (open, older than an hour, no reply) with a button that runs the matching again at twice the radius.
+        - **Demo:** requests in every area with their matches and replies.
+    - Verify:
+        - `sail composer check` green.
+        - On `testing`: `migrate:fresh --seed`, `migrate:rollback` for this step's migrations, `migrate` again.
+        - Real run on the worktree's stack: a resident asks for a plumber with a pin; the demo craftsmen who reach it are matched and one outside its radius is not; one replies; the resident reads the reply; another craftsman does not see it; the request expires with the clock moved.
+        - In the report: a table of who was matched for one request in each area, and why.
 - [ ] **2.8 Chat.** Conversations and messages through the API (polling first), leads recorded for brokered listings.
 - [ ] **2.9 Favorites, reports and blocking.**
 

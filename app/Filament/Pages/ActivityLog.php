@@ -139,8 +139,9 @@ final class ActivityLog extends Page implements HasTable
 
         $type = (string) $activity->subject_type;
         $label = __("admin.activity.subjects.{$type}");
-        $subject = $activity->subject;
-        $title = $subject?->getAttribute($subject instanceof User ? 'name' : 'name_ar');
+        // Not every subject has a name (a request has none): read the row, which never throws.
+        $row = $activity->subject?->getAttributes() ?? [];
+        $title = $row['name_ar'] ?? $row['name'] ?? $row['title'] ?? null;
 
         return trim((is_string($label) ? $label : $type).' · '.(is_string($title) ? $title : ''), ' ·');
     }
