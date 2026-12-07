@@ -176,6 +176,10 @@ In the restored database: 30 properties, 72 users, the extensions `pg_trgm` and 
 - No staging environment, no uptime monitor, no Horizon, no least-privilege database roles (DECISIONS 164).
 - Sentry was tested with the SDK's fake transport only; no event has reached a real project.
 
+## Found after the merge
+
+`/docs` answered 500 once the real page existed: Scribe's generated page links to its two files by the route names `scribe.openapi` and `scribe.postman`, and the routes here were named otherwise. The feature test used a stand-in page without those links, and the locally built image had no generated page. Fixed in #35 (the routes carry Scribe's names; the test's page links as the real one does), and checked against the real generated page: `/docs`, `/docs.openapi` and `/docs.postman` answer 200, `/docs.other` 404.
+
 ## Deploy notes
 
 - New environment names: `TRUSTED_PROXIES`, `AWEZ_API_DOCS`, `SENTRY_LARAVEL_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `BACKUP_S3_*`, `BACKUP_AT`, `BACKUP_TIMEZONE`, `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `RESTORE_DB_*`, `APP_REVISION` (set by the image), `IMAGE_TAG` (compose).

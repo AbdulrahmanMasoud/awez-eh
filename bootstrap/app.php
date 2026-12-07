@@ -30,8 +30,12 @@ return Application::configure(basePath: dirname(__DIR__))
             // `/up` names the commit the image was built from (step 4.4); the API docs are files
             // the image carries, served only while AWEZ_API_DOCS is on.
             Route::get('up', ShowHealthController::class)->name('health');
-            Route::get('docs', ShowApiDocsController::class)->name('docs');
-            Route::get('docs.{format}', ShowApiDocsController::class)->whereIn('format', array_keys(ShowApiDocsController::FILES))->name('docs.file');
+            // The names are Scribe's own: its generated page links to the two files by them.
+            Route::get('docs', ShowApiDocsController::class)->name('scribe');
+
+            foreach (array_keys(ShowApiDocsController::FILES) as $format) {
+                Route::get("docs.{$format}", ShowApiDocsController::class)->defaults('format', $format)->name("scribe.{$format}");
+            }
 
             Route::group([], __DIR__.'/../routes/webhooks.php');
             Route::group([], __DIR__.'/../routes/pages.php');

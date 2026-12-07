@@ -29,7 +29,7 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 018 | [Craftsman mode and urgent dispatch (BUILD_PLAN 4.2 and 3.3)](018-urgent-craftsman.md) | done   | #30 |
 | 019 | [Phone confirmation by WhatsApp (BUILD_PLAN 4.3b)](019-whatsapp-confirmation.md) | done   | #32 |
 | 020 | [Web readiness (BUILD_PLAN 4.0)](020-web-readiness.md)                         | done   | #33 |
-| 021 | [Production (BUILD_PLAN 4.4)](021-production.md)                               | review | #34 |
+| 021 | [Production (BUILD_PLAN 4.4)](021-production.md)                               | done   | #34 |
 
 The statuses are `planned` (no brief yet, do not start), `ready`, `in progress`, `review` (the PR is open and the report is written), `done` (merged) and `dropped`.
 
