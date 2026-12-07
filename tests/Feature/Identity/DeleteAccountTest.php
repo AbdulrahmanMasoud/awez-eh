@@ -23,6 +23,7 @@ use App\Domains\Places\Models\Place;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
 use App\Domains\Requests\Enums\RequestStatus;
+use App\Domains\Requests\Models\RequestMatch;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Reviews\Models\Review;
@@ -159,11 +160,17 @@ it('deletes requests without replies and closes those with replies', function ()
     $answered = ServiceRequest::factory()->for($this->user)->create();
     $reply = RequestReply::factory()->for($answered, 'request')->create();
     $repliedTo = RequestReply::factory()->for($this->user)->create();
+    $matchedToMe = RequestMatch::factory()->for($this->user)->create();
+    $matchedToAnother = RequestMatch::factory()->for($answered, 'request')->create();
 
     deleteAccount($this->token)->assertNoContent();
 
     expect(ServiceRequest::query()->whereKey([$open->id, $closed->id])->exists())->toBeFalse()
         ->and($answered->fresh()?->status)->toBe(RequestStatus::Closed)
+        ->and($answered->fresh()?->closed_at)->not->toBeNull()
+        // Others' requests leave the deleted account's feed; the request it kept stays matched.
+        ->and($matchedToMe->fresh())->toBeNull()
+        ->and($matchedToAnother->fresh())->not->toBeNull()
         ->and($reply->fresh())->not->toBeNull()
         // Replies the account wrote stay, like its messages, under the deleted name.
         ->and($repliedTo->fresh()?->user_id)->toBe($this->user->id);

@@ -12,6 +12,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function (): void {
     $this->withoutVite();
@@ -89,20 +90,23 @@ it('shows each role exactly its navigation', function (AdminRole $role, array $s
         expect($labels)->not->toContain($label);
     }
 })->with([
-    'super_admin' => [AdminRole::SuperAdmin, ['النشاط', 'اللي الناس دورت عليه', 'المستخدمين', 'الأدوار', 'سجل النشاط', 'المدن', 'المناطق', 'الحرف', 'أقسام الأماكن', 'النظام', 'المراجعة', 'العقارات', 'الصنايعية', 'طلبات الملكية', 'إعدادات العقارات', 'إعدادات الأماكن', 'المستعمل', 'إعدادات المستعمل'], []],
-    'moderator' => [AdminRole::Moderator, ['المستخدمين', 'المراجعة', 'العقارات', 'الصنايعية', 'الأماكن', 'طلبات الملكية', 'المستعمل'], ['اللي الناس دورت عليه', 'الأدوار', 'سجل النشاط', 'المدن', 'الحرف', 'أقسام الأماكن', 'إعدادات العقارات', 'إعدادات الأماكن', 'إعدادات المستعمل']],
-    'data_entry' => [AdminRole::DataEntry, ['اللي الناس دورت عليه', 'المدن', 'المناطق', 'الحرف', 'أقسام الأماكن', 'الصنايعية', 'الأماكن', 'المستعمل'], ['المستخدمين', 'الأدوار', 'سجل النشاط', 'المراجعة', 'العقارات', 'طلبات الملكية', 'إعدادات الأماكن', 'إعدادات المستعمل']],
-    'sales' => [AdminRole::Sales, ['المستخدمين', 'العقارات'], ['اللي الناس دورت عليه', 'الأدوار', 'سجل النشاط', 'المدن', 'الحرف', 'المراجعة', 'الصنايعية', 'الأماكن', 'طلبات الملكية', 'إعدادات العقارات', 'المستعمل']],
+    'super_admin' => [AdminRole::SuperAdmin, ['النشاط', 'اللي الناس دورت عليه', 'المستخدمين', 'الأدوار', 'سجل النشاط', 'المدن', 'المناطق', 'الحرف', 'أقسام الأماكن', 'النظام', 'المراجعة', 'العقارات', 'الصنايعية', 'طلبات الملكية', 'إعدادات العقارات', 'إعدادات الأماكن', 'المستعمل', 'إعدادات المستعمل', 'الطلبات', 'إعدادات الطلبات'], []],
+    'moderator' => [AdminRole::Moderator, ['المستخدمين', 'المراجعة', 'العقارات', 'الصنايعية', 'الأماكن', 'طلبات الملكية', 'المستعمل', 'النشاط', 'الطلبات'], ['اللي الناس دورت عليه', 'الأدوار', 'سجل النشاط', 'المدن', 'الحرف', 'أقسام الأماكن', 'إعدادات العقارات', 'إعدادات الأماكن', 'إعدادات المستعمل', 'إعدادات الطلبات']],
+    'data_entry' => [AdminRole::DataEntry, ['اللي الناس دورت عليه', 'المدن', 'المناطق', 'الحرف', 'أقسام الأماكن', 'الصنايعية', 'الأماكن', 'المستعمل'], ['المستخدمين', 'الأدوار', 'سجل النشاط', 'المراجعة', 'العقارات', 'طلبات الملكية', 'إعدادات الأماكن', 'إعدادات المستعمل', 'الطلبات', 'إعدادات الطلبات']],
+    'sales' => [AdminRole::Sales, ['المستخدمين', 'العقارات', 'النشاط', 'الطلبات'], ['إعدادات الطلبات', 'اللي الناس دورت عليه', 'الأدوار', 'سجل النشاط', 'المدن', 'الحرف', 'المراجعة', 'الصنايعية', 'الأماكن', 'طلبات الملكية', 'إعدادات العقارات', 'المستعمل']],
 ]);
 
 it('hides the groups that have nothing for the admin', function (): void {
-    // النشاط holds one page so far, اللي الناس دورت عليه (step 2.6), which moderators do not open.
-    $this->actingAs(User::factory()->admin(AdminRole::Moderator)->create());
+    // Every seeded role has something in النشاط since الطلبات (step 2.7). A role is editable: a
+    // moderator whose role lost the requests sees no النشاط group at all.
+    $moderator = User::factory()->admin(AdminRole::Moderator)->create();
+    Role::findByName(AdminRole::Moderator->value)->revokePermissionTo('ViewAny:ServiceRequest');
+    $this->actingAs($moderator->refresh());
 
     $labels = sidebarLabels($this->get('/admin')->assertOk()->getContent());
 
     expect($labels)->toContain('المحتوى', 'العقارات', 'المراجعة')
-        ->not->toContain('النشاط');
+        ->not->toContain('النشاط', 'الطلبات');
 });
 
 it('re-runs only the locale and the suspension check on Livewire requests, never the session or the cookies', function (): void {

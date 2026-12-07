@@ -28,6 +28,8 @@ use App\Domains\Promotions\Models\FeaturedPackage;
 use App\Domains\Promotions\Models\FeaturedPlacement;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyAgreement;
+use App\Domains\Requests\Enums\RequestArea;
+use App\Domains\Requests\Models\RequestMatch;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Reviews\Models\Review;
@@ -120,8 +122,23 @@ it('seeds the demo content the brief asks for in local and testing', function ()
         ->and(Place::query()->whereDoesntHave('offers')->count())->toBe(0)
         ->and(UsedItem::query()->count())->toBe(60)
         ->and(ServiceRequest::query()->count())->toBe(20)
-        ->and(ServiceRequest::query()->whereDoesntHave('replies')->count())->toBe(0)
-        ->and(RequestReply::query()->count())->toBeGreaterThanOrEqual(20)
+        // One request in five waits without a reply, for the dashboard's unanswered list.
+        ->and(ServiceRequest::query()->whereDoesntHave('replies')->count())->toBeGreaterThanOrEqual(4)
+        ->and(RequestReply::query()->count())->toBeGreaterThanOrEqual(10)
+        ->and(DB::table('requests')->whereColumn('replies_count', '!=', DB::raw('(select count(*) from request_replies where request_id = requests.id)'))->count())->toBe(0)
+        // Requests of the matched areas were matched for real, and each match was told once.
+        ->and(RequestMatch::query()->count())->toBeGreaterThan(0)
+        ->and(RequestMatch::query()->whereNull('notified_at')->count())->toBe(0)
+        ->and(RequestMatch::query()->whereHas('request', fn ($query) => $query->whereIn('area', RequestArea::publicAreas()))->count())->toBe(0)
+        ->and(DB::table('notifications')->where('data->type', 'request_matched')->count())->toBe(RequestMatch::query()->count())
+        // A reply to a request of a matched area comes from an account it was matched to.
+        ->and(DB::table('request_replies')
+            ->join('requests', 'requests.id', '=', 'request_replies.request_id')
+            ->whereNotIn('requests.area', array_column(RequestArea::publicAreas(), 'value'))
+            ->whereNotExists(fn ($query) => $query->from('request_matches')
+                ->whereColumn('request_matches.request_id', 'request_replies.request_id')
+                ->whereColumn('request_matches.user_id', 'request_replies.user_id'))
+            ->count())->toBe(0)
         ->and(Report::query()->count())->toBeGreaterThanOrEqual(3)
         // 30 residents own the content; each of the 40 craftsmen has an account of their own; one
         // member of staff answers for the platform; one demo admin (admin@awez.test).

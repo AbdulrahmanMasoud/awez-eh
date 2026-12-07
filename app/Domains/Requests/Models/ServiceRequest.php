@@ -19,10 +19,13 @@ use App\Domains\Services\Models\Trade;
 use App\Support\Casts\MoneyCast;
 use App\Support\Casts\PointCast;
 use App\Support\Geo\HasLocation;
+use App\Support\Geo\Point;
 use App\Support\Search\LimitsSearch;
+use App\Support\Search\RanksSearchHits;
 use App\Support\Search\SearchableText;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
@@ -49,6 +52,7 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
     use HasLocation;
     use HasUuids;
     use InteractsWithMediaCollections;
+    use RanksSearchHits;
     use Reportable;
     use SearchableText;
 
@@ -101,6 +105,47 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
     }
 
     /**
+     * The accounts it was shown to (MatchRequest).
+     *
+     * @return HasMany<RequestMatch, $this>
+     */
+    public function matches(): HasMany
+    {
+        return $this->hasMany(RequestMatch::class, 'request_id');
+    }
+
+    /**
+     * Requests residents can still answer: open and not past their expiry.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('status'), RequestStatus::Open)->where($query->qualifyColumn('expires_at'), '>', now());
+    }
+
+    /**
+     * Whether everyone signed in may read and answer it (the public feed), or only the accounts
+     * it was matched to.
+     */
+    public function isPublic(): bool
+    {
+        return $this->area->isPublic();
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user instanceof User && $this->user_id === $user->id;
+    }
+
+    /** Where it is, for matching: its pin, else the centre of its district when that is known. */
+    public function matchingPoint(): ?Point
+    {
+        return $this->location ?? $this->district?->center;
+    }
+
+    /**
      * Whether residents can still see and answer it: open and not past its expiry, even before
      * the scheduled job marks it expired.
      */
@@ -123,15 +168,17 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
         $query->where($query->qualifyColumn('status'), RequestStatus::Open)->where($query->qualifyColumn('expires_at'), '>', now());
     }
 
+    public const string PHOTOS = 'photos';
+
     /** What the resident shows of the job: a broken tap, a wall to paint. */
     public function registerMediaCollections(): void
     {
-        $this->addImageCollection('photos');
+        $this->addImageCollection(self::PHOTOS);
     }
 
     protected function collectionLimits(MediaSettings $settings): array
     {
-        return ['photos' => $settings->request_photos];
+        return [self::PHOTOS => $settings->request_photos];
     }
 
     /**
@@ -145,6 +192,7 @@ final class ServiceRequest extends Model implements HasMediaCollections, LimitsS
             'location' => PointCast::class,
             'status' => RequestStatus::class,
             'expires_at' => 'datetime',
+            'closed_at' => 'datetime',
             'replies_count' => 'integer',
             'views_count' => 'integer',
         ];

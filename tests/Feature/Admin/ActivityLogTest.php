@@ -9,6 +9,8 @@ use App\Domains\Identity\Actions\UpdateUserRoles;
 use App\Domains\Identity\Enums\AdminRole;
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\AdminLog;
+use App\Domains\Marketplace\Models\UsedItem;
+use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Services\Models\Trade;
 use App\Filament\Pages\ActivityLog;
 use App\Filament\Resources\Trades\Pages\EditTrade;
@@ -93,4 +95,16 @@ it('never logs personal data for users: statuses and roles only', function (): v
     $logged = json_encode(Activity::query()->get()->toArray());
 
     expect($logged)->not->toContain('منى')->not->toContain('mona@')->not->toContain('1012345678');
+});
+
+it('names the subject of an entry whatever it is: by its name or title, or by its kind alone', function (): void {
+    $admin = actingAsAdmin();
+    $item = UsedItem::factory()->create(['title' => 'غسالة توشيبا 7 كيلو']);
+    $request = ServiceRequest::factory()->create();
+    $onItem = AdminLog::record('approve', $item, $admin);
+    $onRequest = AdminLog::record('request_closed', $request, $admin, 'سبب');
+
+    Livewire::test(ActivityLog::class)
+        ->assertTableColumnFormattedStateSet('subject_type', 'حاجة مستعملة · غسالة توشيبا 7 كيلو', $onItem)
+        ->assertTableColumnFormattedStateSet('subject_type', 'طلب', $onRequest);
 });

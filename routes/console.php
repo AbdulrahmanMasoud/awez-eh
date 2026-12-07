@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
+use App\Domains\Requests\Jobs\ExpireRequests;
 use App\Domains\Search\Jobs\PruneSearchedTerms;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -14,6 +15,8 @@ Artisan::command('inspire', function (): void {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new DeleteExpiredUploads)->hourly();
+// Open requests past their expiry are marked expired (step 2.7).
+Schedule::job(new ExpireRequests)->hourly();
 
 // The images of national IDs and the proof of claims of places go 30 days after their decision
 // (DECISIONS 122 and 130).

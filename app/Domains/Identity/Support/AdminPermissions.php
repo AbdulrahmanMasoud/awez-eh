@@ -53,6 +53,13 @@ final class AdminPermissions
      */
     private const array USED_ITEM_ABILITIES = ['ViewAny', 'View', 'Approve', 'Reject'];
 
+    /**
+     * Requests in the panel (الطلبات): the list and a request's page, closing one with a reason,
+     * and running its matching again, wider (moderators). The sales team sees the real-estate
+     * requests only (`ViewRealEstate`) and answers them as the platform (`AnswerAsPlatform`).
+     */
+    private const array REQUEST_ABILITIES = ['ViewAny', 'View', 'Close', 'Rematch', 'AnswerAsPlatform', 'ViewRealEstate'];
+
     /** Agreements, through the property's page: listed, opened, recorded; never edited or deleted. */
     private const array AGREEMENT_ABILITIES = ['ViewAny', 'View', 'Create'];
 
@@ -67,6 +74,9 @@ final class AdminPermissions
 
     /** إعدادات المستعمل: the limits on residents' items and what may not be sold (MarketplaceSettings, page MarketplaceSettings). */
     public const string MARKETPLACE_SETTINGS = 'View:MarketplaceSettings';
+
+    /** إعدادات الطلبات: how long a request stays open, its limits and the matching distance (RequestsSettings, page RequestSettings). */
+    public const string REQUEST_SETTINGS = 'View:RequestSettings';
 
     public const string ACTIVITY_LOG = 'View:ActivityLog';
 
@@ -98,6 +108,7 @@ final class AdminPermissions
             ...self::of('Place', self::PLACE_ABILITIES),
             ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
             ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
+            ...self::of('ServiceRequest', self::REQUEST_ABILITIES),
             self::ACTIVITY_LOG,
             self::IMAGE_SETTINGS,
             self::AGREEMENT_DOCUMENTS,
@@ -105,6 +116,7 @@ final class AdminPermissions
             self::REAL_ESTATE_SETTINGS,
             self::PLACE_SETTINGS,
             self::MARKETPLACE_SETTINGS,
+            self::REQUEST_SETTINGS,
             self::SEARCHED_TERMS,
         ];
     }
@@ -126,6 +138,8 @@ final class AdminPermissions
                 ...self::of('Place', ['ViewAny', 'View', 'Approve', 'Reject']),
                 ...self::of('PlaceClaim', self::PLACE_CLAIM_ABILITIES),
                 ...self::of('UsedItem', self::USED_ITEM_ABILITIES),
+                // Requests are not reviewed before they show: moderators close the abusive ones.
+                ...self::of('ServiceRequest', ['ViewAny', 'View', 'Close', 'Rematch']),
                 self::REVIEW_QUEUE,
             ],
             AdminRole::DataEntry => [
@@ -141,6 +155,8 @@ final class AdminPermissions
                 ...self::of('Property', ['ViewAny', 'View', 'Create', 'MarkBrokered', 'RevealOwnerPhone']),
                 ...self::of('PropertyAgreement', self::AGREEMENT_ABILITIES),
                 self::AGREEMENT_DOCUMENTS,
+                // Real-estate requests are commission opportunities: sales reads and answers them.
+                ...self::of('ServiceRequest', ['ViewRealEstate', 'AnswerAsPlatform']),
             ],
         };
     }

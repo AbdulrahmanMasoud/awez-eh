@@ -6,6 +6,7 @@ use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Places\Settings\PlaceSettings;
 use App\Domains\RealEstate\Settings\RealEstateSettings;
+use App\Domains\Requests\Settings\RequestsSettings;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelSettings\SettingsCasts\DataCast;
 use Spatie\LaravelSettings\SettingsCasts\DateTimeInterfaceCast;
@@ -24,6 +25,7 @@ return [
         RealEstateSettings::class,
         PlaceSettings::class,
         MarketplaceSettings::class,
+        RequestsSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

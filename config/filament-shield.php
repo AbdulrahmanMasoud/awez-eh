@@ -7,10 +7,12 @@ use App\Filament\Resources\PlaceClaims\PlaceClaimResource;
 use App\Filament\Resources\Places\PlaceResource;
 use App\Filament\Resources\Properties\PropertyResource;
 use App\Filament\Resources\Providers\ProviderResource;
+use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Resources\UsedItems\UsedItemResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\PendingReview;
+use App\Filament\Widgets\UnansweredRequests;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
@@ -203,6 +205,7 @@ return [
             PlaceResource::class => ['viewAny', 'view', 'create', 'update', 'approve', 'reject'],
             PlaceClaimResource::class => ['viewAny', 'view', 'decide'],
             UsedItemResource::class => ['viewAny', 'view', 'approve', 'reject'],
+            ServiceRequestResource::class => ['viewAny', 'view', 'close', 'rematch', 'answerAsPlatform', 'viewRealEstate'],
         ],
         'exclude' => [
             //
@@ -248,6 +251,8 @@ return [
             // The dashboard's widgets are for every admin; PendingReview shows to those who review.
             OverviewStats::class,
             PendingReview::class,
+            // Shows to the admins who may run a request's matching again.
+            UnansweredRequests::class,
         ],
     ],
 
