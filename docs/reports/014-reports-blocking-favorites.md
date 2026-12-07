@@ -1,6 +1,6 @@
 # Report 014: Reports, blocking and favorites
 
-- PR: #<n> (<link>). CI: see the PR.
+- PR: #26 (https://github.com/AbdulrahmanMasoud/awez-eh/pull/26). CI: see the PR.
 - Branch: task/014-reports-blocking-favorites.
 
 Nothing was stopped: no new package, no invariant changed, no real account touched.

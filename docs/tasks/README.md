@@ -22,7 +22,7 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 011 | [Second-hand marketplace (BUILD_PLAN 2.5)](011-marketplace.md)                 | done   | #20 |
 | 012 | [Search (BUILD_PLAN 2.6)](012-search.md)                                       | done   | #21 |
 | 013 | [Requests (BUILD_PLAN 2.7)](013-requests.md)                                   | done   | #22 |
-| 014 | [Reports, blocking and favorites (BUILD_PLAN 2.9)](014-reports-blocking-favorites.md) | in progress |     |
+| 014 | [Reports, blocking and favorites (BUILD_PLAN 2.9)](014-reports-blocking-favorites.md) | review | #26 |
 | 015 | [Bookings (BUILD_PLAN 3.1)](015-bookings.md)                                   | ready  |     |
 | 016 | [Reviews and badges (BUILD_PLAN 3.2)](016-reviews.md)                          | ready  |     |
 | 017 | [Notifications and push (BUILD_PLAN 3.4)](017-notifications.md)                | ready  |     |
