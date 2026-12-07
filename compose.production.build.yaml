@@ -1,0 +1,27 @@
+# A local production run (docs/DEPLOY.md, Running it locally): the same stack with the image
+# built from this checkout instead of pulled from GHCR, and `web` on a host port.
+#   docker compose -p awez-prod --env-file .env.production -f compose.production.yaml -f compose.production.build.yaml up -d --build
+# APP_ENV_FILE names the same file, so the containers read it too.
+
+x-build: &build
+    image: 'awez-eh:local'
+    pull_policy: never
+    build:
+        context: .
+        target: app
+        args:
+            APP_REVISION: '${APP_REVISION:-local}'
+
+services:
+    release:
+        <<: *build
+    web:
+        <<: *build
+        ports:
+            - '${APP_PORT:-8088}:8080'
+    worker:
+        <<: *build
+    scheduler:
+        <<: *build
+    restore-drill:
+        <<: *build

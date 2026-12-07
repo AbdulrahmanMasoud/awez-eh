@@ -15,6 +15,7 @@ use App\Domains\Services\Jobs\RefreshBadges;
 use App\Domains\Web\Jobs\RefreshSitemap;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function (): void {
@@ -53,3 +54,10 @@ Schedule::command('awez:refill-search-text')->weeklyOn(0, '04:15');
 
 // `sitemap.xml` is built again every hour (step 4.0); a request reads the last one from the cache.
 Schedule::job(new RefreshSitemap)->hourly();
+
+// The database is dumped to the backups disk every night, in production only (step 4.4): a
+// developer's scheduler never fills a laptop with dumps.
+Schedule::command('awez:backup-database')
+    ->dailyAt(Config::string('awez.backups.at'))
+    ->timezone(Config::string('awez.backups.timezone'))
+    ->environments(['production']);

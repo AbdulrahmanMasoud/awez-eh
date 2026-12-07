@@ -26,6 +26,10 @@
 /public/vendor/scribe
 /storage/app/scribe
 /storage/app/private/scribe
+/resources/api-docs
+
+# Database backups on the local disk, and a local production run's settings
+/storage/backups
 
 # Tests and tools
 /.phpunit.cache

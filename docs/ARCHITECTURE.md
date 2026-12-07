@@ -137,6 +137,14 @@ The first version is a PWA on its own origin. The API answers cross-origin to th
 
 Links spread in Facebook and WhatsApp groups, so every published listing has a public page on the API's domain: `/p/{id}` (property), `/c/{id}` (craftsman), `/s/{id}` (place), `/u/{id}` (used item), with Open Graph and Twitter tags, a 1200×630 JPEG (the `share` conversion of its first photo), the main facts, and a button into the PWA (`AWEZ_WEB_APP_URL/properties/{id}` and the like). `GET /api/v1/{resource}/{id}/share` gives the link and a ready WhatsApp message. Index pages per section and district (`/properties-for-rent`, `/craftsmen/{district}`), a home page, `sitemap.xml` (rebuilt hourly, served from the cache) and `robots.txt` make them findable. All of it is Blade without JavaScript, session or cookie (`routes/pages.php`), built by `App\Domains\Web` from published rows only and without ever loading a listing's owner.
 
+## 9c. Production
+
+- One image (`Dockerfile`: PHP 8.5 with FPM, nginx, no development packages, the theme built in a Node stage, `www-data`), started four times by `compose.production.yaml`: `release` once per deploy, `web` on port 8080, `worker` (`default,notifications,media`) and `scheduler`, with PostgreSQL 18 + PostGIS and Redis. `docker/start` is the entry of each. Runbook: `docs/DEPLOY.md`.
+- `App\Support\Deploy\ProductionChecks` lists every unsafe or missing setting by its environment name; `awez:check-production` stops each container on one, and the web app refuses to boot.
+- `TrustConfiguredProxies` trusts `config('awez.http.trusted_proxies')` and believes `CF-Connecting-IP` only from Cloudflare's ranges. `/up` (`ShowHealthController`) reports the image's commit in `X-Revision`.
+- `App\Domains\Operations` (no tables): `BackUpDatabase` (pg_dump from one snapshot, a manifest with every table's rows, retention by `BackupRetention`) on the `backups` disk, and `DrillRestore`, which restores the latest backup into a `RestoreTarget` and compares it with the manifest.
+- Sentry is on only with a DSN; `ScrubSentryEvent` redacts every event and trace before it leaves. The Scribe docs are built in CI and served by `ShowApiDocsController` while `awez.docs.enabled`.
+
 ## 10. API conventions
 
 - Base path `/api/v1`, JSON only (whatever the client sends as `Accept`), `Accept-Language: ar|en` with Arabic as the default, answered with `Content-Language`.

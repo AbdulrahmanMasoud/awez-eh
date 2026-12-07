@@ -265,4 +265,67 @@ return [
         'urgent' => (bool) env('AWEZ_FEATURE_URGENT', true),
     ],
 
+    /*
+    | Behind a proxy (step 4.4). Dokploy's Traefik reaches the app on Docker's private networks:
+    | only an address in `trusted_proxies` may say who the visitor is and that the request came
+    | over HTTPS. Behind Cloudflare's proxy, Traefik hands the app the Cloudflare address it saw;
+    | the visitor is then read from CF-Connecting-IP, only when that address is in these ranges.
+    | Copied from https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6 on the
+    | date below; never fetched at runtime.
+    */
+    'http' => [
+        'trusted_proxies' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TRUSTED_PROXIES', '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7'))))),
+        'cloudflare' => [
+            'ranges_taken_on' => '2026-11-08',
+            'ranges' => [
+                '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+                '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+                '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+                '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+                '2a06:98c0::/29', '2c0f:f248::/32',
+            ],
+        ],
+    ],
+
+    /*
+    | The commit the production image was built from (the deploy workflow); `/up` names it in
+    | X-Revision and Sentry as the release. Empty in local builds.
+    */
+    'release' => [
+        'revision' => (string) env('APP_REVISION', ''),
+    ],
+
+    /*
+    | The API docs (Scribe), generated when the image is built and served read-only at /docs when
+    | this is on. Off by default: on for the app's developers.
+    */
+    'docs' => [
+        'enabled' => (bool) env('AWEZ_API_DOCS', false),
+    ],
+
+    /*
+    | The nightly database backup (docs/DEPLOY.md, Backups): a pg_dump and its manifest on the
+    | `backups` disk, which is R2 when BACKUP_S3_BUCKET is set and the server's volume until then.
+    | The newest backup of each of the last `keep_daily` days and `keep_weekly` weeks is kept.
+    | `drill` is the throwaway database the restore drill fills and empties.
+    */
+    'backups' => [
+        'at' => (string) env('BACKUP_AT', '03:15'),
+        'timezone' => (string) env('BACKUP_TIMEZONE', 'Africa/Cairo'),
+        'keep_daily' => (int) env('BACKUP_KEEP_DAILY', 14),
+        'keep_weekly' => (int) env('BACKUP_KEEP_WEEKLY', 8),
+        'disk' => 'backups',
+        'remote' => filled(env('BACKUP_S3_BUCKET')),
+        // Where pg_dump writes before the upload, and the drill downloads to.
+        'work_path' => storage_path('backups/work'),
+        'timeout_seconds' => 1800,
+        'drill' => [
+            'host' => env('RESTORE_DB_HOST'),
+            'port' => (int) env('RESTORE_DB_PORT', 5432),
+            'database' => env('RESTORE_DB_DATABASE'),
+            'username' => env('RESTORE_DB_USERNAME'),
+            'password' => env('RESTORE_DB_PASSWORD'),
+        ],
+    ],
+
 ];
