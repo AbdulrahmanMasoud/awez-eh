@@ -28,7 +28,7 @@ final class ListPlaceItemsController extends Controller
      *
      * @urlParam place string required The place's id. Example: 019ac3b0-22bb-7c33-9d44-0e55f66a7b8c
      *
-     * @response {"data": [{"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c04", "name": "قياس الضغط", "description": null, "section": "خدمات", "price": {"amount": "20.00", "currency": "EGP"}, "is_available": true, "photo": null}]}
+     * @response {"data": [{"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c04", "name": "قياس الضغط", "description": null, "section": "خدمات", "price": {"amount": "20.00", "currency": "EGP"}, "is_available": true, "photo": {"id": "019ac2f1-7b00-7c11-8d2e-3f4a5b6c7d94", "thumb_url": "https://media.awezeh.com/019ac2f1-7b00-7c11-8d2e-3f4a5b6c7d94/conversions/photo-thumb.webp", "large_url": "https://media.awezeh.com/019ac2f1-7b00-7c11-8d2e-3f4a5b6c7d94/conversions/photo-large.webp", "width": 1600, "height": 1200, "processing": false}}]}
      * @response 404 scenario="not_found" {"message": "لم نجد ما تبحث عنه.", "code": "not_found", "errors": {}}
      */
     public function __invoke(Request $request, Place $place, ListPlaceItems $listPlaceItems): AnonymousResourceCollection
