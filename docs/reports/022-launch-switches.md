@@ -16,6 +16,7 @@ Nothing was stopped. **Nothing was deployed**: no server, DNS, Dokploy, Meta, Go
 - **`awez:check-production`** (`ProductionChecks`, `LaunchSwitches`) reads the settings: Google's ids only while Google is on, WhatsApp's values only while WhatsApp is chosen, Firebase only for `fcm`. `log` stays refused.
 - **A banner on every panel page** while a temporary switch is on: the static code with its end in Cairo time, push off, Google off, demo accounts present.
 - **Demo content in production**: `awez:demo:load` needs `AWEZ_ALLOW_DEMO_CONTENT=true` and the typed confirmation "load demo content", refuses a database with listings or places, never makes the demo admin, marks its accounts `is_demo`, and removes the made-up phone numbers.
+- **The default name of a new account** read "مستخدم أوز إيه" since task 005; phone sign-in gives it to every new account, so it is now "مستخدم عاوز إيه", the brand's spelling (and the demo staff "فريق عاوز إيه"). Found in the website's real run.
 - **Docs**: `docs/DEPLOY.md` ("The minimum now", "Added later, in this order", "Demo content", "Before the public launch"), `docs/ARCHITECTURE.md`, `CLAUDE.md`, ADR 0010, DECISIONS 167, `.env.example`.
 
 ## Decisions for the owner

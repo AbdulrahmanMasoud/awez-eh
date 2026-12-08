@@ -126,7 +126,7 @@ it('names an account the provider gave no name for', function (): void {
         'id_token' => $this->tokens->apple('nonce-1'),
         'nonce' => 'nonce-1',
         'device_name' => 'iPhone',
-    ])->assertCreated()->assertJsonPath('data.user.name', 'مستخدم أوز إيه');
+    ])->assertCreated()->assertJsonPath('data.user.name', 'مستخدم عاوز إيه');
 });
 
 it('refuses an invalid token with one error that names no reason', function (): void {

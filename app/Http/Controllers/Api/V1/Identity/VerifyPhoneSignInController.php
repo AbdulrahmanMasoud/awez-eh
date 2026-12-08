@@ -24,7 +24,7 @@ final class VerifyPhoneSignInController extends Controller
      *
      * @unauthenticated
      *
-     * @response 201 scenario="a new account" {"data": {"token": "1|q8Zt3vN0bYk2cW5rT7uE9iO1pA4sD6fG8hJ0kL2m", "user": {"id": "019abf3c-7d2e-7a41-9c5b-2f8e1d6a4b30", "name": "مستخدم أوز إيه", "email": null, "phone": "+201012345678", "phone_verified_at": "2026-12-15T18:01:00Z", "needs_phone": false, "avatar_url": null, "locale": "ar", "district_id": null, "is_advertiser": false, "is_provider": false, "unread_notifications": 0, "created_at": "2026-12-15T18:01:00Z"}, "needs_phone": false}}
+     * @response 201 scenario="a new account" {"data": {"token": "1|q8Zt3vN0bYk2cW5rT7uE9iO1pA4sD6fG8hJ0kL2m", "user": {"id": "019abf3c-7d2e-7a41-9c5b-2f8e1d6a4b30", "name": "مستخدم عاوز إيه", "email": null, "phone": "+201012345678", "phone_verified_at": "2026-12-15T18:01:00Z", "needs_phone": false, "avatar_url": null, "locale": "ar", "district_id": null, "is_advertiser": false, "is_provider": false, "unread_notifications": 0, "created_at": "2026-12-15T18:01:00Z"}, "needs_phone": false}}
      * @response 403 scenario="account_suspended" {"message": "هذا الحساب موقوف. تواصل معنا لو تظن أن هذا خطأ.", "code": "account_suspended", "errors": {}}
      * @response 403 scenario="sign_in_method_disabled" {"message": "طريقة الدخول هذه متوقفة الآن. جرّب طريقة أخرى.", "code": "sign_in_method_disabled", "errors": {}}
      * @response 409 scenario="phone_confirmation_unavailable" {"message": "تأكيد الأرقام متوقف الآن. حاول مرة أخرى لاحقًا.", "code": "phone_confirmation_unavailable", "errors": {}}

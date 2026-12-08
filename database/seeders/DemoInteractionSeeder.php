@@ -139,7 +139,7 @@ final class DemoInteractionSeeder extends Seeder
         $this->faker = fake();
         $this->machine = new BookingStateMachine;
         // Answers for the platform: brokered conversations and viewings. Admin roles come in step 1.5.
-        $this->staff = User::factory()->create(['name' => 'فريق أوز إيه', 'email' => 'staff@awez-eh.test', 'is_demo' => true]);
+        $this->staff = User::factory()->create(['name' => 'فريق عاوز إيه', 'email' => 'staff@awez-eh.test', 'is_demo' => true]);
         // Demo accounts only: in production the real admins and the platform account are there too.
         $this->residents = User::query()->where('is_demo', true)->whereDoesntHave('provider')->whereKeyNot($this->staff->id)->get();
 
