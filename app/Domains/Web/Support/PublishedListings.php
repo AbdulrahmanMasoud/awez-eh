@@ -47,6 +47,14 @@ final class PublishedListings
         };
     }
 
+    /**
+     * Whether the listing is published, without loading it or what its page reads.
+     */
+    public static function has(ShareKind $kind, string $id): bool
+    {
+        return self::of($kind)->whereKey($id)->exists();
+    }
+
     public static function find(ShareKind $kind, string $id): Property|Provider|Place|UsedItem|null
     {
         $listing = self::of($kind)->whereKey($id)->first();

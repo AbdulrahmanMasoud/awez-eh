@@ -103,6 +103,7 @@ Grouped by who reads them. Every app container gets the same file; the grouping 
 | --- | --- |
 | `AWEZ_WEB_APP_ORIGINS` | `https://<app domain>`: the origins the API answers cross-origin. |
 | `AWEZ_WEB_APP_URL` | `https://<app domain>`: where "open in the app" leads. |
+| `AWEZ_WEB_REDIRECT_SHARE_PAGES` | Unset (off): the share pages are drawn here. `true` once the website draws listings itself: `/p|c|s|u/{id}` of a published listing answers a 301 to `AWEZ_WEB_APP_URL/properties/{id}` and the like; anything else still answers the 404 page. |
 | `AWEZ_PHONE_VERIFICATION_DRIVER`, `AWEZ_WHATSAPP_*` | The WhatsApp values of the list above. `log` is refused. |
 | `TRUSTED_PROXIES` | Unset. Docker's private networks are trusted, which is where Dokploy's Traefik is. |
 
