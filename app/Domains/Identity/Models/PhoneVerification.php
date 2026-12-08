@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Identity\Models;
 
+use App\Domains\Identity\Enums\PhonePurpose;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Policies\PhoneVerificationPolicy;
 use App\Support\Casts\PhoneNumberCast;
@@ -22,10 +23,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
 
 /**
- * A number being confirmed. It holds an HMAC of the code, never the code. Rows are kept after
- * they expire, because the rate limits count them.
+ * A number being confirmed, or signed in with (step 4.5: no account until it succeeds). It holds
+ * an HMAC of the code, never the code, and none with the static code, whose code is the panel's.
+ * Rows are kept after they expire, because the rate limits count them.
  */
-#[Fillable(['phone', 'driver', 'code_hash', 'expires_at', 'ip_address'])]
+#[Fillable(['phone', 'driver', 'purpose', 'code_hash', 'expires_at', 'ip_address'])]
 #[Hidden(['code_hash'])]
 #[UseFactory(PhoneVerificationFactory::class)]
 #[UsePolicy(PhoneVerificationPolicy::class)]
@@ -63,9 +65,11 @@ final class PhoneVerification extends Model
         return [
             'phone' => PhoneNumberCast::class,
             'driver' => PhoneVerificationDriver::class,
+            'purpose' => PhonePurpose::class,
             'attempts' => 'integer',
             'expires_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'signed_in_at' => 'datetime',
         ];
     }
 }

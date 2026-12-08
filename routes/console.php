@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Bookings\Jobs\DeclineStaleBookings;
 use App\Domains\Bookings\Jobs\FlagOverdueViewings;
 use App\Domains\Bookings\Jobs\SweepUrgent;
+use App\Domains\Identity\Jobs\EndStaticCode;
 use App\Domains\Identity\Jobs\SweepWhatsapp;
 use App\Domains\Media\Jobs\DeleteExpiredUploads;
 use App\Domains\Moderation\Jobs\DeleteDecidedDocuments;
@@ -36,6 +37,8 @@ Schedule::job(new FlagOverdueViewings)->hourly();
 Schedule::job(new SweepUrgent)->everyMinute();
 // WhatsApp messages nobody read are queued again; those older than 30 days are deleted.
 Schedule::job(new SweepWhatsapp)->everyTenMinutes();
+// The static code turns itself off at its end date (step 4.5).
+Schedule::job(new EndStaticCode)->everyFiveMinutes();
 Schedule::job(new EndStaleAvailabilities)->everyTenMinutes();
 
 // The craftsmen's earned badges are worked out again every night (step 3.2).

@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Domains\Identity\Enums\AdminRole;
 use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Support\AccessLog;
 use App\Domains\Identity\Support\AdminLog;
 use App\Domains\Identity\Support\AdminPermissions;
 use App\Filament\Navigation\AdminNavigationGroup;
@@ -116,7 +117,7 @@ final class ActivityLog extends Page implements HasTable
                         ->when($data['from'] ?? null, fn (Builder $query, mixed $from): Builder => is_string($from) ? $query->where('created_at', '>=', Date::parse($from, $timezone)->startOfDay()->utc()) : $query)
                         ->when($data['until'] ?? null, fn (Builder $query, mixed $until): Builder => is_string($until) ? $query->where('created_at', '<=', Date::parse($until, $timezone)->endOfDay()->utc()) : $query)),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('log_name', AdminLog::NAME));
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('log_name', [AdminLog::NAME, AccessLog::NAME]));
     }
 
     private function eventLabel(?string $event): string

@@ -10,6 +10,7 @@ return [
     // Phone confirmation on WhatsApp (step 4.3b): the message the app pre-fills, and our replies.
     'whatsapp' => [
         'message' => 'كود تأكيد عاوز إيه: :code',
+        'sign_in_message' => 'كود دخول عاوز إيه: :code',
         'replies' => [
             'confirmed' => 'تم تأكيد رقمك ✅ ارجع لتطبيق «عاوز إيه».',
             'code_unknown' => 'الكود ده مش صحيح أو انتهت صلاحيته. اطلب كود جديد من التطبيق وابعته تاني.',

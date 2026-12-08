@@ -17,6 +17,8 @@ final class AppConfig extends Data
      * @param  array<string, bool>  $features
      * @param  array{whatsapp: string, whatsapp_url: string}|null  $support
      * @param  array{max_file_size_mb: int, photos: array{property: int, provider_work: int, place: int, used_item: int, request: int}}  $media  The photo limits (MediaSettings), so the app refuses before it uploads.
+     * @param  array{google: bool, apple: bool, phone: bool}  $signIn  The ways to sign in that are on (SignInSettings).
+     * @param  bool  $push  False while nothing is sent (the `none` driver): the app does not ask for permission.
      */
     public function __construct(
         public readonly string $minimumAppVersion,
@@ -26,5 +28,7 @@ final class AppConfig extends Data
         public readonly ?array $support,
         public readonly string $appUrl,
         public readonly array $media,
+        public readonly array $signIn,
+        public readonly bool $push,
     ) {}
 }

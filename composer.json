@@ -8,6 +8,7 @@
         "php": "^8.5",
         "bezhansalleh/filament-shield": "^4.3",
         "brick/money": "^0.15.2",
+        "fakerphp/faker": "^1.23",
         "filament/filament": "^5.12",
         "filament/spatie-laravel-media-library-plugin": "^5.12",
         "firebase/php-jwt": "^7.2",
@@ -27,7 +28,6 @@
     },
     "require-dev": {
         "driftingly/rector-laravel": "^2.7",
-        "fakerphp/faker": "^1.23",
         "knuckleswtf/scribe": "^5.11",
         "larastan/larastan": "^3.15",
         "laravel-lang/lang": "^15.39",

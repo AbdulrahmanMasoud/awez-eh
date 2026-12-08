@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Identity\Settings\SignInSettings;
+use App\Support\Deploy\LaunchSwitches;
 use App\Support\Deploy\ProductionChecks;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\QueryException;
+use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 /**
  * Run by every container of the production image before it starts its part (docker/start): a
@@ -27,7 +31,7 @@ final class CheckProductionCommand extends Command
             return self::SUCCESS;
         }
 
-        $problems = new ProductionChecks($config)->problems();
+        $problems = new ProductionChecks($config)->problems($this->switches($config));
 
         if ($problems === []) {
             $this->components->info('Production settings: nothing to fix.');
@@ -39,5 +43,21 @@ final class CheckProductionCommand extends Command
         $this->components->bulletList($problems);
 
         return self::FAILURE;
+    }
+
+    /**
+     * The panel's sign-in switches (step 4.5). `release` runs this before the migrations, so on a
+     * first deploy the settings are not there yet: their first values are checked instead, the
+     * ones the migration will write.
+     */
+    private function switches(Repository $config): LaunchSwitches
+    {
+        try {
+            return $this->laravel->make(SignInSettings::class)->switches();
+        } catch (MissingSettings|QueryException) {
+            $this->components->warn('Sign-in settings are not in the database yet: checking their first values.');
+
+            return LaunchSwitches::firstValues($config, $this->laravel->environment());
+        }
     }
 }

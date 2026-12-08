@@ -1,6 +1,6 @@
 # Deploying Awez Eh
 
-How the backend reaches the server, what the owner sets up once, and what to do on every later deploy. It was written with task 021 (step 4.4), which stops before any real deployment: nothing here has been run on a server yet. What was run is the same image and the same compose file on a laptop (Running it locally), and the report `docs/reports/021-production.md` has that run's output.
+How the backend reaches the server, what the owner sets up once, and what to do on every later deploy. It was written with task 021 (step 4.4) and task 022 (step 4.5, the launch switches), which stop before any real deployment: nothing here has been run on a server yet. What was run is the same image and the same compose file on a laptop (Running it locally), and the report `docs/reports/021-production.md` has that run's output.
 
 Names in angle brackets are the owner's to choose. `<api domain>` is the address the backend answers on (for example `api.awezeh.com`); `<app domain>` is the PWA's (for example `awezeh.com`).
 
@@ -23,20 +23,30 @@ No service publishes a host port. Volumes: `pgsql`, `redis`, `storage-app` (phot
 
 ## Before the first deploy: accounts and values
 
-Nothing below exists yet. Each line is one thing the owner creates, and the environment names it fills.
+Production starts with the minimum below (step 4.5, ADR 0010); everything else is added later, each by setting its values and turning its switch on in the panel. Nothing below exists yet.
+
+### The minimum now
 
 1. **A server** with Dokploy (x86-64, 4 GB of memory or more, Docker's default networks). The image is built for `linux/amd64` only.
 2. **Two DNS names** pointing at it: `<api domain>` for this backend, `<app domain>` for the PWA (its own repository and deploy).
-3. **Google sign-in** (ADR 0003): the OAuth client ids of the web, Android and iOS clients → `AWEZ_GOOGLE_CLIENT_IDS` (comma separated). Apple, when the iOS app ships: the bundle id → `AWEZ_APPLE_CLIENT_IDS`.
-4. **Firebase** (task 017, push): a project, its service account's JSON key → `FIREBASE_CREDENTIALS_BASE64` (`base64 -w0 key.json`), and `AWEZ_PUSH_DRIVER=fcm`. The app refuses to start in production with `AWEZ_PUSH_DRIVER=log`.
-5. **Meta's WhatsApp Cloud API** (task 019, confirming phone numbers): a business number → `AWEZ_WHATSAPP_NUMBER` (digits with the country code); the Meta app's secret → `AWEZ_WHATSAPP_APP_SECRET`; a verify token you invent → `AWEZ_WHATSAPP_VERIFY_TOKEN`; for replies `AWEZ_WHATSAPP_CLIENT=cloud`, the number's id → `AWEZ_WHATSAPP_PHONE_NUMBER_ID` and a permanent system-user token → `AWEZ_WHATSAPP_ACCESS_TOKEN`; and `AWEZ_PHONE_VERIFICATION_DRIVER=whatsapp_inbound`. In Meta: WhatsApp → Configuration → Webhooks, callback `https://<api domain>/webhooks/whatsapp`, the verify token, the field `messages`.
-6. **Cloudflare R2** (optional at first; photos then live on the server's `storage-app` volume):
+3. **The values of section 4 (Environment variables)** but those marked "Later": the app key, the database, the domains, the platform account's address, the support number. No Google, Apple, Meta or Firebase value.
+
+With only these, the panel's إعدادات الدخول (النظام) starts with phone sign-in on, Google and Apple off, and numbers confirmed with **the static code**, which has no code yet: set it after the first deploy (step 6). Push is `none`: notifications are kept in the app, nothing is sent. Every panel page says so in a yellow line until each is replaced.
+
+### Added later, in this order
+
+Each is independent; the order is the one that removes the yellow lines soonest.
+
+1. **Meta's WhatsApp Cloud API** (task 019, confirming numbers and phone sign-in): a business number → `AWEZ_WHATSAPP_NUMBER` (digits with the country code); the Meta app's secret → `AWEZ_WHATSAPP_APP_SECRET`; a verify token you invent → `AWEZ_WHATSAPP_VERIFY_TOKEN`; for replies `AWEZ_WHATSAPP_CLIENT=cloud`, the number's id → `AWEZ_WHATSAPP_PHONE_NUMBER_ID` and a permanent system-user token → `AWEZ_WHATSAPP_ACCESS_TOKEN`. In Meta: WhatsApp → Configuration → Webhooks, callback `https://<api domain>/webhooks/whatsapp`, the verify token, the field `messages`. Deploy, then إعدادات الدخول → confirmation → **WhatsApp**. The static code ends then (or at its end date).
+2. **Google sign-in** (ADR 0003): the OAuth client ids of the web, Android and iOS clients → `AWEZ_GOOGLE_CLIENT_IDS` (comma separated). Deploy, then إعدادات الدخول → **Google** on. Apple, when the iOS app ships: the bundle id → `AWEZ_APPLE_CLIENT_IDS`, then **Apple** on. The panel refuses either switch while its ids are missing.
+3. **Firebase** (task 017, push): a project, its service account's JSON key → `FIREBASE_CREDENTIALS_BASE64` (`base64 -w0 key.json`), and `AWEZ_PUSH_DRIVER=fcm`. Deploy. The app asks residents for notification permission from then on.
+4. **Cloudflare R2** (photos then leave the server's `storage-app` volume):
     - a public bucket for photos with a custom domain → `R2_BUCKET`, `R2_PUBLIC_URL`;
     - a private bucket for documents → `R2_PRIVATE_BUCKET`;
     - one API token limited to those two buckets (Object Read & Write) → `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and the account's S3 endpoint → `R2_ENDPOINT`;
     - then `MEDIA_DISK=r2` and `MEDIA_PRIVATE_DISK=r2_private`. Photos uploaded before the switch stay on the volume: switch before real residents upload, or copy `storage/app/public` and `storage/app/private` to the buckets first (`rclone`).
     - a third bucket for backups with its own token → `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` (Backups).
-7. **Sentry** (optional): a Laravel project's DSN → `SENTRY_LARAVEL_DSN`. With no DSN the SDK sends nothing.
+5. **Sentry**: a Laravel project's DSN → `SENTRY_LARAVEL_DSN`. With no DSN the SDK sends nothing.
 
 ## First deploy, step by step
 
@@ -89,12 +99,13 @@ Grouped by who reads them. Every app container gets the same file; the grouping 
 | `LOG_LEVEL` | `info` |
 | `SCOUT_DRIVER` | `pgtrgm` |
 | `AWEZ_SIGN_IN_FAKE` | `false` (refused otherwise) |
-| `AWEZ_GOOGLE_CLIENT_IDS`, `AWEZ_APPLE_CLIENT_IDS` | At least one client id (refused with none). |
+| `AWEZ_GOOGLE_CLIENT_IDS`, `AWEZ_APPLE_CLIENT_IDS` | Later: unset while Google and Apple are off in إعدادات الدخول (refused only while the switch is on). |
 | `AWEZ_PLATFORM_ACCOUNT_EMAIL` | The address of the account that owns brokered properties. |
 | `AWEZ_SUPPORT_WHATSAPP` | The support number, digits with the country code. |
 | `AWEZ_APP_MIN_VERSION` | The oldest app version still supported. |
 | `MEDIA_DISK`, `MEDIA_PRIVATE_DISK`, `R2_*` | Unset for the server's volume; the R2 values of the list above otherwise (refused when a chosen R2 disk lacks one). |
 | `SENTRY_LARAVEL_DSN`, `SENTRY_TRACES_SAMPLE_RATE` | The DSN, and `0.1` to trace one request in ten for slowness. Unset: nothing is sent. |
+| `AWEZ_ALLOW_DEMO_CONTENT` | Unset (off). `true` only while loading the demo city (Demo content), then off again. |
 | `AWEZ_API_DOCS` | `true` to serve the API docs at `/docs`. Unset in production unless the app's developers need them: they describe every endpoint to anyone. |
 
 **`web`**
@@ -104,14 +115,15 @@ Grouped by who reads them. Every app container gets the same file; the grouping 
 | `AWEZ_WEB_APP_ORIGINS` | `https://<app domain>`: the origins the API answers cross-origin. |
 | `AWEZ_WEB_APP_URL` | `https://<app domain>`: where "open in the app" leads. |
 | `AWEZ_WEB_REDIRECT_SHARE_PAGES` | Unset (off): the share pages are drawn here. `true` once the website draws listings itself: `/p|c|s|u/{id}` of a published listing answers a 301 to `AWEZ_WEB_APP_URL/properties/{id}` and the like; anything else still answers the 404 page. |
-| `AWEZ_PHONE_VERIFICATION_DRIVER`, `AWEZ_WHATSAPP_*` | The WhatsApp values of the list above. `log` is refused. |
+| `AWEZ_WHATSAPP_*` | Later: the WhatsApp values of the list above (needed only once إعدادات الدخول chooses WhatsApp). |
+| `AWEZ_PHONE_VERIFICATION_DRIVER` | Unset: the panel chooses. `log` is refused. |
 | `TRUSTED_PROXIES` | Unset. Docker's private networks are trusted, which is where Dokploy's Traefik is. |
 
 **`worker`**
 
 | Name | Value |
 | --- | --- |
-| `AWEZ_PUSH_DRIVER`, `FIREBASE_CREDENTIALS_BASE64` | `fcm` and the service account. `log` is refused. |
+| `AWEZ_PUSH_DRIVER`, `FIREBASE_CREDENTIALS_BASE64` | Unset (`none`) until Firebase exists; then `fcm` and the service account. `log` is refused. |
 | `AWEZ_WHATSAPP_CLIENT`, `AWEZ_WHATSAPP_PHONE_NUMBER_ID`, `AWEZ_WHATSAPP_ACCESS_TOKEN` | `cloud` and its two values, for replies. |
 
 **`scheduler`**
@@ -140,6 +152,8 @@ php artisan awez:create-admin --name="<your name>" --email=<you@example.com> --r
 
 `awez:platform-account` creates the account named by `AWEZ_PLATFORM_ACCOUNT_EMAIL`, which owns the properties the platform brokers. `awez:create-admin` asks for the password; sign in at `https://<api domain>/admin`. Other roles: `moderator`, `data_entry`, `sales`.
 
+Then **the static code**, while WhatsApp is not set up: panel → النظام → إعدادات الدخول → confirmation **كود ثابت**: type a code of 6 to 12 digits (it is never shown again: keep it in your password manager), the team's numbers (01xxxxxxxxx, one per tag), and an end at most 30 days ahead. Leave "أي رقم" off unless everyone should get in with the code: it shows a red warning for a reason. Each sign-in with it is in سجل النشاط. It switches itself off at its end; set a new one, or WhatsApp, before then.
+
 The reference data (cities, districts, trades, categories) is already there: `release` seeds what is missing on every deploy.
 
 ### 7. Cloudflare, when the proxy is turned on
@@ -160,6 +174,31 @@ Keep the record **DNS only** until Let's Encrypt's certificate is issued. With t
 6. `/docs` answers 404 unless `AWEZ_API_DOCS=true`.
 7. From the `scheduler` container: `php artisan awez:backup-database`, then on the host `bin/restore-drill` (Backups). Do it on the first day, not after the first loss.
 8. Sentry, when set: `php artisan sentry:test` from the `web` container shows an event in the project.
+
+## Demo content
+
+To show a lived-in app before the launch, on an empty database (no listings or places yet):
+
+1. Environment tab: `AWEZ_ALLOW_DEMO_CONTENT=true`, deploy.
+2. From the `web` container's terminal: `php artisan awez:demo:load`, and type `load demo content` when asked. It makes 30 residents, 40 craftsmen, 40 places, listings, requests, conversations and bookings, all made up, with no phone numbers and no demo admin. Every panel page shows "بيانات تجريبية" while they exist.
+3. Environment tab: remove `AWEZ_ALLOW_DEMO_CONTENT`, deploy.
+
+Demo accounts are marked (`users.is_demo`), but their listings, chats and bookings are spread across many tables: they are not removed one by one. Before the public launch the database starts afresh (next section).
+
+## Before the public launch
+
+Do these in order, on the day, after the last demo.
+
+1. **The switches off.** إعدادات الدخول: confirmation **WhatsApp** (Added later, 1), Google on when its ids are set, and the static code cleared by choosing WhatsApp (or let it end). `AWEZ_PUSH_DRIVER=fcm` once Firebase exists. No yellow line is left on the panel but the ones you chose to keep.
+2. **A fresh database**, when demo content was loaded (it is not cleaned row by row):
+    1. Take a last backup if anything in it matters: `php artisan awez:backup-database` from the `scheduler` container.
+    2. Dokploy → the service → **Stop**.
+    3. On the host, in Dokploy's copy of the repository (the directory of `compose.production.yaml`): `docker compose ls` to read the project's name, then `docker volume ls | grep <project>` and `docker volume rm <project>_pgsql <project>_redis` (the database, and the queues, cache and sessions that belonged to it). Remove `<project>_storage-app` too if photos live on the volume (demo photos only; R2 buckets are emptied in Cloudflare).
+    4. Check the Environment tab: `AWEZ_ALLOW_DEMO_CONTENT` is gone.
+    5. Dokploy → **Deploy**. PostgreSQL starts empty; `release` migrates, seeds the reference data and creates إعدادات الدخول from the environment's values.
+    6. The first accounts again (step 6): `awez:platform-account`, `awez:create-admin`, and the confirmation method in إعدادات الدخول.
+    7. The checks after the deploy (step 8), and the panel's yellow line gone or showing only what you chose.
+3. **A backup and the drill** on the fresh database (Backups).
 
 ## Every later deploy
 
@@ -232,7 +271,7 @@ On when `SENTRY_LARAVEL_DSN` is set. Each event carries the release (the image's
 
 ## Running it locally
 
-The same stack on a laptop, with the image built from the checkout and `web` on a host port. It needs a `.env.production` (git-ignored) with fake values: copy the names from Environment variables, with `APP_ENV_FILE=.env.production`, `APP_URL=https://localhost`, any `DB_*`, and placeholders for the client id, the WhatsApp values and the Firebase JSON. Never real keys.
+The same stack on a laptop, with the image built from the checkout and `web` on a host port. It needs a `.env.production` (git-ignored) with fake values: copy the names from Environment variables, with `APP_ENV_FILE=.env.production`, `APP_URL=https://localhost` and any `DB_*`; the minimum needs no client id, WhatsApp value or Firebase JSON. Never real keys. The panel cannot be used from a browser this way (production sends it to `https://localhost`); the API answers plain http on port 8088.
 
 ```
 docker compose -p awez-prod --env-file .env.production -f compose.production.yaml -f compose.production.build.yaml up -d --build

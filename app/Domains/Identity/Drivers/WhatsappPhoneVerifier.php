@@ -31,15 +31,18 @@ final readonly class WhatsappPhoneVerifier implements PhoneVerifier
         return PhoneVerificationDriver::WhatsappInbound;
     }
 
-    public function start(User $user, ?PhoneNumber $phone, string $ipAddress): PhoneChallenge
+    public function start(?User $user, ?PhoneNumber $phone, string $ipAddress): PhoneChallenge
     {
         $issued = $this->codes->issue($user, $phone, $this->driver(), $ipAddress);
-        // In the resident's language: they read it before pressing send.
-        $message = (string) __('identity.whatsapp.message', ['code' => $issued->code], $user->locale->value);
+        // In the resident's language, saying what the code is for: they read it before pressing send.
+        $message = $user instanceof User
+            ? (string) __('identity.whatsapp.message', ['code' => $issued->code], $user->locale->value)
+            : (string) __('identity.whatsapp.sign_in_message', ['code' => $issued->code]);
 
         return PhoneChallenge::whatsapp(
             "https://wa.me/{$this->businessNumber}?text=".rawurlencode($message),
             $issued->verification->expires_at,
+            $user instanceof User ? null : $issued->verification->id,
         );
     }
 }

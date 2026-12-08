@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Domains\Identity\Contracts\WhatsappClient;
+use App\Domains\Identity\Settings\SignInSettings;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -31,11 +32,12 @@ final class WhatsappWebhook implements WhatsappClient
     /** How many of the next sends fail, as when WhatsApp cannot be reached. */
     public int $failures = 0;
 
-    /** The settings a deployment gives, for the driver and the webhook. */
+    /** The settings a deployment gives, for the driver and the webhook; the panel chooses WhatsApp. */
     public static function configure(): void
     {
+        SignInSettings::fake(['confirmation' => 'whatsapp_inbound']);
         config([
-            'awez.phone_verification.driver' => 'whatsapp_inbound',
+            'awez.phone_verification.driver' => 'settings',
             'awez.whatsapp.number' => self::OUR_NUMBER,
             'awez.whatsapp.app_secret' => self::APP_SECRET,
             'awez.whatsapp.verify_token' => self::VERIFY_TOKEN,

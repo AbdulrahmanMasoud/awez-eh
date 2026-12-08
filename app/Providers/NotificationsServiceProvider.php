@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Domains\Notifications\Contracts\PushDriver;
 use App\Domains\Notifications\Drivers\FcmPushDriver;
 use App\Domains\Notifications\Drivers\LogPushDriver;
+use App\Domains\Notifications\Drivers\NonePushDriver;
 use App\Domains\Notifications\Enums\PushDriverName;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Log\LogManager;
@@ -25,6 +26,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->bind(fn (Application $app): PushDriver => match (PushDriverName::from(Config::string('awez.push.driver'))) {
             PushDriverName::Log => new LogPushDriver($app->make(LogManager::class)->channel('push')),
             PushDriverName::Fcm => new FcmPushDriver($app->make(Messaging::class)),
+            PushDriverName::None => new NonePushDriver,
         });
     }
 }

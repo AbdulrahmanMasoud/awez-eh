@@ -89,6 +89,9 @@ final class AdminPermissions
     /** إعدادات المستعجل: availability, rounds, the answer window and limits (UrgentSettings, page UrgentRequestSettings). */
     public const string URGENT_SETTINGS = 'View:UrgentRequestSettings';
 
+    /** إعدادات الدخول: the ways to sign in and how numbers are confirmed (SignInSettings, page SignInSettingsPage, step 4.5). */
+    public const string SIGN_IN_SETTINGS = 'View:SignInSettingsPage';
+
     /** المراجعة: the queue of everything waiting for review. */
     public const string REVIEW_QUEUE = 'View:ReviewQueue';
 
@@ -162,6 +165,7 @@ final class AdminPermissions
             self::REVIEW_SETTINGS,
             self::URGENT_REQUESTS,
             self::URGENT_SETTINGS,
+            self::SIGN_IN_SETTINGS,
         ];
     }
 

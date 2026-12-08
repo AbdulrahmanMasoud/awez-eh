@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1\Identity;
 
+use App\Domains\Identity\Contracts\PhoneVerifier;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Http\SignedInRequest;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\RequiredIf;
 
@@ -28,7 +28,7 @@ final class StartPhoneVerificationRequest extends FormRequest
     {
         return [
             // On WhatsApp the number may be left out: the one that sends the code is confirmed.
-            'phone' => [Rule::requiredIf(Config::string('awez.phone_verification.driver') !== PhoneVerificationDriver::WhatsappInbound->value), 'nullable', 'string', 'max:32'],
+            'phone' => [Rule::requiredIf(fn (): bool => resolve(PhoneVerifier::class)->driver() !== PhoneVerificationDriver::WhatsappInbound), 'nullable', 'string', 'max:32'],
         ];
     }
 

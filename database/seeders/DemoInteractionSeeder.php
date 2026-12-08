@@ -47,7 +47,6 @@ use Faker\Generator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\App;
 use LogicException;
 
 /**
@@ -133,15 +132,16 @@ final class DemoInteractionSeeder extends Seeder
 
     public function run(): void
     {
-        if (! App::environment(DemoContentSeeder::ENVIRONMENTS)) {
-            throw new LogicException('Demo content is made up: it is seeded in local and testing only.');
+        if (! DemoContentSeeder::allowed()) {
+            throw new LogicException('Demo content is made up: it is seeded in local and testing, or through awez:demo:load.');
         }
 
         $this->faker = fake();
         $this->machine = new BookingStateMachine;
         // Answers for the platform: brokered conversations and viewings. Admin roles come in step 1.5.
-        $this->staff = User::factory()->create(['name' => 'فريق أوز إيه', 'email' => 'staff@awez-eh.test']);
-        $this->residents = User::query()->whereDoesntHave('provider')->whereKeyNot($this->staff->id)->get();
+        $this->staff = User::factory()->create(['name' => 'فريق أوز إيه', 'email' => 'staff@awez-eh.test', 'is_demo' => true]);
+        // Demo accounts only: in production the real admins and the platform account are there too.
+        $this->residents = User::query()->where('is_demo', true)->whereDoesntHave('provider')->whereKeyNot($this->staff->id)->get();
 
         $this->seedConversations();
         $this->seedBookings();

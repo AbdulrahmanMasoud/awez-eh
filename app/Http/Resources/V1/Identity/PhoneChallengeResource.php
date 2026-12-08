@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * What the app does next: `code` (ask for `length` digits) or `whatsapp` (open `link`, then
- * poll GET me).
+ * poll GET me, or for a sign-in the challenge).
  *
  * @property PhoneChallenge $resource
  */
@@ -33,6 +33,8 @@ final class PhoneChallengeResource extends JsonResource
                 PhoneChallengeMethod::Code => ['length' => $challenge->length],
                 PhoneChallengeMethod::Whatsapp => ['link' => $challenge->link],
             },
+            // A sign-in on WhatsApp: the app polls GET auth/phone/challenges/{challenge_id}.
+            ...($challenge->challengeId === null ? [] : ['challenge_id' => $challenge->challengeId]),
         ];
     }
 

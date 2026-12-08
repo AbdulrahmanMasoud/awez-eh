@@ -22,7 +22,7 @@ final class ConfirmPhoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'digits:6'],
+            'code' => ['required', 'string', 'digits_between:6,12'],
         ];
     }
 
@@ -32,7 +32,7 @@ final class ConfirmPhoneRequest extends FormRequest
     public function bodyParameters(): array
     {
         return [
-            'code' => ['description' => 'The six-digit code.', 'example' => '483920'],
+            'code' => ['description' => 'The code: six digits, or the static code the platform gave (6 to 12 digits).', 'example' => '483920'],
         ];
     }
 }

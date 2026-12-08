@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\IdTokens;
+use Tests\Support\SignInSwitches;
 
 beforeEach(function (): void {
     Date::setTestNow('2026-11-25 18:00:00');
@@ -172,4 +173,15 @@ it('signs in with the fake driver when it is on', function (): void {
 
 it('refuses the fake token while the fake driver is off', function (): void {
     signInWithGoogle('fake:mona@example.com')->assertUnauthorized()->assertJsonPath('code', 'invalid_identity_token');
+});
+
+it('refuses Google and Apple while their method is off in إعدادات الدخول', function (): void {
+    SignInSwitches::methods(['google' => false, 'apple' => false, 'phone' => true]);
+
+    signInWithGoogle($this->tokens->google())->assertForbidden()->assertJsonPath('code', 'sign_in_method_disabled');
+    $this->postJson('/api/v1/auth/apple', ['id_token' => $this->tokens->apple(), 'nonce' => 'n', 'device_name' => 'iPhone'])
+        ->assertForbidden()
+        ->assertJsonPath('code', 'sign_in_method_disabled');
+
+    expect(User::query()->count())->toBe(0);
 });
