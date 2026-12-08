@@ -245,6 +245,10 @@ return [
         'sitemap_listings_per_kind' => 10_000,
         // Browsers and link previews may keep a public page this long.
         'page_cache_seconds' => 300,
+        // Once the website draws listings itself (with their preview tags), a share page of a
+        // published listing answers a 301 to its address there (`app_url`/properties/{id} and the
+        // like) instead of drawing it here. Anything not published still answers the 404 page.
+        'redirect_share_pages' => (bool) env('AWEZ_WEB_REDIRECT_SHARE_PAGES', false),
     ],
 
     /*
