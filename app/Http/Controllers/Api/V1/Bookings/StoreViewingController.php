@@ -25,9 +25,14 @@ final class StoreViewingController extends Controller
      * number; one booking not yet over per property, 5 in all (settings). Nobody books their own
      * property, and a property whose owner blocked the resident (or the other way) is not there.
      *
+     * The example is a viewing of an owner's property and shows every field a booking can carry,
+     * objects as objects: a viewing's `estimated_price` and `review` are null, and it has no
+     * `address`. Of a brokered property, `counterpart` is the platform: `is_platform` true, no
+     * `id`, `member_since` null.
+     *
      * @urlParam property string required The property's id. Example: 019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c31
      *
-     * @response 201 {"data": {"id": "019ad1c0-22bb-7c33-9d44-5e66f77a8b02", "kind": "property_viewing", "status": "requested", "scheduled_at": "2026-12-12T13:00:00Z", "role": "resident", "subject": {"type": "property", "id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c31", "title": "شقة 120 متر في الحي الثاني"}, "resident": {"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c21", "name": "منى إبراهيم", "avatar_url": null, "member_since": "2026-11-20", "has_confirmed_phone": true}, "counterpart": {"is_platform": true, "name": "عاوز إيه", "avatar_url": null, "member_since": null, "has_confirmed_phone": true}, "note": null, "estimated_price": null, "is_urgent": false, "request_reply_id": null, "allowed_actions": ["cancel", "reschedule"], "created_at": "2026-12-08T09:00:00Z"}}
+     * @response 201 {"data": {"id": "019ad1c0-22bb-7c33-9d44-5e66f77a8b02", "kind": "property_viewing", "status": "requested", "scheduled_at": "2026-12-12T13:00:00Z", "role": "resident", "subject": {"type": "property", "id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c31", "title": "شقة 120 متر في الحي الثاني"}, "resident": {"id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c21", "name": "منى إبراهيم", "avatar_url": null, "member_since": "2026-11-20", "has_confirmed_phone": true}, "counterpart": {"is_platform": false, "id": "019ac0d2-4b1e-7c3a-8f21-5d6e7a8b9c32", "name": "أحمد سامي", "avatar_url": null, "member_since": "2026-10-15", "has_confirmed_phone": true}, "note": null, "estimated_price": {"amount": "350.00", "currency": "EGP"}, "is_urgent": false, "request_reply_id": null, "allowed_actions": ["cancel", "reschedule"], "review": {"id": "019ad2c0-22bb-7c33-9d44-5e66f77a8b01", "rating": 5}, "can_review": false, "created_at": "2026-12-08T09:00:00Z"}}
      * @response 401 scenario="unauthenticated" {"message": "سجّل الدخول أولًا.", "code": "unauthenticated", "errors": {}}
      * @response 403 scenario="phone_required" {"message": "أكّد رقم موبايلك الأول.", "code": "phone_required", "errors": {}}
      * @response 404 scenario="not_found" {"message": "لم نجد ما تبحث عنه.", "code": "not_found", "errors": {}}

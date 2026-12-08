@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domains\Bookings\Enums\BookingActor;
+use App\Domains\Bookings\Enums\BookingEventKind;
+use App\Domains\Bookings\Enums\BookingStatus;
+use App\Domains\Bookings\Models\Booking;
+use App\Domains\Bookings\Models\BookingEvent;
+use App\Domains\Bookings\Models\UrgentDispatch;
 use App\Domains\Geography\Models\District;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marketplace\Models\UsedItem;
+use App\Domains\Media\Models\Media;
 use App\Domains\Places\Models\Place;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\Requests\Enums\RequestArea;
@@ -12,6 +19,20 @@ use App\Domains\Requests\Models\RequestMatch;
 use App\Domains\Requests\Models\RequestReply;
 use App\Domains\Requests\Models\ServiceRequest;
 use App\Domains\Services\Models\Provider;
+use App\Http\Controllers\Api\V1\Bookings\AcceptUrgentOfferController;
+use App\Http\Controllers\Api\V1\Bookings\DeclineUrgentRequestController;
+use App\Http\Controllers\Api\V1\Bookings\ListIncomingBookingsController;
+use App\Http\Controllers\Api\V1\Bookings\ListOwnBookingsController;
+use App\Http\Controllers\Api\V1\Bookings\ListUrgentJobsController;
+use App\Http\Controllers\Api\V1\Bookings\MoveBookingController;
+use App\Http\Controllers\Api\V1\Bookings\OfferOnUrgentRequestController;
+use App\Http\Controllers\Api\V1\Bookings\RescheduleBookingController;
+use App\Http\Controllers\Api\V1\Bookings\ShowBookingController;
+use App\Http\Controllers\Api\V1\Bookings\ShowUrgentRequestController;
+use App\Http\Controllers\Api\V1\Bookings\ShowUrgentStatsController;
+use App\Http\Controllers\Api\V1\Bookings\StoreUrgentRequestController;
+use App\Http\Controllers\Api\V1\Bookings\StoreViewingController;
+use App\Http\Controllers\Api\V1\Bookings\StoreVisitController;
 use App\Http\Controllers\Api\V1\Favorites\ListFavoritesController;
 use App\Http\Controllers\Api\V1\Marketplace\ListUsedItemsController;
 use App\Http\Controllers\Api\V1\Marketplace\ShowUsedItemController;
@@ -25,9 +46,17 @@ use App\Http\Controllers\Api\V1\Requests\ListRepliedRequestsController;
 use App\Http\Controllers\Api\V1\Requests\ListRequestsForMeController;
 use App\Http\Controllers\Api\V1\Requests\ShowRequestController;
 use App\Http\Controllers\Api\V1\Requests\UpdateReplyController;
+use App\Http\Controllers\Api\V1\Reviews\ListProviderReviewsController;
+use App\Http\Controllers\Api\V1\Reviews\ReplyToReviewController;
+use App\Http\Controllers\Api\V1\Reviews\StoreReviewController;
+use App\Http\Controllers\Api\V1\Reviews\UpdateReviewController;
 use App\Http\Controllers\Api\V1\Search\SearchEverythingController;
 use App\Http\Controllers\Api\V1\Services\ListProvidersController;
+use App\Http\Controllers\Api\V1\Services\SetOwnProviderAvailabilityController;
+use App\Http\Controllers\Api\V1\Services\ShowOwnProviderController;
 use App\Http\Controllers\Api\V1\Services\ShowProviderController;
+use App\Http\Controllers\Api\V1\Services\StoreProviderController;
+use App\Http\Controllers\Api\V1\Services\UpdateProviderController;
 use Brick\Money\Money;
 use Database\Factories\Support\SadatCity;
 
@@ -38,7 +67,7 @@ use Database\Factories\Support\SadatCity;
  */
 
 /**
- * The first documented 200 answer of a controller.
+ * The first documented success answer of a controller (200, or the 201 of a store).
  *
  * @param  class-string  $controller
  * @return array<string, mixed>
@@ -47,7 +76,7 @@ function documentedAnswer(string $controller): array
 {
     $comment = (string) new ReflectionMethod($controller, '__invoke')->getDocComment();
 
-    expect(preg_match('/^\s*\* @response (\{.*)$/m', $comment, $found))->toBe(1);
+    expect(preg_match('/^\s*\* @response (?:20\d )?(\{.*)$/m', $comment, $found))->toBe(1);
 
     return json_decode($found[1], true, flags: JSON_THROW_ON_ERROR);
 }
@@ -62,6 +91,16 @@ function undocumented(mixed $real, mixed $documented, string $path = ''): array
     // An example that shows `null` where the answer can hold an object types it as a string.
     if (is_array($real) && $real !== [] && $documented === null) {
         return ["{$path} (null)"];
+    }
+
+    // An example that shows `[]` where the answer holds rows leaves their fields unknown.
+    if (is_array($real) && array_is_list($real) && $real !== [] && $documented === []) {
+        return ["{$path} (empty)"];
+    }
+
+    // An example that shows `null` or a string where the answer holds a number types it as a string.
+    if ((is_int($real) || is_float($real)) && ! is_int($documented) && ! is_float($documented)) {
+        return ["{$path} (not a number)"];
     }
 
     if (! is_array($real) || ! is_array($documented) || $real === [] || $documented === []) {
@@ -85,6 +124,32 @@ function undocumented(mixed $real, mixed $documented, string $path = ''): array
     }
 
     return $missing;
+}
+
+/**
+ * A list's first row, or the answer itself.
+ */
+function firstRow(mixed $answer): mixed
+{
+    return is_array($answer) && array_is_list($answer) ? ($answer[0] ?? null) : $answer;
+}
+
+/**
+ * What each example lacks of one real answer: a list is compared by its first row.
+ *
+ * @param  list<class-string>  $controllers
+ * @return array<string, list<string>>
+ */
+function undocumentedIn(mixed $real, array $controllers): array
+{
+    $missing = [];
+
+    foreach ($controllers as $controller) {
+        $documented = documentedAnswer($controller)['data'];
+        $missing[class_basename($controller)] = undocumented(firstRow($real), firstRow($documented));
+    }
+
+    return array_filter($missing);
 }
 
 it('documents every field of a list row and of a page', function (string $list, string $show, string $path): void {
@@ -150,6 +215,92 @@ it('documents every field of the requests and their replies, objects as objects'
     $missing['edited reply'] = undocumented($edited, documentedAnswer(UpdateReplyController::class)['data']);
 
     expect(array_filter($missing))->toBe([]);
+});
+
+it('documents every field of the bookings and the reviews, objects as objects', function (): void {
+    $resident = User::factory()->withPhone()->create();
+    $craftsman = Provider::factory()->published()->withTrade()->for(User::factory()->withPhone())->create();
+    $visit = Booking::factory()->of($craftsman)->for($resident, 'resident')->inStatus(BookingStatus::Completed)->create([
+        'note' => 'تسريب في حوض المطبخ.',
+        'estimated_price' => Money::of(350, 'EGP'),
+        'address_note' => 'عمارة 12، الدور التالت، شقة 5',
+        'location' => SadatCity::randomPoint(fake()),
+    ]);
+    BookingEvent::factory()->for($visit)->create();
+    BookingEvent::factory()->for($visit)->create([
+        'kind' => BookingEventKind::Rescheduled,
+        'from_status' => BookingStatus::Requested,
+        'actor_role' => BookingActor::Counterpart,
+        'actor_id' => $craftsman->user_id,
+        'note' => 'عندي شغل الصبح.',
+        'old_scheduled_at' => $visit->scheduled_at,
+        'new_scheduled_at' => $visit->scheduled_at->addHours(2),
+    ]);
+    $viewer = User::factory()->withPhone()->create();
+    Booking::factory()->propertyViewing()->for($viewer, 'resident')->create();
+
+    $missing = [];
+
+    // A review is written, edited and answered for real: each answer has its own reader's fields.
+    $written = $this->actingAs($resident, 'sanctum')->postJson("/api/v1/bookings/{$visit->id}/review", ['rating' => 4, 'comment' => 'شغل نضيف وفي الميعاد.'])->assertCreated()->json('data');
+    $missing['written review'] = undocumentedIn($written, [StoreReviewController::class]);
+    $edited = $this->actingAs($resident, 'sanctum')->patchJson("/api/v1/reviews/{$written['id']}", ['rating' => 5])->assertOk()->json('data');
+    $missing['edited review'] = undocumentedIn($edited, [UpdateReviewController::class]);
+    $answered = $this->actingAs($craftsman->user, 'sanctum')->postJson("/api/v1/reviews/{$written['id']}/reply", ['reply' => 'شكرًا لحضرتك.'])->assertOk()->json('data');
+    $missing['answered review'] = undocumentedIn($answered, [ReplyToReviewController::class]);
+
+    $answers = [
+        // The rows of the lists, as a store answers its booking.
+        'own bookings' => [$resident, '/api/v1/me/bookings', [ListOwnBookingsController::class, StoreVisitController::class]],
+        'incoming bookings' => [$craftsman->user, '/api/v1/me/bookings/incoming', [ListIncomingBookingsController::class]],
+        'a viewing' => [$viewer, '/api/v1/me/bookings', [StoreViewingController::class]],
+        // The page, with its timeline, as every move answers it.
+        'booking page' => [$resident, "/api/v1/bookings/{$visit->id}", [ShowBookingController::class, MoveBookingController::class, RescheduleBookingController::class, AcceptUrgentOfferController::class]],
+        'reviews to their writer' => [$resident, "/api/v1/providers/{$craftsman->id}/reviews", [ListProviderReviewsController::class]],
+        'reviews to their craftsman' => [$craftsman->user, "/api/v1/providers/{$craftsman->id}/reviews", [ListProviderReviewsController::class]],
+    ];
+
+    foreach ($answers as $name => [$reader, $url, $controllers]) {
+        $missing[$name] = undocumentedIn($this->actingAs($reader, 'sanctum')->getJson($url)->assertOk()->json('data'), $controllers);
+    }
+
+    expect(array_filter($missing))->toBe([]);
+});
+
+it('documents every field of an urgent request and of the craftsman\'s side of it', function (): void {
+    $resident = User::factory()->withPhone()->create();
+    $urgent = Booking::factory()->urgent()->for($resident, 'resident')->create(['note' => 'ماسورة المطبخ اتكسرت.', 'address_note' => 'عمارة 12، الدور التالت، شقة 5']);
+    Media::factory()->for($urgent, 'model')->create(['collection_name' => Booking::PHOTOS]);
+    $offering = Provider::factory()->published()->for(User::factory()->withPhone())->create();
+    Media::factory()->for($offering, 'model')->create(['collection_name' => Provider::AVATAR]);
+    UrgentDispatch::factory()->for($urgent)->for($offering)->offer(25, 30_000)->create();
+
+    $answers = [
+        'request' => [$resident, "/api/v1/urgent/{$urgent->id}", [ShowUrgentRequestController::class, StoreUrgentRequestController::class]],
+        'jobs' => [$offering->user, '/api/v1/me/provider/urgent', [ListUrgentJobsController::class, OfferOnUrgentRequestController::class, DeclineUrgentRequestController::class]],
+        'stats' => [$offering->user, '/api/v1/me/provider/urgent-stats', [ShowUrgentStatsController::class]],
+    ];
+
+    $missing = [];
+
+    foreach ($answers as $name => [$reader, $url, $controllers]) {
+        $missing[$name] = undocumentedIn($this->actingAs($reader, 'sanctum')->getJson($url)->assertOk()->json('data'), $controllers);
+    }
+
+    expect(array_filter($missing))->toBe([]);
+});
+
+it('documents the craftsman\'s own profile with its photos', function (): void {
+    $craftsman = Provider::factory()->published()->verified()->withTrade()->for(User::factory()->withPhone())->create();
+    Media::factory()->for($craftsman, 'model')->create(['collection_name' => Provider::AVATAR]);
+    Media::factory()->for($craftsman, 'model')->create(['collection_name' => Provider::WORK]);
+    $this->actingAs($craftsman->user, 'sanctum');
+
+    $own = $this->getJson('/api/v1/me/provider')->assertOk()->json('data');
+    $available = $this->putJson('/api/v1/me/provider/availability', ['available' => true, 'lat' => 30.3712, 'lng' => 30.5091])->assertOk()->json('data');
+
+    expect(undocumentedIn($own, [ShowOwnProviderController::class, StoreProviderController::class, UpdateProviderController::class]))->toBe([])
+        ->and(undocumentedIn($available, [SetOwnProviderAvailabilityController::class]))->toBe([]);
 });
 
 it('documents the rows of the search groups and of the favorites as their own lists do', function (): void {
