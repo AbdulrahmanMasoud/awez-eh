@@ -193,7 +193,7 @@ Do these in order, on the day, after the last demo.
 2. **A fresh database**, when demo content was loaded (it is not cleaned row by row):
     1. Take a last backup if anything in it matters: `php artisan awez:backup-database` from the `scheduler` container.
     2. Dokploy → the service → **Stop**.
-    3. On the host, in Dokploy's copy of the repository (the directory of `compose.production.yaml`): `docker compose ls` to read the project's name, then `docker volume ls | grep <project>` and `docker volume rm <project>_pgsql <project>_redis` (the database, and the queues, cache and sessions that belonged to it). Remove `<project>_storage-app` too if photos live on the volume (demo photos only; R2 buckets are emptied in Cloudflare).
+    3. On the host: `docker compose ls -a` to read the project's name, then `docker compose -p <project> down` (it removes the stopped containers, which still hold the volumes, and keeps the volumes; no compose file needed), `docker volume ls | grep <project>` and `docker volume rm <project>_pgsql <project>_redis` (the database, and the queues, cache and sessions that belonged to it). Remove `<project>_storage-app` too if photos live on the volume (demo photos only; R2 buckets are emptied in Cloudflare). Keep `<project>_backups`.
     4. Check the Environment tab: `AWEZ_ALLOW_DEMO_CONTENT` is gone.
     5. Dokploy → **Deploy**. PostgreSQL starts empty; `release` migrates, seeds the reference data and creates إعدادات الدخول from the environment's values.
     6. The first accounts again (step 6): `awez:platform-account`, `awez:create-admin`, and the confirmation method in إعدادات الدخول.

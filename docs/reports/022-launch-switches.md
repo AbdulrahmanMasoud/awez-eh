@@ -17,7 +17,7 @@ Nothing was stopped. **Nothing was deployed**: no server, DNS, Dokploy, Meta, Go
 - **A banner on every panel page** while a temporary switch is on: the static code with its end in Cairo time, push off, Google off, demo accounts present.
 - **Demo content in production**: `awez:demo:load` needs `AWEZ_ALLOW_DEMO_CONTENT=true` and the typed confirmation "load demo content", refuses a database with listings or places, never makes the demo admin, marks its accounts `is_demo`, and removes the made-up phone numbers.
 - **The default name of a new account** read "مستخدم أوز إيه" since task 005; phone sign-in gives it to every new account, so it is now "مستخدم عاوز إيه", the brand's spelling (and the demo staff "فريق عاوز إيه"). Found in the website's real run.
-- **Docs**: `docs/DEPLOY.md` ("The minimum now", "Added later, in this order", "Demo content", "Before the public launch"), `docs/ARCHITECTURE.md`, `CLAUDE.md`, ADR 0010, DECISIONS 167, `.env.example`.
+- **Docs**: `docs/DEPLOY.md` ("The minimum now", "Added later, in this order", "Demo content", "Before the public launch", its fresh-database step corrected by a rehearsal), `docs/ARCHITECTURE.md`, `CLAUDE.md`, ADR 0010, DECISIONS 167, `.env.example`.
 
 ## Decisions for the owner
 
@@ -46,5 +46,6 @@ The image built from this branch, `docker compose -p awez-prod --env-file .env.p
 - The banner (`LaunchBanner::render` in the production container): the static code with its end in Cairo time, push off, Google off; and the demo accounts once loaded.
 - `awez:demo:load` with `AWEZ_ALLOW_DEMO_CONTENT=true` and the typed sentence: loaded; 71 accounts marked `is_demo`, none with a phone number left; a second run refused ("already has listings or places"). The refusals without the flag or the sentence are proven by `DemoLoadCommandTest`.
 - The website's sign-in through this stack (the app's production build): the allow-listed number signs in with the static code at 390 and 1280 px, a number outside the list is refused, no push card or device row, Google never asked for; details and screenshots in the app's task 009 report.
+- **"Before the public launch", step 2, rehearsed on this stack** after the demo load: `awez:backup-database` from `scheduler` (62 tables, 2,260 rows); stop; `docker volume rm` refused while the stopped containers still held the volumes, so the step now says `docker compose -p <project> down` first (run from another directory, with no compose file: it worked); the volumes removed, `AWEZ_ALLOW_DEMO_CONTENT` taken out, the stack started: `release` migrated and seeded the reference data, `awez:check-production` "nothing to fix", 0 accounts, `app/config` the minimum again, `awez:platform-account` made its one account. `awez:create-admin` asks for a password and was left to the owner.
 
 **Not done in a browser:** the panel pages themselves (the banner and إعدادات الدخول's refusal) were checked through the same code in the production container and by the Livewire tests (`SignInSettingsPageTest`, `LaunchBannerTest`), not by signing in to the panel on the production-like stack: signing in there needs the admin password the stack generated, which was not read.
