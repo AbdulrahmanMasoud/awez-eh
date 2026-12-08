@@ -25,6 +25,7 @@ final class ListFavoritesRequest extends FormRequest
     {
         return [
             'type' => ['nullable', Rule::in(FavoriteKinds::types())],
+            'cursor' => ['nullable', 'string'],
         ];
     }
 
@@ -40,6 +41,7 @@ final class ListFavoritesRequest extends FormRequest
     {
         return [
             'type' => ['description' => 'Only this kind: `property`, `provider`, `place` or `used_item`.', 'example' => 'property'],
+            'cursor' => ['description' => 'The `next_cursor` of the previous page.', 'example' => null],
         ];
     }
 }
