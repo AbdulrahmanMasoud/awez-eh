@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Domains\Geography\Models\City;
 use App\Domains\Identity\Models\User;
+use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Services\Models\Trade;
 use App\Domains\Web\Actions\ShowAppConfig;
+use App\Http\Controllers\Api\V1\Web\ShowAppConfigController;
 use App\Support\Geo\Point;
 use Illuminate\Support\Facades\Cache;
 use Tests\Support\IdTokens;
@@ -25,6 +27,7 @@ it('tells the app what it needs at start, to anyone', function (): void {
             'features' => ['urgent' => true],
             'support' => ['whatsapp' => '+201000000001', 'whatsapp_url' => 'https://wa.me/201000000001'],
             'app_url' => 'https://app.awez.test',
+            'media' => ['max_file_size_mb' => 10, 'photos' => ['property' => 20, 'provider_work' => 30, 'place' => 20, 'used_item' => 10, 'request' => 3]],
         ]]);
 });
 
@@ -45,6 +48,27 @@ it('follows the configuration: the WhatsApp driver, no support number, a newer m
         ->assertJsonPath('data.features.urgent', false)
         ->assertJsonPath('data.support', null)
         ->assertJsonPath('data.app_url', 'https://app.awezeh.com');
+});
+
+it('carries the photo limits as an admin last set them, so the app checks before it uploads', function (): void {
+    MediaSettings::fake(['max_file_size_mb' => 4, 'property_photos' => 12, 'provider_work_photos' => 25, 'place_photos' => 8, 'used_item_photos' => 6, 'request_photos' => 2]);
+
+    $this->getJson('/api/v1/app/config')
+        ->assertOk()
+        ->assertJsonPath('data.media', ['max_file_size_mb' => 4, 'photos' => ['property' => 12, 'provider_work' => 25, 'place' => 8, 'used_item' => 6, 'request' => 2]]);
+});
+
+it('documents every field the answer has', function (): void {
+    $comment = (string) new ReflectionMethod(ShowAppConfigController::class, '__invoke')->getDocComment();
+    preg_match('/^\s*\* @response (\{.*)$/m', $comment, $found);
+    $documented = json_decode($found[1] ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+    City::factory()->create();
+
+    $real = $this->getJson('/api/v1/app/config')->assertOk()->json('data');
+
+    expect(array_keys($documented['data'] ?? []))->toBe(array_keys($real))
+        ->and(array_keys($documented['data']['media']))->toBe(array_keys($real['media']))
+        ->and(array_keys($documented['data']['media']['photos']))->toBe(array_keys($real['media']['photos']));
 });
 
 it('writes the support number as digits, however it was typed', function (): void {

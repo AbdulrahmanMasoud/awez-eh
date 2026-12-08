@@ -7,6 +7,7 @@ namespace App\Domains\Web\Actions;
 use App\Domains\Geography\Models\City;
 use App\Domains\Identity\Enums\PhoneChallengeMethod;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
+use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Web\Data\AppConfig;
 use App\Domains\Web\Support\ActiveCity;
 use App\Domains\Web\Support\ShareLinks;
@@ -16,12 +17,17 @@ use Illuminate\Support\Facades\Config;
 
 /**
  * What the app asks before its first screen (step 4.0): the oldest version still supported, how
- * a phone number is confirmed here, the city, the feature switches and the support number. The
- * city is read from the database, so the answer is kept for a few minutes.
+ * a phone number is confirmed here, the city, the feature switches, the support number and the
+ * photo limits. The city is read from the database, so it is kept for a few minutes; the photo
+ * limits are an admin's settings, read as they are now.
  */
 final readonly class ShowAppConfig
 {
     public const string CACHE_KEY = 'web:app-config';
+
+    public function __construct(
+        private MediaSettings $mediaSettings,
+    ) {}
 
     public function handle(): AppConfig
     {
@@ -39,7 +45,25 @@ final readonly class ShowAppConfig
             features: ['urgent' => Config::boolean('awez.features.urgent')],
             support: is_string($support) && $support !== '' ? ['whatsapp' => '+'.$support, 'whatsapp_url' => 'https://wa.me/'.$support] : null,
             appUrl: ShareLinks::app(),
+            media: $this->media(),
         );
+    }
+
+    /**
+     * @return array{max_file_size_mb: int, photos: array{property: int, provider_work: int, place: int, used_item: int, request: int}}
+     */
+    private function media(): array
+    {
+        return [
+            'max_file_size_mb' => $this->mediaSettings->max_file_size_mb,
+            'photos' => [
+                'property' => $this->mediaSettings->property_photos,
+                'provider_work' => $this->mediaSettings->provider_work_photos,
+                'place' => $this->mediaSettings->place_photos,
+                'used_item' => $this->mediaSettings->used_item_photos,
+                'request' => $this->mediaSettings->request_photos,
+            ],
+        ];
     }
 
     /**
