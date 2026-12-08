@@ -30,7 +30,7 @@ The owner and Claude (on claude.ai) plan the work here. Claude Code carries it o
 | 019 | [Phone confirmation by WhatsApp (BUILD_PLAN 4.3b)](019-whatsapp-confirmation.md) | done   | #32 |
 | 020 | [Web readiness (BUILD_PLAN 4.0)](020-web-readiness.md)                         | done   | #33 |
 | 021 | [Production (BUILD_PLAN 4.4)](021-production.md)                               | done   | #34 |
-| 022 | [Launch switches (BUILD_PLAN 4.5)](022-launch-switches.md)                     | review | |
+| 022 | [Launch switches (BUILD_PLAN 4.5)](022-launch-switches.md)                     | review | #44 |
 
 The statuses are `planned` (no brief yet, do not start), `ready`, `in progress`, `review` (the PR is open and the report is written), `done` (merged) and `dropped`.
 

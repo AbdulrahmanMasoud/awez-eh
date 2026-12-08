@@ -1,6 +1,6 @@
 # Report 022: Launch switches
 
-- PR: see `docs/tasks/README.md` (row 022). CI: see the PR.
+- PR: #44 (https://github.com/AbdulrahmanMasoud/awez-eh/pull/44). CI: see the PR.
 - Branch: task/022-launch-switches. Step 4.5 of `docs/BUILD_PLAN.md`. The app's side is the app repository's task 009.
 
 Nothing was stopped. **Nothing was deployed**: no server, DNS, Dokploy, Meta, Google, Firebase, R2 or Sentry account was touched, and no real key was used. One package change: `fakerphp/faker` moved from `require-dev` to `require` at the same version (the demo city's factories need it in the image; DECISIONS 167). One migration (`2026_12_15_100000_add_phone_sign_in`) and one settings migration (`2026_12_15_100100_create_sign_in_settings`), both run on `testing` and on the production-like stack below.
