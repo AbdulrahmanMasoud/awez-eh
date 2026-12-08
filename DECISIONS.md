@@ -711,3 +711,6 @@ Decisions marked **Review, approved by the owner (entry 156)** were taken while 
     - **The API docs are generated in CI and served at `/docs` only while `AWEZ_API_DOCS=true`** (off unless set; on in `.env.example` for development). Scribe is a development package and needs a migrated database, so the image cannot generate them itself; Scribe's own routes are off and one controller serves the built files.
     - **Upload limits**: 52 MB a file and 160 MB a request in PHP and nginx, a little above the largest thing the API accepts (three proof files); the API's own validation is the real limit.
     - **Logs go to stderr as JSON** in production (`LOG_CHANNEL=stderr`), redacted as before; Dokploy keeps them. No log files grow inside a container.
+
+165. **The app config carries the photo limits** (follow-up to step 4.0).
+    - **`media` in `GET /api/v1/app/config`** is read from `MediaSettings` on every call, unlike the rest of that answer, which is configuration: an admin's change on إعدادات الصور reaches the app at its next start (browsers keep the answer as long as `Cache-Control` says). `photos` names each collection after its setting without `_photos`; `request` covers a request's photos and an urgent visit's, which share one setting. `uploads_per_hour` and `agreement_documents` are left out: the app does not need them before picking photos.

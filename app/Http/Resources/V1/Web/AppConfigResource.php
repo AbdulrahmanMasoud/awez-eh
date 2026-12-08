@@ -29,6 +29,7 @@ final class AppConfigResource extends JsonResource
             'features' => $this->resource->features,
             'support' => $this->resource->support,
             'app_url' => $this->resource->appUrl,
+            'media' => $this->resource->media,
         ];
     }
 

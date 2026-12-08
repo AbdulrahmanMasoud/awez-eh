@@ -133,7 +133,7 @@ Laravel Notifications with the `database` and `fcm` channels; no SMS. Topics per
 
 ## 9b. The PWA and the public pages
 
-The first version is a PWA on its own origin. The API answers cross-origin to that origin only (`config/cors.php`, origins from `AWEZ_WEB_APP_ORIGINS`), without credentials: a Bearer token in the `Authorization` header, never a cookie. `GET /api/v1/app/config` tells the app the minimum version, how phones are confirmed, the city, the feature switches and the support number.
+The first version is a PWA on its own origin. The API answers cross-origin to that origin only (`config/cors.php`, origins from `AWEZ_WEB_APP_ORIGINS`), without credentials: a Bearer token in the `Authorization` header, never a cookie. `GET /api/v1/app/config` tells the app the minimum version, how phones are confirmed, the city, the feature switches, the support number and the photo limits (`media`, from `MediaSettings`).
 
 Links spread in Facebook and WhatsApp groups, so every published listing has a public page on the API's domain: `/p/{id}` (property), `/c/{id}` (craftsman), `/s/{id}` (place), `/u/{id}` (used item), with Open Graph and Twitter tags, a 1200×630 JPEG (the `share` conversion of its first photo), the main facts, and a button into the PWA (`AWEZ_WEB_APP_URL/properties/{id}` and the like). `GET /api/v1/{resource}/{id}/share` gives the link and a ready WhatsApp message. Index pages per section and district (`/properties-for-rent`, `/craftsmen/{district}`), a home page, `sitemap.xml` (rebuilt hourly, served from the cache) and `robots.txt` make them findable. All of it is Blade without JavaScript, session or cookie (`routes/pages.php`), built by `App\Domains\Web` from published rows only and without ever loading a listing's owner.
 

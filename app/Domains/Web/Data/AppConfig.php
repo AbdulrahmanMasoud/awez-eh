@@ -16,6 +16,7 @@ final class AppConfig extends Data
      * @param  array{id: string, slug: string, name_ar: string, name_en: string, center: array{lat: float, lng: float}|null}|null  $city
      * @param  array<string, bool>  $features
      * @param  array{whatsapp: string, whatsapp_url: string}|null  $support
+     * @param  array{max_file_size_mb: int, photos: array{property: int, provider_work: int, place: int, used_item: int, request: int}}  $media  The photo limits (MediaSettings), so the app refuses before it uploads.
      */
     public function __construct(
         public readonly string $minimumAppVersion,
@@ -24,5 +25,6 @@ final class AppConfig extends Data
         public readonly array $features,
         public readonly ?array $support,
         public readonly string $appUrl,
+        public readonly array $media,
     ) {}
 }
