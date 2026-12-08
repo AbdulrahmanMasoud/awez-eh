@@ -34,6 +34,13 @@ use App\Http\Controllers\Api\V1\Bookings\StoreUrgentRequestController;
 use App\Http\Controllers\Api\V1\Bookings\StoreViewingController;
 use App\Http\Controllers\Api\V1\Bookings\StoreVisitController;
 use App\Http\Controllers\Api\V1\Favorites\ListFavoritesController;
+use App\Http\Controllers\Api\V1\Identity\ConfirmPhoneController;
+use App\Http\Controllers\Api\V1\Identity\DeleteAvatarController;
+use App\Http\Controllers\Api\V1\Identity\ShowAccountController;
+use App\Http\Controllers\Api\V1\Identity\SignInWithAppleController;
+use App\Http\Controllers\Api\V1\Identity\SignInWithGoogleController;
+use App\Http\Controllers\Api\V1\Identity\UpdateAccountController;
+use App\Http\Controllers\Api\V1\Identity\UpdateAvatarController;
 use App\Http\Controllers\Api\V1\Marketplace\ListUsedItemsController;
 use App\Http\Controllers\Api\V1\Marketplace\ShowUsedItemController;
 use App\Http\Controllers\Api\V1\Places\ListPlacesController;
@@ -59,15 +66,16 @@ use App\Http\Controllers\Api\V1\Services\StoreProviderController;
 use App\Http\Controllers\Api\V1\Services\UpdateProviderController;
 use Brick\Money\Money;
 use Database\Factories\Support\SadatCity;
+use Tests\Support\IdTokens;
 
 /*
  * The clients generate their types from the documented examples (the OpenAPI file), so a field
  * an answer carries and its example lacks does not exist for them. These tests hold the
- * examples of the browsing endpoints to what the resources answer.
+ * examples to what the resources answer.
  */
 
 /**
- * The first documented success answer of a controller (200, or the 201 of a store).
+ * The first documented success answer of a controller (200, or the 201 of a store), with or without a scenario.
  *
  * @param  class-string  $controller
  * @return array<string, mixed>
@@ -76,7 +84,7 @@ function documentedAnswer(string $controller): array
 {
     $comment = (string) new ReflectionMethod($controller, '__invoke')->getDocComment();
 
-    expect(preg_match('/^\s*\* @response (?:20\d )?(\{.*)$/m', $comment, $found))->toBe(1);
+    expect(preg_match('/^\s*\* @response (?:20\d )?(?:scenario="[^"]*" )?(\{.*)$/m', $comment, $found))->toBe(1);
 
     return json_decode($found[1], true, flags: JSON_THROW_ON_ERROR);
 }
@@ -322,4 +330,27 @@ it('documents the rows of the search groups and of the favorites as their own li
     }
 
     expect(undocumented(array_diff_key($lists['properties'], ['distance_m' => 0]), $favorite['item']))->toBe([]);
+});
+
+it('documents every field of the account, as each endpoint that answers it does', function (): void {
+    $account = User::factory()->withPhone()->create();
+    Media::factory()->for($account, 'model')->create(['collection_name' => User::AVATAR]);
+
+    $real = $this->actingAs($account, 'sanctum')->getJson('/api/v1/me')->assertOk()->json('data');
+
+    expect(undocumentedIn($real, [
+        ShowAccountController::class,
+        UpdateAccountController::class,
+        ConfirmPhoneController::class,
+        UpdateAvatarController::class,
+        DeleteAvatarController::class,
+    ]))->toBe([]);
+});
+
+it('documents every field of a sign-in and of the account it carries', function (): void {
+    $tokens = new IdTokens()->publish();
+
+    $signedIn = $this->postJson('/api/v1/auth/google', ['id_token' => $tokens->google(), 'device_name' => 'Pixel 8'])->assertCreated()->json('data');
+
+    expect(undocumentedIn($signedIn, [SignInWithGoogleController::class, SignInWithAppleController::class]))->toBe([]);
 });
