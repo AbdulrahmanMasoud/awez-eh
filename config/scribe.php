@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Docs\UniqueOperationIds;
 use Knuckles\Scribe\Config\AuthIn;
 use Knuckles\Scribe\Config\Defaults;
 use Knuckles\Scribe\Extracting\Strategies\Responses\ResponseCalls;
@@ -182,7 +183,8 @@ return [
 
         // Additional generators to use when generating the OpenAPI spec.
         // Should extend `Knuckles\Scribe\Writing\OpenApiSpecGenerators\OpenApiGenerator`.
-        'generators' => [],
+        // Each operation is named by its method and path: titles repeat across endpoints.
+        'generators' => [UniqueOperationIds::class],
     ],
 
     'groups' => [
