@@ -45,6 +45,6 @@ The image built from this branch, `docker compose -p awez-prod --env-file .env.p
 - Saving Google on without its ids (`UpdateSignInSettings` in the production container): refused, naming `AWEZ_GOOGLE_CLIENT_IDS`.
 - The banner (`LaunchBanner::render` in the production container): the static code with its end in Cairo time, push off, Google off; and the demo accounts once loaded.
 - `awez:demo:load` with `AWEZ_ALLOW_DEMO_CONTENT=true` and the typed sentence: loaded; 71 accounts marked `is_demo`, none with a phone number left; a second run refused ("already has listings or places"). The refusals without the flag or the sentence are proven by `DemoLoadCommandTest`.
-- The website's sign-in through this stack: the app's task 009 report.
+- The website's sign-in through this stack (the app's production build): the allow-listed number signs in with the static code at 390 and 1280 px, a number outside the list is refused, no push card or device row, Google never asked for; details and screenshots in the app's task 009 report.
 
 **Not done in a browser:** the panel pages themselves (the banner and إعدادات الدخول's refusal) were checked through the same code in the production container and by the Livewire tests (`SignInSettingsPageTest`, `LaunchBannerTest`), not by signing in to the panel on the production-like stack: signing in there needs the admin password the stack generated, which was not read.
