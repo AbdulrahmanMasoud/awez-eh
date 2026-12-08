@@ -15,6 +15,7 @@ use App\Filament\Review\PropertyReviewKind;
 use App\Filament\Review\ProviderReviewKind;
 use App\Filament\Review\ReviewKinds;
 use App\Filament\Review\UsedItemReviewKind;
+use App\Filament\Support\LaunchBanner;
 use App\Http\Middleware\Admin\AuthenticateAdmin;
 use App\Http\Middleware\Admin\SetAdminLocale;
 use App\Support\AdminArea;
@@ -42,6 +43,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Livewire\Component;
 
@@ -93,6 +95,8 @@ final class AdminPanelServiceProvider extends PanelProvider
             // prints nothing, and the head hook below prints the build's font faces.
             ->font('Readex Pro', provider: LocalFontProvider::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): Htmlable => Vite::fonts('readex-pro'))
+            // The launch switches still on (step 4.5), above every page an admin sees.
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): Htmlable => Filament::auth()->check() ? resolve(LaunchBanner::class)->render() : new HtmlString(''))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->darkMode(false)
             ->sidebarCollapsibleOnDesktop()

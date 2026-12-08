@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Identity\Actions;
 
 use App\Domains\Identity\Contracts\WhatsappClient;
+use App\Domains\Identity\Enums\PhonePurpose;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Enums\WhatsappOutcome;
 use App\Domains\Identity\Models\PhoneVerification;
@@ -23,7 +24,8 @@ use Throwable;
 
 /**
  * Reads one stored WhatsApp message (step 4.3b): a code that matches an open confirmation makes
- * the sender's number the account's; anything else gets its reason. Then one reply. Running it
+ * the sender's number the account's, and one that matches a sign-in (step 4.5) readies the
+ * sender's account for the app's poll; anything else gets its reason. Then one reply. Running it
  * again changes nothing and sends nothing (invariant 7): the outcome is written once, and the
  * reply is claimed on the row before it is sent.
  */
@@ -39,6 +41,7 @@ final readonly class HandleWhatsappEvent
         private WhatsappCode $codes,
         private PhoneCodeHasher $hasher,
         private Config $config,
+        private FindOrCreatePhoneAccount $accounts,
     ) {}
 
     public function handle(string $eventId): ?WhatsappOutcome
@@ -95,9 +98,17 @@ final readonly class HandleWhatsappEvent
             ->latest('id')
             ->lockForUpdate()
             ->first();
-        $user = $verification?->user;
+        if (! $verification instanceof PhoneVerification) {
+            return WhatsappOutcome::CodeUnknown;
+        }
 
-        if (! $verification instanceof PhoneVerification || ! $user instanceof User || ! $user->isActive()) {
+        if ($verification->purpose === PhonePurpose::SignIn) {
+            return $this->signIn($verification, $sender, $now);
+        }
+
+        $user = $verification->user;
+
+        if (! $user instanceof User || ! $user->isActive()) {
             return WhatsappOutcome::CodeUnknown;
         }
 
@@ -121,6 +132,30 @@ final readonly class HandleWhatsappEvent
         } catch (UniqueConstraintViolationException) {
             return WhatsappOutcome::PhoneTaken;
         }
+
+        return WhatsappOutcome::Confirmed;
+    }
+
+    /**
+     * A sign-in (step 4.5): the code must come from the number it was asked for, then that number's
+     * account, or a new one, is the one the app's poll signs in. A suspended account learns nothing.
+     */
+    private function signIn(PhoneVerification $verification, PhoneNumber $sender, CarbonImmutable $now): WhatsappOutcome
+    {
+        if (! $verification->phone instanceof PhoneNumber || ! $verification->phone->equals($sender)) {
+            $verification->increment('attempts');
+
+            return WhatsappOutcome::SenderMismatch;
+        }
+
+        $existing = User::query()->where('phone', $sender->e164())->first();
+
+        if ($existing instanceof User && ! $existing->isActive()) {
+            return WhatsappOutcome::CodeUnknown;
+        }
+
+        [$user] = $this->accounts->handle($sender, $now);
+        $verification->forceFill(['user_id' => $user->getKey(), 'confirmed_at' => $now])->save();
 
         return WhatsappOutcome::Confirmed;
     }

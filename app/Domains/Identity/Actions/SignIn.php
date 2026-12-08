@@ -11,7 +11,9 @@ use App\Domains\Identity\Enums\IdentityProvider;
 use App\Domains\Identity\Enums\UserStatus;
 use App\Domains\Identity\Exceptions\AccountSuspended;
 use App\Domains\Identity\Exceptions\InvalidIdentityToken;
+use App\Domains\Identity\Exceptions\SignInMethodDisabled;
 use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Settings\SignInSettings;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,16 +28,29 @@ final readonly class SignIn
 {
     private const int MAX_NAME_LENGTH = 255;
 
-    public function __construct(private IdentityTokenVerifiers $verifiers) {}
+    public function __construct(
+        private IdentityTokenVerifiers $verifiers,
+        private IssueDeviceToken $tokens,
+        private SignInSettings $settings,
+    ) {}
 
     /**
      * @param  string|null  $name  What the app sends: Apple gives the name to the app, on the first sign-in only.
      *
      * @throws InvalidIdentityToken
      * @throws AccountSuspended
+     * @throws SignInMethodDisabled
      */
     public function handle(IdentityProvider $provider, #[\SensitiveParameter] string $idToken, ?string $nonce, ?string $name, string $deviceName): SignedIn
     {
+        // Turned off in إعدادات الدخول (step 4.5): refused before the token is even read.
+        if (! match ($provider) {
+            IdentityProvider::Google => $this->settings->google,
+            IdentityProvider::Apple => $this->settings->apple,
+        }) {
+            throw new SignInMethodDisabled;
+        }
+
         $identity = $this->verifiers->for($provider)->verify($idToken, $nonce);
 
         return DB::transaction(function () use ($identity, $name, $deviceName): SignedIn {
@@ -45,10 +60,7 @@ final readonly class SignIn
                 throw new AccountSuspended;
             }
 
-            // Its push token goes with it (device_tokens cascades).
-            $user->tokens()->where('name', $deviceName)->delete();
-
-            return new SignedIn($user, $user->createToken($deviceName)->plainTextToken, $isNewUser);
+            return new SignedIn($user, $this->tokens->handle($user, $deviceName), $isNewUser);
         });
     }
 

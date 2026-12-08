@@ -19,6 +19,7 @@ final class PhoneChallenge extends Data
         public readonly CarbonImmutable $expiresAt,
         public readonly ?int $length = null,
         public readonly ?string $link = null,
+        public readonly ?string $challengeId = null,
     ) {}
 
     public static function code(int $length, CarbonImmutable $expiresAt): self
@@ -26,8 +27,11 @@ final class PhoneChallenge extends Data
         return new self(PhoneChallengeMethod::Code, $expiresAt, length: $length);
     }
 
-    public static function whatsapp(string $link, CarbonImmutable $expiresAt): self
+    /**
+     * @param  string|null  $challengeId  A sign-in's: the app polls it for the token.
+     */
+    public static function whatsapp(string $link, CarbonImmutable $expiresAt, ?string $challengeId = null): self
     {
-        return new self(PhoneChallengeMethod::Whatsapp, $expiresAt, link: $link);
+        return new self(PhoneChallengeMethod::Whatsapp, $expiresAt, link: $link, challengeId: $challengeId);
     }
 }

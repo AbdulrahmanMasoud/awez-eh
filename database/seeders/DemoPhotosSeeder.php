@@ -14,7 +14,6 @@ use App\Domains\RealEstate\Models\Property;
 use App\Domains\Services\Models\Provider;
 use GdImage;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use LogicException;
@@ -66,7 +65,7 @@ final class DemoPhotosSeeder extends Seeder
 
     public function run(AddImage $addImage): void
     {
-        if (! App::environment(DemoContentSeeder::ENVIRONMENTS)) {
+        if (! DemoContentSeeder::allowed()) {
             throw new LogicException('Demo photos are made up: they are seeded in local and testing only.');
         }
 

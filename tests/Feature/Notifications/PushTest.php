@@ -17,6 +17,7 @@ use App\Domains\Notifications\Actions\SendPushNotification;
 use App\Domains\Notifications\Contracts\PushDriver;
 use App\Domains\Notifications\Drivers\FcmPushDriver;
 use App\Domains\Notifications\Drivers\LogPushDriver;
+use App\Domains\Notifications\Drivers\NonePushDriver;
 use App\Domains\Notifications\Enums\NotificationGroup;
 use App\Domains\Notifications\Jobs\SendPush;
 use App\Domains\Notifications\Models\NotificationMute;
@@ -261,7 +262,21 @@ it('takes its driver from the configuration', function (string $driver, string $
 })->with([
     ['log', LogPushDriver::class],
     ['fcm', FcmPushDriver::class],
+    ['none', NonePushDriver::class],
 ]);
+
+it('keeps notifications in the app and sends nothing while push is off', function (): void {
+    $this->app->forgetInstance(PushDriver::class);
+    config(['awez.push.driver' => 'none']);
+    Log::spy();
+    $user = withDevice(User::factory()->create(), 'abcdef-the-rest-of-the-token');
+
+    $user->notify(new ReportReviewed((string) Str::uuid7()));
+
+    expect($user->notifications()->count())->toBe(1)
+        ->and($user->deviceTokens()->count())->toBe(1);
+    Log::shouldNotHaveReceived('channel', ['push']);
+});
 
 it('writes the log driver\'s lines to the push log, never the whole token', function (): void {
     $this->app->forgetInstance(PushDriver::class);

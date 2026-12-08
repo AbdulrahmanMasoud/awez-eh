@@ -68,11 +68,15 @@ return [
     ],
 
     /*
-    | Demo content (local and testing only, DemoContentSeeder). Photos go through the real
-    | cleaning and conversion path, which takes a while, so the test suite leaves them out.
+    | Demo content (DemoContentSeeder: local and testing, or production through `awez:demo:load`).
+    | Photos go through the real cleaning and conversion path, which takes a while, so the test
+    | suite leaves them out.
     */
     'demo' => [
         'photos' => (bool) env('AWEZ_DEMO_PHOTOS', true),
+        // `awez:demo:load` may load the demo city in production only while this is on, and only
+        // after a typed confirmation (step 4.5). Turn it off again once the demo is loaded.
+        'allow_in_production' => (bool) env('AWEZ_ALLOW_DEMO_CONTENT', false),
     ],
 
     /*
@@ -144,12 +148,15 @@ return [
     ],
 
     /*
-    | Confirming a resident's mobile number (ADR 0003). `log` writes the code to the
-    | `phone_verification` log channel and is refused at boot outside local and testing;
-    | `whatsapp_inbound` (step 4.3b) confirms the number that sends the code to our WhatsApp number. Each limit allows `max` starts in `minutes`.
+    | Confirming a resident's mobile number (ADR 0003), and signing in with it (step 4.5).
+    | `log` writes the code to the `phone_verification` log channel and is refused outside
+    | local and testing, where it is the default. Anything else (`settings`, the default
+    | elsewhere) lets the panel's sign-in settings choose: `whatsapp_inbound` (step 4.3b)
+    | confirms the number that sends the code to our WhatsApp number, `static_code` takes the
+    | code the owner set. Each limit allows `max` starts in `minutes`.
     */
     'phone_verification' => [
-        'driver' => env('AWEZ_PHONE_VERIFICATION_DRIVER', 'log'),
+        'driver' => env('AWEZ_PHONE_VERIFICATION_DRIVER', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'log' : 'settings'),
         'code_length' => 6,
         'expires_minutes' => 10,
         'max_attempts' => 5,
@@ -190,7 +197,9 @@ return [
     | Never committed, never logged.
     */
     'push' => [
-        'driver' => env('AWEZ_PUSH_DRIVER', 'log'),
+        // `none` keeps notifications in the app and sends nothing, until Firebase exists (step
+        // 4.5); `log` is for local and testing only, where it is the default.
+        'driver' => env('AWEZ_PUSH_DRIVER', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'log' : 'none'),
         'queue' => 'notifications',
         'firebase_credentials' => env('FIREBASE_CREDENTIALS_BASE64') === null
             ? env('FIREBASE_CREDENTIALS')

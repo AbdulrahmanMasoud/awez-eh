@@ -15,10 +15,12 @@ use App\Domains\Identity\Drivers\JsonWebKeys;
 use App\Domains\Identity\Drivers\LogPhoneVerifier;
 use App\Domains\Identity\Drivers\LogWhatsappClient;
 use App\Domains\Identity\Drivers\PhoneCodeIssuer;
+use App\Domains\Identity\Drivers\StaticCodePhoneVerifier;
 use App\Domains\Identity\Drivers\WhatsappPhoneVerifier;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Enums\WhatsappClientDriver;
 use App\Domains\Identity\Policies\RolePolicy;
+use App\Domains\Identity\Settings\SignInSettings;
 use App\Domains\Identity\Support\PhoneCodeHasher;
 use App\Domains\Identity\Support\WhatsappCode;
 use Illuminate\Contracts\Foundation\Application;
@@ -78,21 +80,31 @@ final class IdentityServiceProvider extends ServiceProvider
             Config::integer('awez.phone_verification.expires_minutes'),
         ));
 
+        // `log` is the development override (AWEZ_PHONE_VERIFICATION_DRIVER); anywhere else the
+        // panel's sign-in settings choose, read each time a driver is resolved (step 4.5).
         $this->app->bind(function (Application $app): PhoneVerifier {
             $this->refuseDevelopmentDrivers();
 
-            return match (PhoneVerificationDriver::from(Config::string('awez.phone_verification.driver'))) {
-                PhoneVerificationDriver::Log => new LogPhoneVerifier(
+            if (Config::string('awez.phone_verification.driver') === PhoneVerificationDriver::Log->value) {
+                return new LogPhoneVerifier(
                     $app->make(PhoneCodeIssuer::class),
                     $app->make(LogManager::class)->channel('phone_verification'),
-                ),
+                );
+            }
+
+            $settings = $app->make(SignInSettings::class);
+
+            return match ($settings->confirmationDriver()) {
                 PhoneVerificationDriver::WhatsappInbound => new WhatsappPhoneVerifier(
                     $app->make(PhoneCodeIssuer::class),
                     $this->whatsappSetting('number', 'AWEZ_WHATSAPP_NUMBER'),
                 ),
+                PhoneVerificationDriver::StaticCode, PhoneVerificationDriver::Log => new StaticCodePhoneVerifier(
+                    $app->make(PhoneCodeIssuer::class),
+                    $settings,
+                ),
             };
         });
-
         $this->app->bind(WhatsappCode::class, fn (): WhatsappCode => new WhatsappCode(Config::integer('awez.phone_verification.code_length')));
 
         $this->app->bind(fn (Application $app): WhatsappClient => match (WhatsappClientDriver::from(Config::string('awez.whatsapp.client'))) {
@@ -113,7 +125,6 @@ final class IdentityServiceProvider extends ServiceProvider
 
         if (! $this->app->runningInConsole()) {
             $this->refuseDevelopmentDrivers();
-            $this->requireWhatsappSettings();
         }
     }
 
@@ -137,20 +148,9 @@ final class IdentityServiceProvider extends ServiceProvider
     }
 
     /**
-     * Confirmation on WhatsApp cannot work half set up: without our number there is no link, and
-     * without the app secret and the verify token the webhook refuses every delivery.
+     * Confirmation on WhatsApp cannot work half set up: without our number there is no link. The
+     * panel refuses to choose it before then, and the production checks name what is missing.
      */
-    public function requireWhatsappSettings(): void
-    {
-        if (Config::string('awez.phone_verification.driver') !== PhoneVerificationDriver::WhatsappInbound->value) {
-            return;
-        }
-
-        $this->whatsappSetting('number', 'AWEZ_WHATSAPP_NUMBER');
-        $this->whatsappSetting('app_secret', 'AWEZ_WHATSAPP_APP_SECRET');
-        $this->whatsappSetting('verify_token', 'AWEZ_WHATSAPP_VERIFY_TOKEN');
-    }
-
     private function whatsappSetting(string $key, string $environmentName): string
     {
         $value = Config::get("awez.whatsapp.{$key}");

@@ -20,8 +20,13 @@ function productionEnvironment(): array
         'APP_KEY' => 'base64:'.base64_encode(str_repeat('k', 32)),
         'APP_URL' => 'https://api.awez.test',
         'AWEZ_SIGN_IN_FAKE' => 'false',
+        // The process reads the sign-in settings of whatever database DB_DATABASE names, or their
+        // first values where it has none (CI's parallel run migrates other databases): with both
+        // providers' ids set it passes either way. What the settings turn on is checked with
+        // `Settings::fake` in LaunchSwitchesCheckTest, which this process cannot do.
         'AWEZ_GOOGLE_CLIENT_IDS' => 'web.apps.googleusercontent.com',
-        'AWEZ_PHONE_VERIFICATION_DRIVER' => 'whatsapp_inbound',
+        'AWEZ_APPLE_CLIENT_IDS' => 'eg.awez-eh.app',
+        'AWEZ_PHONE_VERIFICATION_DRIVER' => '',
         'AWEZ_WHATSAPP_NUMBER' => '201000000000',
         'AWEZ_WHATSAPP_APP_SECRET' => 'app-secret',
         'AWEZ_WHATSAPP_VERIFY_TOKEN' => 'verify-token',
@@ -60,8 +65,6 @@ it('refuses a production start and names what to change', function (array $envir
     'codes in a log' => [['AWEZ_PHONE_VERIFICATION_DRIVER' => 'log'], 'AWEZ_PHONE_VERIFICATION_DRIVER'],
     'pushes in a log' => [['AWEZ_PUSH_DRIVER' => 'log'], 'AWEZ_PUSH_DRIVER'],
     'fcm without its account' => [['FIREBASE_CREDENTIALS_BASE64' => base64_encode('[]')], 'FIREBASE_CREDENTIALS_BASE64'],
-    'WhatsApp without its secret' => [['AWEZ_WHATSAPP_APP_SECRET' => ''], 'AWEZ_WHATSAPP_APP_SECRET'],
-    'no sign-in client' => [['AWEZ_GOOGLE_CLIENT_IDS' => ''], 'AWEZ_GOOGLE_CLIENT_IDS'],
     'R2 without its keys' => [['MEDIA_DISK' => 'r2', 'R2_ACCESS_KEY_ID' => '', 'R2_BUCKET' => ''], 'R2_BUCKET'],
 ]);
 

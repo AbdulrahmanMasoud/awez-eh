@@ -86,12 +86,13 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
     /**
      * The columns' defaults, so a new model knows them before it is saved and read back.
      *
-     * @var array<string, string>
+     * @var array<string, string|bool>
      */
     #[\Override]
     protected $attributes = [
         'status' => 'active',
         'locale' => 'ar',
+        'is_demo' => false,
     ];
 
     public function isActive(): bool
@@ -534,6 +535,7 @@ final class User extends Authenticatable implements FilamentUser, HasAppAuthenti
             'phone_verified_at' => 'datetime',
             'locale' => UserLocale::class,
             'status' => UserStatus::class,
+            'is_demo' => 'boolean',
             'suspended_at' => 'datetime',
             'deleted_at' => 'datetime',
             'last_seen_at' => 'datetime',

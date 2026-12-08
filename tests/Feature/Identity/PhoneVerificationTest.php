@@ -169,7 +169,7 @@ it('refuses what is not an Egyptian mobile number', function (string $phone): vo
 
 it('names the missing fields in Arabic', function (): void {
     $this->postJson('/api/v1/me/phone', [])->assertJsonPath('errors.phone.0', 'حقل رقم الموبايل مطلوب.');
-    $this->postJson('/api/v1/me/phone/confirm', ['code' => '12'])->assertJsonPath('errors.code.0', 'يجب أن يحتوي حقل كود التأكيد على 6 رقمًا/أرقام.');
+    $this->postJson('/api/v1/me/phone/confirm', ['code' => '12'])->assertJsonPath('errors.code.0', 'يجب أن يحتوي حقل كود التأكيد بين 6 و 12 رقمًا/أرقام .');
 });
 
 it('allows three starts per number in ten minutes', function (): void {

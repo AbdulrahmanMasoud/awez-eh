@@ -27,13 +27,16 @@ use App\Http\Controllers\Api\V1\Identity\DeleteAvatarController;
 use App\Http\Controllers\Api\V1\Identity\ListBlockedUsersController;
 use App\Http\Controllers\Api\V1\Identity\SaveDeviceTokenController;
 use App\Http\Controllers\Api\V1\Identity\ShowAccountController;
+use App\Http\Controllers\Api\V1\Identity\ShowPhoneSignInChallengeController;
 use App\Http\Controllers\Api\V1\Identity\SignInWithAppleController;
 use App\Http\Controllers\Api\V1\Identity\SignInWithGoogleController;
 use App\Http\Controllers\Api\V1\Identity\SignOutController;
+use App\Http\Controllers\Api\V1\Identity\StartPhoneSignInController;
 use App\Http\Controllers\Api\V1\Identity\StartPhoneVerificationController;
 use App\Http\Controllers\Api\V1\Identity\UnblockUserController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAccountController;
 use App\Http\Controllers\Api\V1\Identity\UpdateAvatarController;
+use App\Http\Controllers\Api\V1\Identity\VerifyPhoneSignInController;
 use App\Http\Controllers\Api\V1\Marketplace\ArchiveUsedItemController;
 use App\Http\Controllers\Api\V1\Marketplace\ContactUsedItemSellerController;
 use App\Http\Controllers\Api\V1\Marketplace\ListOwnUsedItemsController;
@@ -131,6 +134,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function (): void {
     Route::post('auth/google', SignInWithGoogleController::class)->name('auth.google');
     Route::post('auth/apple', SignInWithAppleController::class)->name('auth.apple');
+    // Signing in with a phone number (step 4.5).
+    Route::post('auth/phone/start', StartPhoneSignInController::class)->name('auth.phone.start');
+    Route::post('auth/phone/verify', VerifyPhoneSignInController::class)->name('auth.phone.verify');
+    Route::get('auth/phone/challenges/{challenge}', ShowPhoneSignInChallengeController::class)->whereUuid('challenge')->name('auth.phone.challenge');
 
     // What the app asks at start (step 4.0).
     Route::get('app/config', ShowAppConfigController::class)->name('app.config');

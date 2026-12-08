@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Identity\Actions;
 
+use App\Domains\Identity\Drivers\TypedPhoneCodes;
+use App\Domains\Identity\Enums\PhonePurpose;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Exceptions\PhoneTaken;
 use App\Domains\Identity\Exceptions\VerificationCodeExpired;
 use App\Domains\Identity\Exceptions\VerificationCodeInvalid;
 use App\Domains\Identity\Models\User;
-use App\Domains\Identity\Support\PhoneCodeHasher;
+use App\Domains\Identity\Support\AccessLog;
 use App\Exceptions\DomainException;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class ConfirmPhone
 {
     public function __construct(
-        private PhoneCodeHasher $hasher,
+        private TypedPhoneCodes $codes,
         private Config $config,
     ) {}
 
@@ -40,7 +42,8 @@ final readonly class ConfirmPhone
             $verification = $user->phoneVerifications()
                 ->open()
                 // On WhatsApp the app holds the code: typing it back proves nothing about the number.
-                ->where('driver', PhoneVerificationDriver::Log)
+                ->whereIn('driver', TypedPhoneCodes::DRIVERS)
+                ->where('purpose', PhonePurpose::Confirm)
                 ->latest('id')
                 ->lockForUpdate()
                 ->first();
@@ -50,7 +53,7 @@ final readonly class ConfirmPhone
                 return new VerificationCodeExpired;
             }
 
-            if (! $this->hasher->matches($code, $verification->code_hash)) {
+            if (! $this->codes->matches($verification, $code)) {
                 $verification->increment('attempts');
 
                 return new VerificationCodeInvalid($maxAttempts - $verification->attempts);
@@ -70,6 +73,10 @@ final readonly class ConfirmPhone
             } catch (UniqueConstraintViolationException $exception) {
                 // Confirmed by another account between the check and now: the index is the last guard.
                 throw new PhoneTaken($exception);
+            }
+
+            if ($verification->driver === PhoneVerificationDriver::StaticCode) {
+                AccessLog::staticCodeUsed(AccessLog::STATIC_CODE_CONFIRMATION, $user, $phone);
             }
 
             return null;

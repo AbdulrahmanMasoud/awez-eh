@@ -168,7 +168,7 @@ it('refuses to seed demo content outside local and testing, even when called dir
     app()->detectEnvironment(fn (): string => 'staging');
 
     expect(fn () => $this->seed(DemoContentSeeder::class))
-        ->toThrow(LogicException::class, 'local and testing only');
+        ->toThrow(LogicException::class, 'local and testing, or through awez:demo:load');
 });
 
 it('seeds Sadat City\'s emergency numbers, idempotently', function (): void {

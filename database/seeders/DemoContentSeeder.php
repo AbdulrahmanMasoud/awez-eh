@@ -38,7 +38,8 @@ use LogicException;
 
 /**
  * Made-up residents, craftsmen, listings, places and requests for a city that looks lived in.
- * Local and testing only: it refuses to run anywhere else. Needs ReferenceDataSeeder first.
+ * Local and testing, or production through `awez:demo:load` (step 4.5): it refuses anywhere
+ * else. Every account it makes is marked `is_demo`. Needs ReferenceDataSeeder first.
  *
  * A craftsman's profile is one per account, so the 40 craftsmen have accounts of their own
  * beside the 30 residents who own the rest of the content.
@@ -47,6 +48,9 @@ final class DemoContentSeeder extends Seeder
 {
     /** @var list<string> */
     public const array ENVIRONMENTS = ['local', 'testing'];
+
+    /** Bound in the container by `awez:demo:load` once production allowed and confirmed it. */
+    public const string PRODUCTION_LOAD = 'awez.demo.production_load';
 
     private const int RESIDENTS = 30;
 
@@ -157,10 +161,16 @@ final class DemoContentSeeder extends Seeder
     /** @var Collection<int, User> */
     private Collection $residents;
 
+    /** Whether made-up content may be seeded here: local and testing, or a confirmed `awez:demo:load`. */
+    public static function allowed(): bool
+    {
+        return App::environment(self::ENVIRONMENTS) || App::bound(self::PRODUCTION_LOAD);
+    }
+
     public function run(): void
     {
-        if (! App::environment(self::ENVIRONMENTS)) {
-            throw new LogicException('Demo content is made up: it is seeded in local and testing only.');
+        if (! self::allowed()) {
+            throw new LogicException('Demo content is made up: it is seeded in local and testing, or through awez:demo:load.');
         }
 
         $this->faker = fake();
@@ -172,7 +182,7 @@ final class DemoContentSeeder extends Seeder
         // number" on a demo listing has a number to show.
         $this->residents = User::factory()->count(self::RESIDENTS)
             ->withPhone()
-            ->state(fn (): array => ['name' => ArabicNames::person($faker)])
+            ->state(fn (): array => ['name' => ArabicNames::person($faker), 'is_demo' => true])
             ->create();
 
         $properties = $this->seedProperties();
@@ -262,7 +272,7 @@ final class DemoContentSeeder extends Seeder
             $years = $this->faker->numberBetween(2, 30);
 
             $provider = Provider::factory()->recycle($this->city)->recycle($this->districts)
-                ->for(User::factory()->withPhone()->state(['name' => $name]))
+                ->for(User::factory()->withPhone()->state(['name' => $name, 'is_demo' => true]))
                 ->inStatus($status)
                 ->when($status === ContentStatus::Published && $this->faker->boolean(60), fn ($factory) => $factory->verified())
                 ->create([

@@ -8,6 +8,7 @@ return [
     // Phone confirmation on WhatsApp (step 4.3b): the message the app pre-fills, and our replies.
     'whatsapp' => [
         'message' => 'Awez Eh confirmation code: :code',
+        'sign_in_message' => 'Awez Eh sign-in code: :code',
         'replies' => [
             'confirmed' => 'Your number is confirmed ✅ Go back to the Awez Eh app.',
             'code_unknown' => 'This code is wrong or has expired. Ask for a new one in the app and send it again.',

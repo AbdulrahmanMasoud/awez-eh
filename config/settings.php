@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Bookings\Settings\BookingsSettings;
 use App\Domains\Bookings\Settings\UrgentSettings;
+use App\Domains\Identity\Settings\SignInSettings;
 use App\Domains\Marketplace\Settings\MarketplaceSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Moderation\Settings\ModerationSettings;
@@ -34,6 +35,7 @@ return [
         BookingsSettings::class,
         UrgentSettings::class,
         ReviewsSettings::class,
+        SignInSettings::class,
     ],
 
     'setting_class_path' => app_path('Domains'),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Identity\Drivers;
 
 use App\Domains\Identity\Data\IssuedPhoneCode;
+use App\Domains\Identity\Enums\PhonePurpose;
 use App\Domains\Identity\Enums\PhoneVerificationDriver;
 use App\Domains\Identity\Models\PhoneVerification;
 use App\Domains\Identity\Models\User;
@@ -13,8 +14,9 @@ use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Opens a confirmation: a random code, of which only the HMAC is stored. Drivers decide how the
- * code reaches the resident, or the resident reaches us with it.
+ * Opens a confirmation, or a sign-in with no account yet (step 4.5): a random code, of which only
+ * the HMAC is stored. Drivers decide how the code reaches the resident, or the resident reaches us
+ * with it. The static code has no code of its own: its row only counts and expires.
  */
 final readonly class PhoneCodeIssuer
 {
@@ -24,19 +26,33 @@ final readonly class PhoneCodeIssuer
         private int $expiresMinutes,
     ) {}
 
-    public function issue(User $user, ?PhoneNumber $phone, PhoneVerificationDriver $driver, string $ipAddress): IssuedPhoneCode
+    /**
+     * @param  User|null  $user  None for a sign-in: the account is found or made once it succeeds.
+     */
+    public function issue(?User $user, ?PhoneNumber $phone, PhoneVerificationDriver $driver, string $ipAddress): IssuedPhoneCode
     {
         $code = $driver === PhoneVerificationDriver::WhatsappInbound ? $this->codeNoOpenConfirmationHas() : $this->code();
 
-        $verification = $user->phoneVerifications()->create([
+        return new IssuedPhoneCode($this->open($user, $phone, $driver, $ipAddress, $this->hasher->hash($code)), $code, $this->codeLength);
+    }
+
+    /**
+     * A row for a code the resident already knows (the static code): counted and expiring like
+     * any other, holding no code.
+     */
+    public function open(?User $user, ?PhoneNumber $phone, PhoneVerificationDriver $driver, string $ipAddress, ?string $codeHash = null): PhoneVerification
+    {
+        $verification = new PhoneVerification([
             'phone' => $phone,
             'driver' => $driver,
-            'code_hash' => $this->hasher->hash($code),
+            'purpose' => $user instanceof User ? PhonePurpose::Confirm : PhonePurpose::SignIn,
+            'code_hash' => $codeHash,
             'expires_at' => Date::now()->addMinutes($this->expiresMinutes),
             'ip_address' => $ipAddress,
         ]);
+        $verification->forceFill(['user_id' => $user?->getKey()])->save();
 
-        return new IssuedPhoneCode($verification, $code, $this->codeLength);
+        return $verification;
     }
 
     private function code(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Geography\Models\City;
 use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Settings\SignInSettings;
 use App\Domains\Media\Settings\MediaSettings;
 use App\Domains\Services\Models\Trade;
 use App\Domains\Web\Actions\ShowAppConfig;
@@ -11,7 +12,9 @@ use App\Http\Controllers\Api\V1\Web\ShowAppConfigController;
 use App\Support\Geo\Point;
 use Illuminate\Support\Facades\Cache;
 use Tests\Support\IdTokens;
+use Tests\Support\SignInSwitches;
 use Tests\Support\UrgentScene;
+use Tests\Support\WhatsappWebhook;
 
 it('tells the app what it needs at start, to anyone', function (): void {
     $city = City::factory()->create(['name_ar' => 'مدينة السادات', 'name_en' => 'Sadat City', 'slug' => 'sadat-city', 'center' => new Point(30.3625, 30.5333)]);
@@ -28,12 +31,14 @@ it('tells the app what it needs at start, to anyone', function (): void {
             'support' => ['whatsapp' => '+201000000001', 'whatsapp_url' => 'https://wa.me/201000000001'],
             'app_url' => 'https://app.awez.test',
             'media' => ['max_file_size_mb' => 10, 'photos' => ['property' => 20, 'provider_work' => 30, 'place' => 20, 'used_item' => 10, 'request' => 3]],
+            'sign_in' => ['google' => true, 'apple' => true, 'phone' => true],
+            'push' => true,
         ]]);
 });
 
 it('follows the configuration: the WhatsApp driver, no support number, a newer minimum, urgent off', function (): void {
+    WhatsappWebhook::configure();
     config([
-        'awez.phone_verification.driver' => 'whatsapp_inbound',
         'awez.app.support_whatsapp' => null,
         'awez.app.min_version' => '1.4.0',
         'awez.features.urgent' => false,
@@ -48,6 +53,18 @@ it('follows the configuration: the WhatsApp driver, no support number, a newer m
         ->assertJsonPath('data.features.urgent', false)
         ->assertJsonPath('data.support', null)
         ->assertJsonPath('data.app_url', 'https://app.awezeh.com');
+});
+
+it('tells the app which ways in are on, how a number is confirmed, and that push is off', function (): void {
+    SignInSwitches::staticCode();
+    SignInSettings::fake(['google' => false, 'apple' => false, 'phone' => true]);
+    config(['awez.push.driver' => 'none']);
+
+    $this->getJson('/api/v1/app/config')
+        ->assertOk()
+        ->assertJsonPath('data.sign_in', ['google' => false, 'apple' => false, 'phone' => true])
+        ->assertJsonPath('data.phone_confirmation', 'code')
+        ->assertJsonPath('data.push', false);
 });
 
 it('carries the photo limits as an admin last set them, so the app checks before it uploads', function (): void {
@@ -68,7 +85,8 @@ it('documents every field the answer has', function (): void {
 
     expect(array_keys($documented['data'] ?? []))->toBe(array_keys($real))
         ->and(array_keys($documented['data']['media']))->toBe(array_keys($real['media']))
-        ->and(array_keys($documented['data']['media']['photos']))->toBe(array_keys($real['media']['photos']));
+        ->and(array_keys($documented['data']['media']['photos']))->toBe(array_keys($real['media']['photos']))
+        ->and(array_keys($documented['data']['sign_in']))->toBe(array_keys($real['sign_in']));
 });
 
 it('writes the support number as digits, however it was typed', function (): void {

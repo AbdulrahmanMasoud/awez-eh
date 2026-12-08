@@ -8,9 +8,9 @@ use App\Domains\Identity\Models\PhoneVerification;
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Support\PhoneCodeHasher;
 use App\Exceptions\InvalidPhoneNumber;
-use App\Providers\IdentityServiceProvider;
 use Illuminate\Support\Facades\Date;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\SignInSwitches;
 use Tests\Support\WhatsappWebhook;
 
 beforeEach(function (): void {
@@ -114,21 +114,15 @@ it('still needs a number with the log driver', function (): void {
     expect(fn () => resolve(PhoneVerifier::class)->start($this->user, null, '10.0.0.1'))->toThrow(InvalidPhoneNumber::class);
 });
 
-it('refuses to run on WhatsApp half set up', function (string $missing, string $name): void {
-    config(["awez.whatsapp.{$missing}" => null]);
+it('refuses to run on WhatsApp without our number: there is no link to give', function (): void {
+    config(['awez.whatsapp.number' => null]);
 
-    expect(fn () => new IdentityServiceProvider(app())->requireWhatsappSettings())
-        ->toThrow(LogicException::class, "WhatsApp is not set up: {$name} is missing.");
-})->with([
-    ['number', 'AWEZ_WHATSAPP_NUMBER'],
-    ['app_secret', 'AWEZ_WHATSAPP_APP_SECRET'],
-    ['verify_token', 'AWEZ_WHATSAPP_VERIFY_TOKEN'],
-]);
+    expect(fn () => resolve(PhoneVerifier::class))->toThrow(LogicException::class, 'WhatsApp is not set up: AWEZ_WHATSAPP_NUMBER is missing.');
+});
 
 it('asks for no WhatsApp setting while another driver confirms numbers', function (): void {
-    config(['awez.phone_verification.driver' => 'log', 'awez.whatsapp.number' => null, 'awez.whatsapp.app_secret' => null]);
+    SignInSwitches::staticCode();
+    config(['awez.whatsapp.number' => null, 'awez.whatsapp.app_secret' => null]);
 
-    new IdentityServiceProvider(app())->requireWhatsappSettings();
-
-    expect(config('awez.whatsapp.number'))->toBeNull();
+    expect(resolve(PhoneVerifier::class)->driver())->toBe(PhoneVerificationDriver::StaticCode);
 });

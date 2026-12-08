@@ -29,7 +29,7 @@ final readonly class LogPhoneVerifier implements PhoneVerifier
         return PhoneVerificationDriver::Log;
     }
 
-    public function start(User $user, ?PhoneNumber $phone, string $ipAddress): PhoneChallenge
+    public function start(?User $user, ?PhoneNumber $phone, string $ipAddress): PhoneChallenge
     {
         // A typed code proves a number only when we know which number it was sent to.
         if (! $phone instanceof PhoneNumber) {
@@ -42,7 +42,7 @@ final readonly class LogPhoneVerifier implements PhoneVerifier
         $this->log->info('Phone verification code {code} for {phone}', [
             'code' => $issued->code,
             'phone' => $phone->mask(),
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
             'expires_at' => $issued->verification->expires_at->toIso8601ZuluString(),
         ]);
 
